@@ -88,7 +88,7 @@ fun LfaCluster(
         val density = LocalDensity.current
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val slide = pose.slide.coerceIn(0f, 1.35f)
+        val slide = pose.slide.coerceIn(-0.40f, 1.40f)
         val menuOpen = slide > 0.04f && pose.menu != ClusterMenu.DASHBOARD
 
         // Ring stays the same size in the menu state. Side gauges reach about 1.48 R.
@@ -112,8 +112,7 @@ fun LfaCluster(
             // Portrait menu keeps the ring in the upper half and slides it only a little.
             (w * 0.56f).coerceAtMost(w - gaugeExtent - margin)
         }
-        val centerX = lerp(restX, menuX, slide.coerceAtMost(1.15f) / 1.15f * if (slide > 1f) 1.15f else slide)
-        val placedX = if (slide <= 1f) lerp(restX, menuX, slide) else lerp(menuX, menuX + (menuX - restX) * 0.08f, (slide - 1f) / 0.28f)
+        val placedX = restX + (menuX - restX) * slide
 
         val sideReveal = LfaMath.sideGaugeReveal(pose.startup)
         val wings = sideReveal
@@ -218,7 +217,10 @@ private fun TachAssembly(
     val measurer = rememberTextMeasurer()
     Box(Modifier.offset(left, top).size(boxDp).graphicsLayer { this.alpha = alpha }) {
         Canvas(Modifier.fillMaxSize()) {
+            // bezel -> black face -> band/ticks -> numerals -> redline rim -> needle -> plates -> text -> hub
             drawDial(pose.startup)
+            drawNumerals(diameter / 2f, pose.startup, density, measurer)
+            drawRedlineRim(pose.startup)
             val needleAlpha = when {
                 pose.startup < 0.04f -> 0f
                 ev -> 0f
@@ -227,10 +229,8 @@ private fun TachAssembly(
             if (needleAlpha > 0f) {
                 drawNeedle(Offset(size.width / 2f, size.height / 2f), diameter / 2f, if (pose.startup < 0.58f) 0f else shownRpm, needleAlpha)
             }
-            // Centre stack is painted after the needle so speed, divider, gear, hub and odometer stay readable.
             drawCenterStack(reading, ev, size.width, diameter, pose.startup, density, measurer)
         }
-        Numerals(boxPx, diameter, pose.startup)
     }
 }
 
@@ -240,8 +240,29 @@ private fun DrawScope.drawDial(startup: Float) {
     val join = LfaMath.ringJoin(startup)
     val faceReveal = LfaMath.dotReveal(startup, 0).coerceAtLeast(if (startup > 0.02f) 0.35f else 0f)
 
-    drawCircle(Color.Black, radius = radius, center = c, alpha = faceReveal)
+    // Bezel, black face, band and ticks. Numerals, redline rim, needle, plates,
+    // readout text, and the hub are painted by the caller after this.
+    if (join > 0.02f) {
+        drawCircle(
+            brush = Brush.sweepGradient(
+                0.00f to Color(0xFF1A1D20),
+                0.12f to Color(0xFFC8CDD2),
+                0.22f to Color(0xFF5A6066),
+                0.40f to Color(0xFF1A1D20),
+                0.58f to Color(0xFFFFFFFF),
+                0.72f to Color(0xFF5A6066),
+                0.88f to Color(0xFFC8CDD2),
+                1.00f to Color(0xFF1A1D20),
+                center = c,
+            ),
+            radius = radius * 0.985f,
+            center = c,
+            style = Stroke(radius * 0.028f),
+            alpha = join,
+        )
+    }
 
+    drawCircle(Color.Black, radius = radius * 0.968f, center = c, alpha = faceReveal)
     drawStartupDots(c, radius, startup, join)
 
     if (join > 0.02f) {
@@ -260,7 +281,7 @@ private fun DrawScope.drawDial(startup: Float) {
                 center = c,
                 radius = radius,
             ),
-            radius = radius * 0.995f,
+            radius = radius * 0.968f,
             center = c,
             alpha = join,
         )
@@ -280,52 +301,38 @@ private fun DrawScope.drawDial(startup: Float) {
             )
         }
 
-        // Red zone sits on the outer rim, 0.90–1.00 R, from 6 to 8.
-        val redStart = LfaMath.needleDegrees(LfaMath.REDLINE)
-        val redSweep = LfaMath.needleDegrees(LfaMath.RPM_MAX) - redStart
-        val rimR = radius * 0.945f
-        drawArc(
-            brush = Brush.sweepGradient(
-                0f to RedDeep,
-                0.55f to RedGlow,
-                1f to Color(0xFFE9A06B),
-                center = c,
-            ),
-            startAngle = redStart,
-            sweepAngle = redSweep,
-            useCenter = false,
-            topLeft = Offset(c.x - rimR, c.y - rimR),
-            size = Size(rimR * 2f, rimR * 2f),
-            style = Stroke(width = radius * 0.085f, cap = StrokeCap.Butt),
-            alpha = join,
-        )
-
-        // Machined bezel.
-        drawCircle(
-            brush = Brush.sweepGradient(
-                0.00f to Color(0xFF1A1D20),
-                0.12f to Color(0xFFC8CDD2),
-                0.22f to Color(0xFF5A6066),
-                0.40f to Color(0xFF1A1D20),
-                0.58f to Color(0xFFFFFFFF),
-                0.72f to Color(0xFF5A6066),
-                0.88f to Color(0xFFC8CDD2),
-                1.00f to Color(0xFF1A1D20),
-                center = c,
-            ),
-            radius = radius * 0.985f,
-            center = c,
-            style = Stroke(radius * 0.028f),
-            alpha = join,
-        )
-
         for (mark in 0..LfaMath.SCALE_MAX) {
             val rad = Math.toRadians(LfaMath.needleDegrees(mark * 1000f).toDouble())
             val dot = Offset(c.x + cos(rad).toFloat() * radius * 1.055f, c.y + sin(rad).toFloat() * radius * 1.055f)
             drawCircle(Color.White.copy(alpha = 0.9f * join), radius = radius * 0.010f, center = dot)
         }
     }
+}
 
+private fun DrawScope.drawRedlineRim(startup: Float) {
+    val join = LfaMath.ringJoin(startup)
+    if (join <= 0.02f) return
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val radius = size.minDimension / 2f / 1.06f
+    // Red zone sits on the outer rim, 0.90–1.00 R, from 6 to 8.
+    val redStart = LfaMath.needleDegrees(LfaMath.REDLINE)
+    val redSweep = LfaMath.needleDegrees(LfaMath.RPM_MAX) - redStart
+    val rimR = radius * 0.945f
+    drawArc(
+        brush = Brush.sweepGradient(
+            0f to RedDeep,
+            0.55f to RedGlow,
+            1f to Color(0xFFE9A06B),
+            center = c,
+        ),
+        startAngle = redStart,
+        sweepAngle = redSweep,
+        useCenter = false,
+        topLeft = Offset(c.x - rimR, c.y - rimR),
+        size = Size(rimR * 2f, rimR * 2f),
+        style = Stroke(width = radius * 0.085f, cap = StrokeCap.Butt),
+        alpha = join,
+    )
 }
 
 private fun DrawScope.drawStartupDots(c: Offset, radius: Float, startup: Float, join: Float) {
@@ -342,61 +349,120 @@ private fun DrawScope.drawStartupDots(c: Offset, radius: Float, startup: Float, 
     }
 }
 
-/** One rigid blade from just outside the pivot to 0.86 R. Drawn before the centre stack. */
+/** One tapered blade from just outside the pivot to a point at 0.86 R. No inner cap. */
 private fun DrawScope.drawNeedle(c: Offset, radius: Float, rpm: Float, alpha: Float) {
     val deg = LfaMath.needleDegrees(rpm)
     val inner = radius * 0.05f
     val tip = radius * 0.86f
     val hubW = radius * 0.040f
-    val tipW = radius * 0.012f
     val bevel = radius * 0.006f
     rotate(deg, c) {
         fun blade(extra: Float) = Path().apply {
             moveTo(c.x + inner, c.y - hubW / 2f - extra)
-            lineTo(c.x + tip, c.y - tipW / 2f - extra)
-            lineTo(c.x + tip, c.y + tipW / 2f + extra)
+            lineTo(c.x + tip, c.y)
             lineTo(c.x + inner, c.y + hubW / 2f + extra)
             close()
         }
         drawPath(blade(bevel), Color(0xFF6A7076).copy(alpha = alpha))
         drawPath(blade(0f), NeedleCore.copy(alpha = alpha))
-        // Round caps so the inner end and the tip are not blunt cuts.
-        drawCircle(Color(0xFF6A7076).copy(alpha = alpha), radius = hubW / 2f + bevel, center = Offset(c.x + inner, c.y))
-        drawCircle(NeedleCore.copy(alpha = alpha), radius = hubW / 2f, center = Offset(c.x + inner, c.y))
-        drawCircle(Color(0xFF6A7076).copy(alpha = alpha), radius = tipW / 2f + bevel, center = Offset(c.x + tip - tipW / 2f, c.y))
-        drawCircle(NeedleCore.copy(alpha = alpha), radius = tipW / 2f, center = Offset(c.x + tip - tipW / 2f, c.y))
     }
 }
 
-@Composable
-private fun Numerals(boxPx: Float, diameter: Float, startup: Float) {
-    val density = LocalDensity.current
-    val radius = diameter / 2f
+private fun DrawScope.drawNumerals(
+    radius: Float,
+    startup: Float,
+    density: Density,
+    measurer: TextMeasurer,
+) {
     val numeralR = radius * 0.70f
     val fontPx = radius * 0.11f
     val bandLit = LfaMath.ringJoin(startup) > 0.55f
-    Box(Modifier.fillMaxSize()) {
-        for (i in 0..LfaMath.SCALE_MAX) {
-            val reveal = if (bandLit) 1f else LfaMath.dotReveal(startup, i * 5, LfaMath.TICK_COUNT)
-            val rad = Math.toRadians(LfaMath.needleDegrees(i * 1000f).toDouble())
-            val x = boxPx / 2f + cos(rad).toFloat() * numeralR
-            val y = boxPx / 2f + sin(rad).toFloat() * numeralR
-            Text(
-                text = i.toString(),
-                color = Color.White,
-                fontSize = with(density) { fontPx.toSp() },
-                fontStyle = FontStyle.Italic,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.SansSerif,
-                style = TextStyle(shadow = Shadow(Color(0x991A1F24), Offset(1.2f, 1.2f), 2.2f)),
-                modifier = Modifier.graphicsLayer {
-                    translationX = x - size.width / 2f
-                    translationY = y - size.height / 2f
-                    alpha = reveal
-                },
-            )
-        }
+    val style = TextStyle(
+        color = Color.White,
+        fontSize = with(density) { fontPx.toSp() },
+        fontStyle = FontStyle.Italic,
+        fontWeight = FontWeight.SemiBold,
+        fontFamily = FontFamily.SansSerif,
+        shadow = Shadow(Color(0x991A1F24), Offset(1.2f, 1.2f), 2.2f),
+    )
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    for (i in 0..LfaMath.SCALE_MAX) {
+        val reveal = if (bandLit) 1f else LfaMath.dotReveal(startup, i * 5, LfaMath.TICK_COUNT)
+        if (reveal <= 0f) continue
+        val rad = Math.toRadians(LfaMath.needleDegrees(i * 1000f).toDouble())
+        val layout = measurer.measure(i.toString(), style)
+        val x = cx + cos(rad).toFloat() * numeralR - layout.size.width / 2f
+        val y = cy + sin(rad).toFloat() * numeralR - layout.size.height / 2f
+        drawText(layout, topLeft = Offset(x, y), alpha = reveal)
     }
+}
+
+/** Opaque readout plates, in dial radii from the centre. Shared with the pixel test. */
+internal data class ReadoutPlate(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/** Glyph bounds of the centre readouts, before the 0.02 R plate padding. */
+internal fun readoutPlates(
+    reading: ClusterReading,
+    radiusPx: Float,
+    density: Density,
+    measurer: TextMeasurer,
+): List<ReadoutPlate> {
+    val speedH = radiusPx * 0.215f
+    val speed = measurer.measure(
+        reading.speedKmh.roundToInt().toString(),
+        TextStyle(
+            fontSize = with(density) { (speedH * 1.28f).toSp() },
+            fontWeight = FontWeight.Light,
+            fontFamily = FontFamily.SansSerif,
+        ),
+    )
+    val unit = measurer.measure(
+        "km/h",
+        TextStyle(fontSize = with(density) { (radiusPx * 0.045f).toSp() }),
+    )
+    val speedTop = -0.545f
+    val speedBottom = speedTop + speed.size.height / radiusPx
+    val unitTop = -0.24f
+    val unitBottom = unitTop + unit.size.height / radiusPx
+    val speedHalf = maxOf(speed.size.width, unit.size.width) / 2f / radiusPx
+
+    val gear = if (reading.speedKmh < 1f && reading.gear == "P") "P" else reading.gear
+    val shown = if (reading.ev) "EV" else gear
+    val gearStyle = TextStyle(
+        fontSize = with(density) { (radiusPx * 0.16f).toSp() },
+        fontWeight = FontWeight.Medium,
+        fontFamily = FontFamily.SansSerif,
+    )
+    val markStyle = TextStyle(fontSize = 13.sp, fontFamily = FontFamily.SansSerif)
+    val marks = buildList {
+        if (shown != "R") add("R")
+        if (shown != "N") add("N")
+        add(shown)
+        if (shown != "D" && shown != "EV") add("D")
+    }
+    val gap = with(density) { 8.dp.toPx() }
+    val layouts = marks.map { label -> measurer.measure(label, if (label == shown) gearStyle else markStyle) }
+    val rowW = layouts.sumOf { it.size.width } + gap * (layouts.size - 1).coerceAtLeast(0)
+    val gearH = layouts.maxOf { it.size.height }
+    val gearTop = -0.08f
+    val gearHalf = rowW / 2f / radiusPx
+
+    val odo = measurer.measure(
+        "${reading.odometerKm.roundToInt()} km",
+        TextStyle(fontSize = with(density) { (radiusPx * 0.042f).toSp() }),
+    )
+    val odoShift = 0.06f
+    val odoHalf = odo.size.width / 2f / radiusPx
+    val odoTop = 0.345f
+    val odoBottom = odoTop + odo.size.height / radiusPx
+
+    return listOf(
+        ReadoutPlate(-speedHalf, speedTop, speedHalf, unitBottom.coerceAtLeast(speedBottom)),
+        ReadoutPlate(-0.14f, -0.155f, 0.14f, -0.125f),
+        ReadoutPlate(-gearHalf, gearTop, gearHalf, gearTop + gearH / radiusPx),
+        ReadoutPlate(odoShift - odoHalf, odoTop, odoShift + odoHalf, odoBottom),
+    )
 }
 
 private fun DrawScope.drawCenterStack(
@@ -416,28 +482,32 @@ private fun DrawScope.drawCenterStack(
     val speedH = radius * 0.215f
     val gear = if (reading.speedKmh < 1f && reading.gear == "P") "P" else reading.gear
 
-    // Glyph outline only. A filled plate would chop the blade; the outline keeps the glyph readable on the pale needle.
-    val halo = radius * 0.016f
-    fun outline(text: String, style: TextStyle, origin: Offset) {
-        val shade = measurer.measure(text, style.copy(color = Color.Black))
-        for (ring in listOf(halo, halo * 0.55f)) {
-            for (i in 0 until 16) {
-                val a = i * Math.PI / 8.0
-                drawText(
-                    shade,
-                    topLeft = Offset(
-                        origin.x + (cos(a) * ring).toFloat(),
-                        origin.y + (sin(a) * ring).toFloat(),
-                    ),
-                    alpha = glow,
-                )
-            }
+    // Opaque plates after the needle. Feather is 0.01 R outside the solid core.
+    val pad = radius * 0.02f
+    val feather = radius * 0.01f
+    fun plate(spec: ReadoutPlate) {
+        val left = cx + spec.left * radius - pad
+        val top = cy + spec.top * radius - pad
+        val width = (spec.right - spec.left) * radius + pad * 2f
+        val height = (spec.bottom - spec.top) * radius + pad * 2f
+        val corner = CornerRadius(radius * 0.03f, radius * 0.03f)
+        for (step in 3 downTo 1) {
+            val grow = feather * step / 3f
+            val alpha = glow * (0.22f * (4 - step))
+            drawRoundRect(
+                Color.Black.copy(alpha = alpha),
+                Offset(left - grow, top - grow),
+                Size(width + grow * 2f, height + grow * 2f),
+                corner,
+            )
         }
+        drawRoundRect(Color.Black, Offset(left, top), Size(width, height), corner)
     }
-    fun paint(text: String, style: TextStyle, top: Float, xShift: Float = 0f, plate: Boolean = false) {
+    readoutPlates(reading, radius, density, measurer).forEach { plate(it) }
+
+    fun paint(text: String, style: TextStyle, top: Float, xShift: Float = 0f) {
         val layout = measurer.measure(text, style)
         val origin = Offset(cx - layout.size.width / 2f + xShift, top)
-        if (plate) outline(text, style, origin)
         drawText(layout, topLeft = origin, alpha = glow)
     }
 
@@ -450,22 +520,15 @@ private fun DrawScope.drawCenterStack(
             fontFamily = FontFamily.SansSerif,
         ),
         yOf(-0.545f),
-        plate = true,
     )
     paint(
         "km/h",
         TextStyle(color = Muted, fontSize = with(density) { (radius * 0.045f).toSp() }),
         yOf(-0.24f),
-        plate = true,
     )
     val dividerW = radius * 0.28f
     val dividerH = with(density) { 1.dp.toPx() }.coerceAtLeast(2f)
     val dividerTop = yOf(-0.145f)
-    drawRect(
-        Color.Black.copy(alpha = glow),
-        Offset(cx - dividerW / 2f, dividerTop - halo * 0.45f),
-        Size(dividerW, dividerH + halo * 0.9f),
-    )
     drawRect(
         Color(0xFF8E98A2).copy(alpha = glow),
         Offset(cx - dividerW / 2f, dividerTop),
@@ -496,8 +559,6 @@ private fun DrawScope.drawCenterStack(
     val gearH = layouts.maxOf { it.size.height }
     layouts.forEachIndexed { index, layout ->
         val top = gearTop + (gearH - layout.size.height) / 2f
-        val style = if (marks[index] == shown) gearStyle else markStyle
-        outline(marks[index], style, Offset(x, top))
         drawText(
             textLayoutResult = layout,
             topLeft = Offset(x, top),
@@ -523,23 +584,12 @@ private fun DrawScope.drawCenterStack(
         drawLine(Amber, Offset(left + meterW * 0.66f, y), Offset(left + meterW * 0.96f, y), stroke, StrokeCap.Butt)
         val t = ((LfaMath.powerFraction(reading.packKw) + 1f) * 0.5f).coerceIn(0f, 1f)
         drawCircle(Color.White, radius = meterH * 0.28f, center = Offset(left + meterW * t, y))
-    } else {
-        // Hub sits under the gear, above the odometer: +0.12 to +0.20 R. Opaque, so the needle passes behind it.
-        val hubW = radius * 0.28f
-        val hubH = radius * 0.08f
-        drawRoundRect(
-            Color.White.copy(alpha = glow),
-            Offset(cx - hubW / 2f, yOf(0.12f)),
-            Size(hubW, hubH),
-            CornerRadius(hubH / 2f, hubH / 2f),
-        )
     }
     paint(
         "${reading.odometerKm.roundToInt()} km",
         TextStyle(color = Color.White, fontSize = with(density) { (radius * 0.042f).toSp() }),
         yOf(0.345f),
         xShift = radius * 0.06f,
-        plate = true,
     )
     paint(
         "×1000 RPM",
@@ -550,6 +600,17 @@ private fun DrawScope.drawCenterStack(
         ),
         yOf(0.90f),
     )
+    if (!ev) {
+        // Hub is last, on top of the needle's inner end.
+        val hubW = radius * 0.28f
+        val hubH = radius * 0.08f
+        drawRoundRect(
+            Color.White.copy(alpha = glow),
+            Offset(cx - hubW / 2f, yOf(0.12f)),
+            Size(hubW, hubH),
+            CornerRadius(hubH / 2f, hubH / 2f),
+        )
+    }
 }
 
 @Composable
@@ -955,7 +1016,7 @@ private fun MenuBody(reading: ClusterReading, menu: ClusterMenu, onClassic: (() 
                     Text(alert.severity, color = alertColor(alert.severity), fontSize = 15.sp, modifier = Modifier.width(58.dp), maxLines = 1)
                     Column(Modifier.weight(1f)) {
                         Text(keepUnits(alert.title), color = Color.White, fontSize = 16.sp, maxLines = 2)
-                        Text(keepUnits(alert.detail), color = Muted, fontSize = 14.sp, maxLines = 2)
+                        Text(keepUnits(alert.detail), color = Muted, fontSize = 14.sp, maxLines = 1)
                     }
                 }
             }
@@ -1052,8 +1113,6 @@ private fun RtaMini(reading: ClusterReading) {
         drawPath(measured, Cyan, style = Stroke(3f))
     }
 }
-
-private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t.coerceIn(0f, 1.2f)
 
 private fun fmt(v: Float?) = v?.let { "%.2f".format(it) } ?: "—"
 

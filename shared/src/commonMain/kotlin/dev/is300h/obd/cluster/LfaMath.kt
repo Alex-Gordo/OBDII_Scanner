@@ -18,8 +18,10 @@ object LfaMath {
     const val SWEEP_DEG = 300f
     const val SLIDE_OUT_MS = 1_200
     const val SLIDE_PEAK_MS = 870
-    const val SLIDE_BACK_MS = 800
+    const val SLIDE_BACK_MS = 1_200
     const val SLIDE_OVERSHOOT = 1.28f
+    /** Underdamped menu spring. First peak lands at SLIDE_PEAK_MS. */
+    const val SLIDE_ZETA = 0.40f
     const val STARTUP_MS = 5_000
     const val TICK_COUNT = 41
 
@@ -76,24 +78,42 @@ object LfaMath {
     }
 
     /**
-     * LFA menu slide: slight ease-in, farthest right at 870 ms with ~28% overshoot,
-     * then settle by 1200 ms. Values above 1 are the overshoot.
+     * Underdamped menu slide from 0 to 1. Damping 0.40 puts the first peak at
+     * 870 ms with about 25% overshoot. After the peak the same spring returns
+     * with a higher stiffness so the bounce settles by 1200 ms.
      */
     fun slideOut(elapsedMs: Float): Float {
         if (elapsedMs <= 0f) return 0f
-        if (elapsedMs >= SLIDE_OUT_MS) return 1f
-        if (elapsedMs <= SLIDE_PEAK_MS) {
-            val t = elapsedMs / SLIDE_PEAK_MS
-            val eased = t * t * (3f - 2f * t)
-            return SLIDE_OVERSHOOT * eased
-        }
-        val u = (elapsedMs - SLIDE_PEAK_MS) / (SLIDE_OUT_MS - SLIDE_PEAK_MS)
-        return SLIDE_OVERSHOOT + (1f - SLIDE_OVERSHOOT) * easeOutCubic(u)
+        val t = elapsedMs / 1000f
+        val peakT = SLIDE_PEAK_MS / 1000f
+        if (t <= peakT) return riseStep(t)
+        val peak = riseStep(peakT)
+        return returnStep(t - peakT, peak)
     }
 
-    fun slideBack(elapsedMs: Float): Float {
-        val t = (elapsedMs / SLIDE_BACK_MS).coerceIn(0f, 1f)
-        return 1f - easeOutCubic(t)
+    fun slideBack(elapsedMs: Float): Float = 1f - slideOut(elapsedMs)
+
+    /** Time until the spring stays within 2% of the target. */
+    fun slideSettledMs(): Int = SLIDE_BACK_MS
+
+    private fun riseStep(tSec: Float): Float {
+        val zeta = SLIDE_ZETA
+        val omegaD = (kotlin.math.PI / (SLIDE_PEAK_MS / 1000.0)).toFloat()
+        val omega = omegaD / kotlin.math.sqrt(1f - zeta * zeta)
+        val decay = kotlin.math.exp(-zeta * omega * tSec)
+        val mix = zeta / kotlin.math.sqrt(1f - zeta * zeta)
+        return 1f - decay * (kotlin.math.cos(omegaD * tSec) + mix * kotlin.math.sin(omegaD * tSec))
+    }
+
+    /** Free response from rest at [peak] back toward 1, stiff enough to settle by 1.2 s. */
+    private fun returnStep(tSec: Float, peak: Float): Float {
+        val zeta = 0.42f
+        val omega = 18f
+        val omegaD = omega * kotlin.math.sqrt(1f - zeta * zeta)
+        val mix = zeta / kotlin.math.sqrt(1f - zeta * zeta)
+        val decay = kotlin.math.exp(-zeta * omega * tSec)
+        val value = 1f + (peak - 1f) * decay * (kotlin.math.cos(omegaD * tSec) + mix * kotlin.math.sin(omegaD * tSec))
+        return if (tSec >= (SLIDE_BACK_MS - SLIDE_PEAK_MS) / 1000f) 1f else value
     }
 
     /** Dots first, then the ring joins, then the needle sweeps to redline and back. */

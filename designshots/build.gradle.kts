@@ -29,6 +29,17 @@ tasks.register<JavaExec>("renderDesignShots") {
     args(outDir.get().asFile.absolutePath)
 }
 
+tasks.register<JavaExec>("needlePlateCheck") {
+    group = "verification"
+    description = "Fail if the tach needle paints over the centre readouts or breaks along its axis."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("dev.is300h.obd.design.NeedlePlateCheckKt")
+}
+
+tasks.named("check") {
+    dependsOn("needlePlateCheck")
+}
+
 tasks.register<JavaExec>("renderLfaCluster") {
     group = "design"
     description = "Render the LFA cluster prototype stills and frame sequence."

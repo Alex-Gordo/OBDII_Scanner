@@ -54,8 +54,8 @@ data class ClusterReading(
     val targetDb: List<Float> = listOf(0.5f, 2.5f, 1.0f, 0f, 0f, 0f, 1.0f, -0.5f, -1.0f),
     val alerts: List<ClusterAlert> = listOf(
         ClusterAlert("HIGH", "HV battery 46 °C", "Above 45 °C threshold"),
-        ClusterAlert("WATCH", "12 V system 12.18 V", "Sag vs trip max · Stage 2 amp"),
-        ClusterAlert("OK", "No new stored DTCs", "MIL off · readiness complete"),
+        ClusterAlert("WATCH", "12 V system 12.18 V", "Sag vs trip max"),
+        ClusterAlert("OK", "No new stored DTCs", "MIL off · ready"),
         ClusterAlert("WATCH", "Used-car snapshot", "Delta 0.10 V · score 86"),
     ),
 ) {

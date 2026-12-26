@@ -62,13 +62,17 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
             return@LaunchedEffect
         }
         val opening = menu != ClusterMenu.DASHBOARD
-        val duration = if (opening) LfaMath.SLIDE_OUT_MS else LfaMath.SLIDE_BACK_MS
+        val duration = LfaMath.slideSettledMs()
         val startNs = withFrameNanos { it }
         var last = from
         while (true) {
             val now = withFrameNanos { it }
             val elapsed = ((now - startNs) / 1_000_000.0).toFloat()
-            val next = if (opening) LfaMath.slideOut(elapsed) else from * LfaMath.slideBack(elapsed)
+            val next = if (opening) {
+                LfaMath.slideOut(elapsed)
+            } else {
+                from + (0f - from) * (1f - LfaMath.slideBack(elapsed))
+            }
             blur = (abs(next - last) * 8f).coerceIn(0f, 1f)
             last = next
             slide.snapTo(next)

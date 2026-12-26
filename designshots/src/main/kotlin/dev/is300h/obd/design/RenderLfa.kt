@@ -71,7 +71,7 @@ private fun renderMotion(out: File) {
         mkdirs()
         listFiles()?.forEach { it.delete() }
     }
-    val duration = 12.6f
+    val duration = 14.4f
     val count = (duration * FPS).toInt()
     var reading by mutableStateOf(ClusterReading(rpm = 0f, speedKmh = 0f, gear = "P", packKw = 0f))
     var pose by mutableStateOf(ClusterPose(startup = 0f))
@@ -177,22 +177,25 @@ private fun frameAt(t: Float, lastSlide: Float): Pair<ClusterReading, ClusterPos
     val reading = when {
         t < startupEnd -> ClusterReading(rpm = 780f, speedKmh = 0f, gear = "P", packKw = 0f)
         t < 8.6f -> driveReading(t)
-        else -> driveReading(8.4f)
+        else -> driveReading(8.6f)
     }
     data class Step(val at: Float, val menu: ClusterMenu, val previous: ClusterMenu, val opening: Boolean)
     val steps = listOf(
         Step(8.7f, ClusterMenu.HYBRID, ClusterMenu.DASHBOARD, true),
-        Step(10.3f, ClusterMenu.BATTERY, ClusterMenu.HYBRID, true),
-        Step(11.5f, ClusterMenu.DASHBOARD, ClusterMenu.BATTERY, false),
+        Step(11.1f, ClusterMenu.BATTERY, ClusterMenu.HYBRID, true),
+        Step(12.6f, ClusterMenu.DASHBOARD, ClusterMenu.BATTERY, false),
     )
     val current = steps.lastOrNull { t >= it.at }
     val menu = current?.menu ?: ClusterMenu.DASHBOARD
     val previous = current?.previous ?: ClusterMenu.DASHBOARD
     val slide = when {
         current == null -> 0f
-        current.opening && current.menu == ClusterMenu.HYBRID -> LfaMath.slideOut((t - current.at) * 1000f)
+        current.opening && current.menu == ClusterMenu.HYBRID -> {
+            val elapsed = (t - current.at) * 1000f
+            if (elapsed >= LfaMath.slideSettledMs()) 1f else LfaMath.slideOut(elapsed)
+        }
         current.opening -> 1f
-        else -> LfaMath.slideBack((t - current.at) * 1000f)
+        else -> LfaMath.slideBack((t - current.at) * 1000f).let { if ((t - current.at) * 1000f >= LfaMath.slideSettledMs()) 0f else it }
     }
     val blur = (abs(slide - lastSlide) * 8f).coerceIn(0f, 1f)
     return reading to ClusterPose(
