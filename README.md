@@ -146,7 +146,7 @@ The sound is off by default. Parked-only is the default: the sound mutes while s
 
 If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
 
-The vendored source is `app/src/main/cpp/third_party/firing-order/`. The MIT license text is in that folder. The only local source change is `FO_OUTPUT_RATE`, so a slower phone can be rebuilt at a lower output rate. The default stays 48000.
+The vendored source is `app/src/main/cpp/third_party/firing-order/`. The MIT license text is in that folder. The only local source change is `FO_OUTPUT_RATE`, so a slower phone can be rebuilt at a lower output rate. The default stays 48000. The Oboe stream asks for that same rate and will not start if the opened stream reports a different rate, so the Kotlin fallback plays instead of a pitched-wrong simulation.
 
 ### Bluetooth speakers
 
@@ -156,7 +156,7 @@ Settings and the LFA cluster menu show the current output: **Phone speaker**, or
 
 Audio focus is requested as media. A navigation prompt that allows ducking lowers the engine sound. A call or another exclusive prompt pauses it. The sound returns when focus comes back.
 
-Bluetooth A2DP usually adds about 150–300 ms. While the track is playing, the app reads `AudioTrack.getTimestamp` and compares presented frames with frames already written. **Auto sync**, the default, leads the synth RPM by that measured latency times the recent RPM slope, so the speakers line up with the tach. If the timestamp only reports the phone buffer while Bluetooth is the route, auto uses 200 ms until a larger measurement arrives. The slider sets the lead by hand from 0 to 400 ms and turns auto off.
+Bluetooth A2DP usually adds about 150–300 ms. While the firing-order stream is playing, the app reads the Oboe output latency. The Kotlin fallback reads `AudioTrack.getTimestamp` and compares presented frames with frames already written. **Auto sync**, the default, leads the synth RPM by that measured latency times the recent RPM slope, so the speakers line up with the tach. If the reading only covers the phone buffer while Bluetooth is the route, auto uses 200 ms until a larger measurement arrives. The slider sets the lead by hand from 0 to 400 ms and turns auto off.
 
 The Veepeak stays on Bluetooth LE GATT. Engine sound stays on A2DP media and never starts a SCO voice link or `MODE_IN_COMMUNICATION`, so the OBD connection and car audio can run together. Classic SPP shares the Bluetooth radio with A2DP more tightly; BLE is the adapter path to use with the head unit.
 
@@ -168,8 +168,8 @@ Measured on this Linux VM, Exotic V10, cabin mic, RPM held from 900 upward:
 
 | Build | Output rate | Render time for 4.0 s of audio | Real-time factor | One-core load |
 | --- | --- | --- | --- | --- |
-| Host x86_64 `-O2` | 48 kHz | 1.47 s | 2.72x | 37% |
-| Host x86_64 `-O2` | 24 kHz | 0.86 s | 4.64x | 22% |
+| Host x86_64 `-O2` | 48 kHz | 1.41 s | 2.84x | 35% |
+| Host x86_64 `-O2` | 24 kHz | 0.60 s | 6.66x | 15% |
 | qemu-aarch64 static `-O2` | 48 kHz | 21.2 s | 0.19x | n/a, emulated |
 | qemu-aarch64 static `-O2` | 24 kHz | 11.7 s | 0.34x | n/a, emulated |
 

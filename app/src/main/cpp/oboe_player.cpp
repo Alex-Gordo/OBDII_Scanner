@@ -67,6 +67,7 @@ bool openStreamLocked() {
         ->setFormat(oboe::AudioFormat::Float)
         ->setChannelCount(2)
         ->setSampleRate(fo_output_rate())
+        ->setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium)
         ->setUsage(oboe::Usage::Media)
         ->setContentType(oboe::ContentType::Music)
         ->setDataCallback(&gCallback)
@@ -80,6 +81,11 @@ bool openStreamLocked() {
     }
     if (result != oboe::Result::OK) {
         LOGI("open failed: %s", oboe::convertToText(result));
+        return false;
+    }
+    if (stream->getSampleRate() != fo_output_rate()) {
+        LOGI("stream rate %d does not match sim rate %d", stream->getSampleRate(), fo_output_rate());
+        stream->close();
         return false;
     }
     result = stream->requestStart();
@@ -139,10 +145,11 @@ void oboe_set_target(float rpm, float load, float volume, int audible) {
     if (gCallback.restart_.exchange(false)) {
         std::lock_guard<std::mutex> lock(gLock);
         if (gStream) {
+            gStream->requestStop();
             gStream->close();
             gStream.reset();
         }
-        openStreamLocked();
+        if (!openStreamLocked()) gCallback.restart_.store(true);
     }
 }
 
