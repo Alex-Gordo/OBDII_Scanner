@@ -1,15 +1,18 @@
 package dev.is300h.obd.elm
 
 import dev.is300h.obd.connection.ObdTransport
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * ELM327 session: one command at a time, wait for the '>' prompt, apply timeouts.
@@ -26,8 +29,11 @@ class Elm327Session(
 ) {
     private val mutex = Mutex()
     private val busMutex = Mutex()
+    private val rxMutex = Mutex()
     private val rx = StringBuilder()
     private var promptWait: CompletableDeferred<String>? = null
+    private var resyncWait: CompletableDeferred<Unit>? = null
+    private var needsResync = false
     private var collector: Job? = null
 
     private val _traffic = MutableSharedFlow<TrafficLine>(extraBufferCapacity = 128)
@@ -41,11 +47,22 @@ class Elm327Session(
         collector = scope.launch {
             transport.incoming.collect { bytes ->
                 val chunk = bytes.decodeToString()
-                rx.append(chunk)
-                if (chunk.contains('>')) {
-                    val snapshot = rx.toString()
-                    rx.clear()
-                    promptWait?.complete(snapshot)
+                var snapshot: String? = null
+                var resync: CompletableDeferred<Unit>? = null
+                var prompt: CompletableDeferred<String>? = null
+                rxMutex.withLock {
+                    rx.append(chunk)
+                    if (chunk.contains('>')) {
+                        snapshot = rx.toString()
+                        rx.clear()
+                        resync = resyncWait
+                        prompt = if (resync == null) promptWait else null
+                    }
+                }
+                val ready = snapshot
+                if (ready != null) {
+                    if (resync != null) resync.complete(Unit)
+                    else prompt?.complete(ready)
                 }
             }
         }
@@ -56,32 +73,36 @@ class Elm327Session(
     suspend fun close() {
         collector?.cancel()
         collector = null
+        promptWait = null
+        resyncWait = null
+        needsResync = false
+        rxMutex.withLock { rx.clear() }
         transport.disconnect()
         _traffic.emit(TrafficLine(Direction.INFO, "Disconnected"))
     }
 
-    suspend fun initialize() {
-        send("ATZ", timeoutMs = 8_000)
-        send("ATE0")
-        send("ATL0")
-        send("ATS0")
-        send("ATH1")
-        send("ATAT1")
-        send("ATCAF1")
-        send("ATSP6")
+    suspend fun initialize(atzTimeoutMs: Long = 8_000) {
+        expectAdapter("ATZ", timeoutMs = atzTimeoutMs, requireElm = true)
+        expectAdapter("ATE0")
+        expectAdapter("ATL0")
+        expectAdapter("ATS0")
+        expectAdapter("ATH1")
+        expectAdapter("ATAT1")
+        expectAdapter("ATCAF1")
+        expectAdapter("ATSP6")
         _traffic.emit(TrafficLine(Direction.INFO, "ELM327 init complete (ISO 15765-4 CAN 11/500)"))
     }
 
-    /**
-     * Send one command and wait for the prompt. [allowUnsafe] is reserved for a
-     * future expert mode; the starter always enforces [SafetyFilter].
-     */
     /**
      * Hold the adapter header for a whole query. Dashboard, hybrid, DTC, explorer,
      * and used-car reads share one ELM session, so ATSH must not change mid-query.
      */
     suspend fun <T> withBus(block: suspend () -> T): T = busMutex.withLock { block() }
 
+    /**
+     * Send one command and wait for the prompt. [allowUnsafe] is reserved for a
+     * future expert mode; the starter always enforces [SafetyFilter].
+     */
     suspend fun send(
         command: String,
         timeoutMs: Long = 5_000,
@@ -96,21 +117,30 @@ class Elm327Session(
                 return@withLock reason
             }
         }
-        rx.clear()
+        if (needsResync) resyncLocked()
         val waiter = CompletableDeferred<String>()
-        promptWait = waiter
+        rxMutex.withLock {
+            rx.clear()
+            promptWait = waiter
+        }
         _traffic.emit(TrafficLine(Direction.TX, trimmed))
         transport.write((trimmed + "\r").encodeToByteArray())
         val raw = try {
             withTimeout(timeoutMs) { waiter.await() }
-        } catch (t: Throwable) {
+        } catch (timeout: TimeoutCancellationException) {
             promptWait = null
-            val partial = rx.toString()
-            rx.clear()
+            needsResync = true
+            val partial = rxMutex.withLock { rx.toString() }
             _traffic.emit(TrafficLine(Direction.INFO, "Timeout waiting for prompt after $trimmed"))
+            // Leave the partial buffer in place. The next send waits for the late
+            // prompt, or sends CR, so that reply cannot be read as the next answer.
             return@withLock partial.ifBlank { "TIMEOUT" }
-        } finally {
+        } catch (cancelled: CancellationException) {
             promptWait = null
+            needsResync = true
+            throw cancelled
+        } finally {
+            if (promptWait === waiter) promptWait = null
         }
         _traffic.emit(TrafficLine(Direction.RX, raw.replace("\r", "\n").trim()))
         raw
@@ -138,5 +168,47 @@ class Elm327Session(
     suspend fun restoreFunctional() {
         send("ATAR")
         send("ATSH7DF")
+    }
+
+    private suspend fun expectAdapter(command: String, timeoutMs: Long = 5_000, requireElm: Boolean = false) {
+        val raw = send(command, timeoutMs = timeoutMs)
+        val upper = raw.uppercase()
+        val dead = raw.isBlank() ||
+            raw.contains("TIMEOUT") ||
+            ElmText.isNoData(raw) ||
+            upper.contains("UNABLE TO CONNECT") ||
+            upper.trim() == "?" ||
+            upper.contains("ERROR")
+        val identified = upper.contains("ELM") || upper.contains("OBD") || upper.contains("OK")
+        val accepted = if (requireElm) {
+            upper.contains("ELM") || upper.contains("OBD")
+        } else {
+            upper.contains("OK") || identified
+        }
+        if (dead || !accepted) {
+            throw IllegalStateException("Adapter did not answer $command")
+        }
+    }
+
+    /**
+     * Drop a late reply before the next command. Wait briefly for a prompt that
+     * is already on the way, otherwise send CR and wait for the adapter prompt.
+     */
+    private suspend fun resyncLocked() {
+        val waiter = CompletableDeferred<Unit>()
+        rxMutex.withLock { resyncWait = waiter }
+        try {
+            val already = withTimeoutOrNull(250) { waiter.await() }
+            if (already == null) {
+                transport.write("\r".encodeToByteArray())
+                withTimeoutOrNull(1_500) { waiter.await() }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } finally {
+            resyncWait = null
+            rxMutex.withLock { rx.clear() }
+            needsResync = false
+        }
     }
 }

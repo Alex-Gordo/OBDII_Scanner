@@ -3,6 +3,7 @@ package dev.is300h.obd.session
 import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.elm.ElmText
 import dev.is300h.obd.pid.Mode01Decoder
+import kotlinx.coroutines.CancellationException
 
 /** Polls SAE Mode 01 dashboard PIDs. A missing PID is recorded, not thrown. */
 class DashboardPoller(
@@ -18,6 +19,8 @@ class DashboardPoller(
             val cmd = "01${dev.is300h.obd.elm.Fmt.hexByte(pid)}"
             val raw = try {
                 session.send(cmd)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 sample = Mode01Decoder.apply(sample, pid, null)
                 continue

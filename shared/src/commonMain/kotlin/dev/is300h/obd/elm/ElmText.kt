@@ -33,6 +33,10 @@ object ElmText {
             .filter { it.isNotEmpty() }
             .filterNot { echoCommand != null && it.equals(echoCommand.trim(), ignoreCase = true) }
             .filterNot { NOISE.contains(it.uppercase()) }
+            .filterNot { line ->
+                val u = line.uppercase()
+                u == "NO DATA" || u == "STOPPED" || u.startsWith("STOPPED")
+            }
 
         val error = lines.firstOrNull { line ->
             val u = line.uppercase()

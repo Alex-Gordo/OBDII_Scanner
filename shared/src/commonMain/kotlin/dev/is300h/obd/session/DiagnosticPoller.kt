@@ -6,6 +6,7 @@ import dev.is300h.obd.pid.DtcDecoder
 import dev.is300h.obd.pid.Mode01Decoder
 import dev.is300h.obd.pid.ReadinessDecoder
 import dev.is300h.obd.vehicle.VehicleProfile
+import kotlinx.coroutines.CancellationException
 
 /**
  * Read-only diagnostic helpers: DTCs, readiness, distance since clear.
@@ -84,8 +85,15 @@ class DiagnosticPoller(
             session.restoreFunctional()
             if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) emptyList()
             else DtcDecoder.decodeFromRaw(raw, DtcDecoder.Kind.TOYOTA_ENHANCED, "toyota13", "7EA")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
-            runCatching { session.restoreFunctional() }
+            try {
+                session.restoreFunctional()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+            }
             emptyList()
         }
     }
