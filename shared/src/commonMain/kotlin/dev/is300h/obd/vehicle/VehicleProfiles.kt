@@ -36,9 +36,9 @@ object VehicleProfiles {
         hybridQueries = listOf(
             HybridQuery("2181", "7E2", "7EA", "2181", HybridDecoderKind.MODE21_2181_BLOCKS, optional = false),
             HybridQuery("2187", "7E2", "7EA", "2187", HybridDecoderKind.MODE21_2187_TEMPS),
+            HybridQuery("015B", "7E2", "7EA", "015B", HybridDecoderKind.MODE01_015B_SOC),
             HybridQuery("2101", "7E2", "7EA", "2101", HybridDecoderKind.MODE21_2101_SOC),
             HybridQuery("2198", "7E2", "7EA", "2198", HybridDecoderKind.MODE21_2198_CURRENT_SOC),
-            HybridQuery("015B", "7E2", "7EA", "015B", HybridDecoderKind.MODE01_015B_SOC),
             HybridQuery("019A", "7E2", "7EA", "019A", HybridDecoderKind.MODE01_019A_HEV),
         ),
         powertrainQueries = isPowertrain(),
@@ -77,9 +77,9 @@ object VehicleProfiles {
         hybridQueries = listOf(
             HybridQuery("2181", "7E2", "7EA", "2181", HybridDecoderKind.MODE21_2181_BLOCKS),
             HybridQuery("2187", "7E2", "7EA", "2187", HybridDecoderKind.MODE21_2187_TEMPS),
+            HybridQuery("015B", "7E2", "7EA", "015B", HybridDecoderKind.MODE01_015B_SOC),
             HybridQuery("2101", "7E2", "7EA", "2101", HybridDecoderKind.MODE21_2101_SOC),
             HybridQuery("2198", "7E2", "7EA", "2198", HybridDecoderKind.MODE21_2198_CURRENT_SOC),
-            HybridQuery("015B", "7E2", "7EA", "015B", HybridDecoderKind.MODE01_015B_SOC),
             HybridQuery("019A", "7E2", "7EA", "019A", HybridDecoderKind.MODE01_019A_HEV),
             HybridQuery("221F5B", "7D2", "7DA", "221F5B", HybridDecoderKind.MODE22_1F5B_SOC),
             HybridQuery("221819", "747", "74F", "221819", HybridDecoderKind.MODE22_1819_BLOCK_AVG),

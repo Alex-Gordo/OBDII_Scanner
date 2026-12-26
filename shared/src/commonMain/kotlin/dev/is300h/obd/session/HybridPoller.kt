@@ -20,7 +20,11 @@ class HybridPoller(
     private val session: Elm327Session,
     private val profile: VehicleProfile,
 ) {
-    suspend fun poll(includePowertrain: Boolean = true): HybridSnapshot {
+    suspend fun poll(includePowertrain: Boolean = true): HybridSnapshot = session.withBus {
+        pollLocked(includePowertrain)
+    }
+
+    private suspend fun pollLocked(includePowertrain: Boolean): HybridSnapshot {
         if (!profile.hybridSupported) {
             return HybridSnapshot(notes = listOf("This profile has no hybrid battery PIDs."))
         }

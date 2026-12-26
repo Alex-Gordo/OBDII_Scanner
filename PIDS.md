@@ -68,7 +68,7 @@ Working model: pre-TNGA, hybrid ECU `7E2`→`7EA`, NiMH 32 modules × 7.2 V = 23
 
 | Header | Request | Signal | Formula | Confidence | Sources |
 | --- | --- | --- | --- | --- | --- |
-| `7E2` | `2181` | Block voltages | `(256A+B)*79.99/65535` V; walk every word in range | High | 2, 5, 6 (ES sibling) |
+| `7E2` | `2181` | Block voltages | `(256A+B)*79.99/65535` V; leading words until the first value outside the block window, then aux and pack | High | 2, 5, 6 (ES sibling) |
 | `7E2` | `2181` | Aux 12 V | `(256A+B)*79.9/65535 - 40` | High | 2 |
 | `7E2` | `2181` | Pack VB | `(256A+B)/10` V | High | 2 |
 | `7E2` | `2187` | Intake + TB temps | `raw*255.9/65535 - 50` °C (Pelican `raw*0.0039047837-50`) | High | 2, 6 |

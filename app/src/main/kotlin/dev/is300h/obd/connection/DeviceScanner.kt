@@ -10,7 +10,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -65,31 +68,54 @@ class DeviceScanner(private val context: Context) {
         }
     }
 
+    /** @return null when the scan started, otherwise a status the UI can show. */
     @SuppressLint("MissingPermission")
-    fun start() {
-        val adapter = bluetooth ?: return
+    fun start(): String? {
+        missingPermission()?.let { return it }
+        val adapter = bluetooth ?: return "Bluetooth is not available on this phone."
         _devices.value = emptyList()
-        adapter.bondedDevices.orEmpty().forEach { device ->
-            upsert(
-                DiscoveredDevice(
-                    id = "spp:${device.address}",
-                    name = device.safeName(),
-                    kind = TransportKind.CLASSIC_SPP,
-                    address = device.address,
-                    bonded = true,
-                    likelyObd = AdapterNames.looksLikeObdAdapter(device.safeName()),
-                ),
-            )
+        try {
+            adapter.bondedDevices.orEmpty().forEach { device ->
+                upsert(
+                    DiscoveredDevice(
+                        id = "spp:${device.address}",
+                        name = device.safeName(),
+                        kind = TransportKind.CLASSIC_SPP,
+                        address = device.address,
+                        bonded = true,
+                        likelyObd = AdapterNames.looksLikeObdAdapter(device.safeName()),
+                    ),
+                )
+            }
+        } catch (_: SecurityException) {
+            return "Bluetooth permission is required to list paired adapters."
         }
         try {
             adapter.bluetoothLeScanner?.startScan(bleCallback)
+        } catch (_: SecurityException) {
+            return "Bluetooth permission is required to scan."
         } catch (_: Exception) {
         }
         try {
             context.registerReceiver(classicReceiver, IntentFilter(BluetoothDevice.ACTION_FOUND))
             adapter.startDiscovery()
+        } catch (_: SecurityException) {
+            return "Bluetooth permission is required to scan."
         } catch (_: Exception) {
         }
+        return null
+    }
+
+    private fun missingPermission(): String? {
+        val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        val missing = needed.any {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }
+        return if (missing) "Bluetooth permission is required to scan. Grant it and tap Scan again." else null
     }
 
     @SuppressLint("MissingPermission")

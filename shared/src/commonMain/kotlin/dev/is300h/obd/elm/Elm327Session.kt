@@ -25,6 +25,7 @@ class Elm327Session(
     private val scope: CoroutineScope,
 ) {
     private val mutex = Mutex()
+    private val busMutex = Mutex()
     private val rx = StringBuilder()
     private var promptWait: CompletableDeferred<String>? = null
     private var collector: Job? = null
@@ -75,6 +76,12 @@ class Elm327Session(
      * Send one command and wait for the prompt. [allowUnsafe] is reserved for a
      * future expert mode; the starter always enforces [SafetyFilter].
      */
+    /**
+     * Hold the adapter header for a whole query. Dashboard, hybrid, DTC, explorer,
+     * and used-car reads share one ELM session, so ATSH must not change mid-query.
+     */
+    suspend fun <T> withBus(block: suspend () -> T): T = busMutex.withLock { block() }
+
     suspend fun send(
         command: String,
         timeoutMs: Long = 5_000,
@@ -82,7 +89,7 @@ class Elm327Session(
     ): String = mutex.withLock {
         val trimmed = command.trim()
         if (!allowUnsafe) {
-            val decision = SafetyFilter.check(trimmed)
+            val decision = SafetyFilter.check(command)
             if (!decision.allowed) {
                 val reason = decision.reason ?: "blocked"
                 _traffic.emit(TrafficLine(Direction.INFO, reason))
@@ -111,9 +118,18 @@ class Elm327Session(
 
     /** Point the adapter at a physical ECU and filter replies to [responseHeader]. */
     suspend fun selectEcu(requestHeader: String, responseHeader: String) {
-        send("ATSH$requestHeader")
-        send("ATCRA$responseHeader")
-        send("ATFCSH$requestHeader")
+        val request = SafetyFilter.checkHeader(requestHeader)
+        val response = SafetyFilter.checkHeader(responseHeader)
+        if (!request.allowed || !response.allowed) {
+            val reason = request.reason ?: response.reason ?: "CAN header rejected"
+            _traffic.emit(TrafficLine(Direction.INFO, reason))
+            return
+        }
+        val req = requestHeader.trim().replace(" ", "").uppercase()
+        val rsp = responseHeader.trim().replace(" ", "").uppercase()
+        send("ATSH$req")
+        send("ATCRA$rsp")
+        send("ATFCSH$req")
         send("ATFCSD300000")
         send("ATFCSM1")
     }

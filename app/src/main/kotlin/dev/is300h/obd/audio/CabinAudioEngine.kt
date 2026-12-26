@@ -37,21 +37,35 @@ class CabinAudioEngine(private val context: Context) {
             track.play()
             var written = 0
             var read = 0
+            var stalls = 0
             val playChunk = ShortArray(2048)
             val recChunk = ShortArray(1024)
             while (written < playback.size || read < frames) {
+                var progressed = false
                 if (written < playback.size) {
                     val n = minOf(playChunk.size, playback.size - written)
                     playback.copyInto(playChunk, 0, written, written + n)
                     val w = track.write(playChunk, 0, n)
-                    if (w > 0) written += w
+                    if (w < 0) error("Audio playback failed ($w)")
+                    if (w > 0) {
+                        written += w
+                        progressed = true
+                    }
                 }
                 if (read < frames) {
                     val n = record.read(recChunk, 0, minOf(recChunk.size, frames - read))
+                    if (n < 0) error("Microphone read failed ($n)")
                     if (n > 0) {
                         recChunk.copyInto(captured, read, 0, n)
                         read += n
+                        progressed = true
                     }
+                }
+                if (!progressed) {
+                    stalls++
+                    if (stalls > 250) error("Audio capture stalled")
+                } else {
+                    stalls = 0
                 }
             }
         } finally {

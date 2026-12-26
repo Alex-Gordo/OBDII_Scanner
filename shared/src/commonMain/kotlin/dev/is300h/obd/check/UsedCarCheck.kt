@@ -42,7 +42,7 @@ data class UsedCarReport(
     }
 
     private fun fmt(list: List<DtcDecoder.Dtc>): String =
-        if (list.isEmpty()) "none / no response" else list.joinToString { it.code }
+        if (list.isEmpty()) "none reported (a silent ECU also returns an empty list)" else list.joinToString { it.code }
 }
 
 object UsedCarCheck {

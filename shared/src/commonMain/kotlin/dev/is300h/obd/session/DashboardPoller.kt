@@ -8,7 +8,10 @@ import dev.is300h.obd.pid.Mode01Decoder
 class DashboardPoller(
     private val session: Elm327Session,
 ) {
-    suspend fun poll(previous: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample()): Mode01Decoder.LiveSample {
+    suspend fun poll(previous: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample()): Mode01Decoder.LiveSample =
+        session.withBus { pollLocked(previous) }
+
+    private suspend fun pollLocked(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
         var sample = previous
         session.restoreFunctional()
         for (pid in Mode01Decoder.DASHBOARD_PIDS) {

@@ -265,6 +265,10 @@ private fun OverviewScreen(state: ObdUiState) {
         GaugeRow("SOC", hybrid.socPercent?.let { "%.1f %% (%s)".format(it, hybrid.socSource ?: "?") } ?: "no response")
         GaugeRow("HV battery", "${num(hybrid.packVoltageV, 1)} V · ${num(hybrid.packCurrentA, 1)} A · ${num(hybrid.packPowerKw ?: flow.batteryKw, 2)} kW")
         GaugeRow("Charge / discharge limit", "${num(hybrid.chargeLimitKw, 1)} / ${num(hybrid.dischargeLimitKw, 1)} kW")
+        Text(
+            "Charge limit is negative in the Torque 2198 convention (byte/2 − 64 kW).",
+            style = MaterialTheme.typography.bodySmall,
+        )
         GaugeRow("MG1 / MG2 temp", "${num(hybrid.mg1TempC, 0)} / ${num(hybrid.mg2TempC, 0)} °C")
         GaugeRow("Inverter MG1 / MG2", "${num(hybrid.inverterMg1TempC, 0)} / ${num(hybrid.inverterMg2TempC, 0)} °C")
         GaugeRow("Inverter coolant", hybrid.inverterCoolantC?.let { "%.0f °C".format(it) } ?: "no response")
@@ -462,7 +466,7 @@ private fun MoreScreen(viewModel: ObdViewModel) {
 private fun TerminalScreen(state: ObdUiState, viewModel: ObdViewModel) {
     var input by remember { mutableStateOf("010C") }
     Column(Modifier.fillMaxSize()) {
-        Text("Raw ELM327 terminal. Write/actuation services are blocked.")
+        Text("Raw ELM327 terminal. Only AT commands and read services 01/02/03/05/06/07/09/0A/13/21/22 are allowed.")
         LazyColumn(Modifier.weight(1f)) {
             items(state.terminal) { line -> Text(line, style = MaterialTheme.typography.bodySmall) }
         }

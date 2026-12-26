@@ -134,7 +134,11 @@ class ObdRuntime(private val context: Context) {
     fun setScreen(screen: AppScreen) = _state.update { it.copy(screen = screen) }
 
     fun startScan() {
-        scanner.start()
+        val error = scanner.start()
+        if (error != null) {
+            _state.update { it.copy(scanning = false, status = error) }
+            return
+        }
         _state.update { it.copy(scanning = true, status = "Scanning for BLE and Classic adapters…") }
     }
 
@@ -406,39 +410,53 @@ class ObdRuntime(private val context: Context) {
             _state.update { it.copy(explorerMessage = decision.reason ?: "Blocked", status = decision.reason ?: "Blocked") }
             return
         }
+        val headerGate = SafetyFilter.checkHeader(header)
+        if (!headerGate.allowed) {
+            val reason = headerGate.reason ?: "CAN header rejected"
+            _state.update { it.copy(explorerMessage = reason, status = reason) }
+            return
+        }
+        val compact = request.replace(" ", "").uppercase()
+        val requests = if (!scanTo.isNullOrBlank() && compact.length >= 4 && compact.startsWith("21")) {
+            val from = compact.substring(2, 4).toIntOrNull(16)
+            val to = scanTo.trim().removePrefix("0x").removePrefix("0X").toIntOrNull(16)
+            if (from == null || to == null) {
+                val reason = "Scan range must be hex, for example 80 and 9F."
+                _state.update { it.copy(explorerMessage = reason, status = reason) }
+                return
+            }
+            dev.is300h.obd.explorer.mode21Range(from, to)
+        } else {
+            listOf(compact)
+        }
         explorer.clear()
         explorerJob = scope.launch {
             val session = session ?: return@launch
-            val requests = if (!scanTo.isNullOrBlank() && request.length >= 4 && request.startsWith("21")) {
-                val from = request.substring(2, 4).toInt(16)
-                val to = scanTo.toInt(16)
-                dev.is300h.obd.explorer.mode21Range(from, to)
-            } else {
-                listOf(request.replace(" ", "").uppercase())
-            }
             _state.update { it.copy(explorerMessage = "Polling ${requests.size} request(s) on $header", explorerRunning = true) }
             try {
-                session.selectEcu(header.uppercase(), responseHeaderFor(header))
-                while (isActive) {
-                    for (req in requests) {
-                        val gate = SafetyFilter.checkExplorer(req)
-                        if (!gate.allowed) {
-                            _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
-                            return@launch
+                session.withBus {
+                    session.selectEcu(header.trim().uppercase(), responseHeaderFor(header.trim()))
+                    while (isActive) {
+                        for (req in requests) {
+                            val gate = SafetyFilter.checkExplorer(req)
+                            if (!gate.allowed) {
+                                _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
+                                return@withBus
+                            }
+                            val raw = session.send(req, timeoutMs = 4_000)
+                            explorer.record(System.currentTimeMillis(), header, req, raw)
+                            _state.update {
+                                it.copy(
+                                    explorerSamples = explorer.recorded.takeLast(80),
+                                    explorerChanges = explorer.changingBytes().map { c -> "byte ${c.index}: ${c.previous} → ${c.current}" },
+                                )
+                            }
                         }
-                        val raw = session.send(req, timeoutMs = 4_000)
-                        explorer.record(System.currentTimeMillis(), header, req, raw)
-                        _state.update {
-                            it.copy(
-                                explorerSamples = explorer.recorded.takeLast(80),
-                                explorerChanges = explorer.changingBytes().map { c -> "byte ${c.index}: ${c.previous} → ${c.current}" },
-                            )
-                        }
+                        delay(300)
                     }
-                    delay(300)
                 }
             } finally {
-                runCatching { session.restoreFunctional() }
+                runCatching { session.withBus { session.restoreFunctional() } }
                 _state.update { it.copy(explorerRunning = false) }
             }
         }
