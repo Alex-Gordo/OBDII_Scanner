@@ -650,7 +650,7 @@ private fun AlertsScreen(state: ObdUiState, viewModel: ObdViewModel) {
 @Composable
 private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
     var price by remember { mutableStateOf(state.fuelSettings.pricePerLiterIls.toString()) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Settings", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

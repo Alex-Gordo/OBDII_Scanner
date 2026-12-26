@@ -144,6 +144,18 @@ An optional cabin sound follows the tach. It is a procedural V10 synthesizer in 
 
 A 4-stroke V10 fires five times per crank revolution, so the fundamental is `rpm / 60 * 5` Hz. The synth adds per-cylinder exhaust pulses with slightly uneven timing, a harmonic stack, intake howl, load-dependent brightness from throttle or engine load, rev-limiter chatter at the 6,000 rpm cluster redline, and lift-off crackle. RPM is slewed every sample so a stepped tach does not zipper.
 
+### Bluetooth speakers
+
+The player uses `USAGE_MEDIA` and `CONTENT_TYPE_MUSIC`, so Android routes it to the connected A2DP device automatically. Pair the phone to the Lexus head unit as a Bluetooth media device, then set the head unit to its **Bluetooth audio** source. If the head unit is on radio, USB, or another source, the car speakers stay silent even though the phone is paired.
+
+Settings and the LFA cluster menu show the current output: **Phone speaker**, or the Bluetooth device name when A2DP is the route. **Choose output** opens the system output switcher on Android 14 and later, and Bluetooth settings on older phones. Route changes are followed while the sound is playing: unplugging or disconnecting the head unit falls back to the phone speaker, and connecting A2DP moves the stream to the car.
+
+Audio focus is requested as media. A navigation prompt that allows ducking lowers the engine sound. A call or another exclusive prompt pauses it. The sound returns when focus comes back.
+
+Bluetooth A2DP usually adds about 150–300 ms. While the track is playing, the app reads `AudioTrack.getTimestamp` and compares presented frames with frames already written. **Auto sync**, the default, leads the synth RPM by that measured latency times the recent RPM slope, so the speakers line up with the tach. If the timestamp only reports the phone buffer while Bluetooth is the route, auto uses 200 ms until a larger measurement arrives. The slider sets the lead by hand from 0 to 400 ms and turns auto off.
+
+The Veepeak stays on Bluetooth LE GATT. Engine sound stays on A2DP media and never starts a SCO voice link or `MODE_IN_COMMUNICATION`, so the OBD connection and car audio can run together. Classic SPP shares the Bluetooth radio with A2DP more tightly; BLE is the adapter path to use with the head unit.
+
 [AngeTheGreat/engine-sim](https://github.com/ange-yaghi/engine-sim) is MIT-licensed (Copyright 2022 Ange Yaghi). It is a real-time C++ combustion and acoustics simulator aimed at desktop use. This app does not embed it: the physics loop, Windows-oriented build, and CPU cost are a poor fit for a phone that is also polling an ELM327 adapter. The firing-order and exhaust-pulse ideas are credited here; no engine-sim source is copied, and the app does not use recordings of the Lexus LFA.
 
 Do not use this app to actuate the car.

@@ -71,6 +71,13 @@ data class ObdUiState(
     val engineVirtual: Boolean = false,
     val engineDemoRpm: Float? = null,
     val engineSoundMutedMoving: Boolean = false,
+    val engineOutputLabel: String = "Phone speaker",
+    val engineOutputBluetooth: Boolean = false,
+    val engineLatencyMs: Float = 0f,
+    val engineSyncAuto: Boolean = true,
+    val engineSyncMs: Float = 200f,
+    val engineAudioPaused: Boolean = false,
+    val engineAudioDucked: Boolean = false,
     val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
     val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
     val polarityB: dev.is300h.obd.audio.PolarityCapture? = null,
@@ -111,6 +118,9 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setEngineParkedOnly(enabled: Boolean) = runtime.setEngineParkedOnly(enabled)
     fun setEngineAllowDriving(enabled: Boolean) = runtime.setEngineAllowDriving(enabled)
     fun setEngineVirtual(enabled: Boolean) = runtime.setEngineVirtual(enabled)
+    fun setEngineSyncAuto(enabled: Boolean) = runtime.setEngineSyncAuto(enabled)
+    fun setEngineSyncMs(latencyMs: Float) = runtime.setEngineSyncMs(latencyMs)
+    fun chooseEngineOutput(context: android.content.Context) = runtime.chooseEngineOutput(context)
     fun startEngineDemoRev() = runtime.startEngineDemoRev()
     fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) =
         runtime.updateEngineDrive(rpm, speedKmh, load, powerKw)

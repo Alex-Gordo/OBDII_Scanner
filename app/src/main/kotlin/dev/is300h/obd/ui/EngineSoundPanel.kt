@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -15,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.is300h.obd.audio.EngineSoundSync
+import kotlin.math.roundToInt
 
 @Composable
 fun EngineSoundPanel(
@@ -26,9 +32,18 @@ fun EngineSoundPanel(
 ) {
     val label = if (dark) Color(0xFFE6EDF2) else MaterialTheme.colorScheme.onSurface
     val muted = if (dark) Color(0xFF9AA7B2) else MaterialTheme.colorScheme.onSurfaceVariant
+    val context = LocalContext.current
+    val syncMs = EngineSoundSync.effectiveLatencyMs(
+        auto = state.engineSyncAuto,
+        measuredMs = state.engineLatencyMs,
+        bluetooth = state.engineOutputBluetooth,
+        manualMs = state.engineSyncMs,
+    )
     Column(
         modifier
             .fillMaxWidth()
+            .then(if (dark) Modifier.heightIn(max = 280.dp) else Modifier)
+            .verticalScroll(rememberScrollState())
             .then(if (dark) Modifier.background(Color(0xE6080B10)).padding(12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -47,6 +62,40 @@ fun EngineSoundPanel(
         )
         Button(onClick = viewModel::startEngineDemoRev, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.engineDemoRpm != null) "Demo rev running" else "Demo rev")
+        }
+        Text("Output: ${state.engineOutputLabel}", color = label)
+        Button(
+            onClick = { viewModel.chooseEngineOutput(context) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Choose output")
+        }
+        Text(
+            "Plays as media, so a paired Bluetooth head unit is used when it is the current output. Set the Lexus head unit to its Bluetooth audio source. The Veepeak BLE link stays up while A2DP plays.",
+            color = muted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        val latencyText = if (state.engineLatencyMs > 0f) {
+            "Measured output latency: ${state.engineLatencyMs.roundToInt()} ms"
+        } else {
+            "Measured output latency: play the sound to read it"
+        }
+        Text(latencyText, color = muted, style = MaterialTheme.typography.bodySmall)
+        ToggleRow("Auto sync", state.engineSyncAuto, label, viewModel::setEngineSyncAuto)
+        Text(
+            "Sync lead ${syncMs.roundToInt()} ms. Auto leads the sound by the measured latency so Bluetooth speakers line up with the tach. Move the slider to set the lead yourself.",
+            color = muted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Slider(
+            value = if (state.engineSyncAuto) syncMs else state.engineSyncMs,
+            onValueChange = viewModel::setEngineSyncMs,
+            valueRange = 0f..EngineSoundSync.MAX_LATENCY_MS,
+        )
+        if (state.engineAudioPaused) {
+            Text("Paused for a call or another audio prompt.", color = muted)
+        } else if (state.engineAudioDucked) {
+            Text("Ducked for a navigation prompt.", color = muted)
         }
         ToggleRow("Parked only", state.engineParkedOnly, label, viewModel::setEngineParkedOnly)
         Text(

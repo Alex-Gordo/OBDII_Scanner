@@ -1,27 +1,99 @@
 package dev.is300h.obd.audio
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRouting
+import android.media.AudioTimestamp
 import android.media.AudioTrack
+import android.media.MediaRouter2
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
-import dev.is300h.obd.audio.V10Synth
+import android.provider.Settings
+import androidx.core.content.ContextCompat
 import kotlin.concurrent.thread
 
+data class EngineAudioRoute(
+    val label: String,
+    val bluetooth: Boolean,
+    val latencyMs: Float,
+    val paused: Boolean = false,
+    val ducked: Boolean = false,
+)
+
 /**
- * Low-latency mono playback of [V10Synth]. The synth itself lives in shared
- * so the same math is unit-tested and used for the offline demo render.
+ * Low-latency mono playback of [V10Synth].
+ *
+ * USAGE_MEDIA / CONTENT_TYPE_MUSIC lets Android route the stream to a connected
+ * A2DP head unit. The player stays in MODE_NORMAL and never opens a SCO voice
+ * link, so a BLE OBD GATT connection can stay up beside A2DP.
  */
-class EngineSoundPlayer {
+class EngineSoundPlayer(context: Context) {
+    private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(AudioManager::class.java)
     private val sampleRate = 48_000
     private val synth = V10Synth(sampleRate)
     private val lock = Any()
+    private val main = Handler(Looper.getMainLooper())
 
     @Volatile private var running = false
     @Volatile private var rpm = 0f
     @Volatile private var load = 0.2f
     @Volatile private var volume = 0.55f
     @Volatile private var audible = false
+    @Volatile private var duck = 1f
+    @Volatile private var pausedByFocus = false
+    @Volatile private var duckedByFocus = false
+    @Volatile var route: EngineAudioRoute = snapshotOutput(appContext)
+        private set
+    var onRoute: ((EngineAudioRoute) -> Unit)? = null
+
     private var worker: Thread? = null
+    private var focusRequest: AudioFocusRequest? = null
+    private var writtenFrames = 0L
+    private val timestamp = AudioTimestamp()
+    @Volatile private var liveTrack: AudioTrack? = null
+
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = publishRoute(liveTrack)
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = publishRoute(liveTrack)
+    }
+
+    private val routingListener = AudioRouting.OnRoutingChangedListener { router ->
+        publishRoute(router as? AudioTrack ?: liveTrack)
+    }
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            -> {
+                pausedByFocus = true
+                duckedByFocus = false
+                duck = 0f
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                pausedByFocus = false
+                duckedByFocus = true
+                duck = 0.25f
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                pausedByFocus = false
+                duckedByFocus = false
+                duck = 1f
+            }
+        }
+        publishRoute(liveTrack)
+    }
 
     fun update(rpm: Float, load: Float, volume: Float, audible: Boolean) {
         this.rpm = rpm
@@ -34,6 +106,10 @@ class EngineSoundPlayer {
         synchronized(lock) {
             if (running) return
             running = true
+            audioManager.mode = AudioManager.MODE_NORMAL
+            requestFocus()
+            audioManager.registerAudioDeviceCallback(deviceCallback, main)
+            publishRoute(null)
             worker = thread(name = "v10-engine-sound", isDaemon = true) { loop() }
         }
     }
@@ -44,6 +120,13 @@ class EngineSoundPlayer {
             running = false
             worker?.join(400)
             worker = null
+            liveTrack = null
+            runCatching { audioManager.unregisterAudioDeviceCallback(deviceCallback) }
+            abandonFocus()
+            pausedByFocus = false
+            duckedByFocus = false
+            duck = 1f
+            publishRoute(null)
         }
     }
 
@@ -55,12 +138,7 @@ class EngineSoundPlayer {
             AudioFormat.ENCODING_PCM_16BIT,
         ).coerceAtLeast(sampleRate / 50)
         val track = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
-            )
+            .setAudioAttributes(mediaAttributes())
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setSampleRate(sampleRate)
@@ -75,10 +153,16 @@ class EngineSoundPlayer {
         val frames = (minBuf / 2).coerceIn(256, 1_024)
         val buf = ShortArray(frames)
         var stalls = 0
+        var sinceRoute = 0
+        writtenFrames = 0L
+        liveTrack = track
         try {
+            track.addOnRoutingChangedListener(routingListener, main)
             track.play()
+            publishRoute(track)
             while (running) {
-                synth.setTarget(rpm, load, volume, audible)
+                val gain = if (pausedByFocus) 0f else volume * duck
+                synth.setTarget(rpm, load, gain, audible && !pausedByFocus)
                 synth.renderInto(buf, frames)
                 var offset = 0
                 while (offset < frames && running) {
@@ -90,12 +174,129 @@ class EngineSoundPlayer {
                     }
                     stalls = 0
                     offset += wrote
+                    writtenFrames += wrote
+                }
+                sinceRoute += frames
+                if (sinceRoute >= sampleRate / 4) {
+                    sinceRoute = 0
+                    publishRoute(track)
                 }
             }
         } finally {
+            runCatching { track.removeOnRoutingChangedListener(routingListener) }
             runCatching { track.pause() }
             runCatching { track.flush() }
             track.release()
+            if (liveTrack === track) liveTrack = null
         }
+    }
+
+    private fun publishRoute(track: AudioTrack?) {
+        val device = track?.routedDevice ?: preferredOutput(appContext)
+        val bluetooth = isBluetoothOutput(device)
+        val label = outputLabel(appContext, device, bluetooth)
+        val latency = if (track != null && running) measureLatency(track) else 0f
+        val next = EngineAudioRoute(
+            label = label,
+            bluetooth = bluetooth,
+            latencyMs = latency,
+            paused = pausedByFocus,
+            ducked = duckedByFocus,
+        )
+        route = next
+        main.post { onRoute?.invoke(next) }
+    }
+
+    private fun measureLatency(track: AudioTrack): Float {
+        if (track.getTimestamp(timestamp) && timestamp.framePosition >= 0L) {
+            val elapsedNs = (System.nanoTime() - timestamp.nanoTime).coerceAtLeast(0L)
+            val elapsedFrames = elapsedNs * sampleRate / 1_000_000_000L
+            val presented = timestamp.framePosition + elapsedFrames
+            val measured = EngineSoundSync.latencyMs(writtenFrames, presented, sampleRate)
+            if (measured > 0f) return measured
+        }
+        val head = track.playbackHeadPosition.toLong() and 0xFFFF_FFFFL
+        return EngineSoundSync.latencyMs(writtenFrames, head, sampleRate)
+    }
+
+    private fun requestFocus() {
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(mediaAttributes())
+            .setOnAudioFocusChangeListener(focusListener, main)
+            .setWillPauseWhenDucked(false)
+            .setAcceptsDelayedFocusGain(true)
+            .build()
+        focusRequest = request
+        val result = audioManager.requestAudioFocus(request)
+        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            pausedByFocus = true
+            duck = 0f
+        }
+    }
+
+    private fun abandonFocus() {
+        focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        focusRequest = null
+    }
+
+    companion object {
+        fun snapshotOutput(context: Context): EngineAudioRoute {
+            val device = preferredOutput(context)
+            val bluetooth = isBluetoothOutput(device)
+            return EngineAudioRoute(outputLabel(context, device, bluetooth), bluetooth, 0f)
+        }
+
+        fun openOutputSwitcher(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT >= 34) {
+                val shown = runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
+                if (shown) return true
+            }
+            val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return runCatching { context.startActivity(intent) }.isSuccess
+        }
+
+        private fun preferredOutput(context: Context): AudioDeviceInfo? {
+            val audioManager = context.getSystemService(AudioManager::class.java)
+            val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            return devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+                ?: devices.firstOrNull {
+                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+                }
+                ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        }
+
+        private fun isBluetoothOutput(device: AudioDeviceInfo?): Boolean {
+            val type = device?.type ?: return false
+            return type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+        }
+
+        private fun outputLabel(context: Context, device: AudioDeviceInfo?, bluetooth: Boolean): String {
+            val name = productName(context, device)
+            return when {
+                bluetooth && name.isNotEmpty() -> name
+                bluetooth -> "Bluetooth audio"
+                else -> "Phone speaker"
+            }
+        }
+
+        private fun productName(context: Context, device: AudioDeviceInfo?): String {
+            if (device == null) return ""
+            if (Build.VERSION.SDK_INT >= 31 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
+                PackageManager.PERMISSION_GRANTED &&
+                isBluetoothOutput(device)
+            ) {
+                return ""
+            }
+            return runCatching { device.productName?.toString()?.trim().orEmpty() }.getOrDefault("")
+        }
+
+        private fun mediaAttributes(): AudioAttributes =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
     }
 }

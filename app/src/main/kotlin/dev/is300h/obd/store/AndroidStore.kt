@@ -48,6 +48,14 @@ class AndroidStore(context: Context) {
         get() = prefs.getBoolean("engine_virtual", false)
         set(value) { prefs.edit().putBoolean("engine_virtual", value).apply() }
 
+    var engineSyncAuto: Boolean
+        get() = prefs.getBoolean("engine_sync_auto", true)
+        set(value) { prefs.edit().putBoolean("engine_sync_auto", value).apply() }
+
+    var engineSyncMs: Float
+        get() = prefs.getFloat("engine_sync_ms", 200f)
+        set(value) { prefs.edit().putFloat("engine_sync_ms", value).apply() }
+
     var lastAdapterId: String?
         get() = prefs.getString("adapter_id", null)
         set(value) { prefs.edit().putString("adapter_id", value).apply() }
