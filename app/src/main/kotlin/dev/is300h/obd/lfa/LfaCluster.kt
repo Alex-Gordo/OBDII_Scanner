@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.is300h.obd.cluster.LfaMath
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -91,7 +92,7 @@ fun LfaCluster(
         val slide = pose.slide.coerceIn(-0.40f, 1.40f)
         val menuOpen = slide > 0.04f && pose.menu != ClusterMenu.DASHBOARD
 
-        // Ring stays the same size in the menu state. Side gauges reach about 1.48 R.
+        // Ring stays the same size in the menu state. Labels sit outside the side arcs.
         val diameter = if (landscape) h * 0.57f else w * 0.62f
         val radius = diameter / 2f
         val gaugeExtent = radius * 1.48f
@@ -104,10 +105,7 @@ fun LfaCluster(
         }
         val restX = w * 0.50f
         val menuX = if (landscape) {
-            val panel = w * 0.48f
-            val minX = panel + radius * 1.02f
-            val maxX = w - gaugeExtent - margin
-            ((minX + maxX) / 2f).coerceIn(minX, maxX.coerceAtLeast(minX))
+            landscapeMenuCenterX(w, radius, density)
         } else {
             // Portrait menu keeps the ring in the upper half and slides it only a little.
             (w * 0.56f).coerceAtMost(w - gaugeExtent - margin)
@@ -141,6 +139,7 @@ fun LfaCluster(
                 centerY = centerY,
                 radius = radius,
                 alpha = wings,
+                slide = if (landscape) slide.coerceIn(0f, 1f) else 0f,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -220,7 +219,7 @@ private fun TachAssembly(
             // bezel -> black face -> band/ticks -> numerals -> redline rim -> needle -> plates -> text -> hub
             drawDial(pose.startup)
             drawNumerals(diameter / 2f, pose.startup, density, measurer)
-            drawRedlineRim(pose.startup)
+            drawRedlineRim(pose.startup, shownRpm)
             val needleAlpha = when {
                 pose.startup < 0.04f -> 0f
                 ev -> 0f
@@ -309,7 +308,7 @@ private fun DrawScope.drawDial(startup: Float) {
     }
 }
 
-private fun DrawScope.drawRedlineRim(startup: Float) {
+private fun DrawScope.drawRedlineRim(startup: Float, rpm: Float) {
     val join = LfaMath.ringJoin(startup)
     if (join <= 0.02f) return
     val c = Offset(size.width / 2f, size.height / 2f)
@@ -318,6 +317,19 @@ private fun DrawScope.drawRedlineRim(startup: Float) {
     val redStart = LfaMath.needleDegrees(LfaMath.REDLINE)
     val redSweep = LfaMath.needleDegrees(LfaMath.RPM_MAX) - redStart
     val rimR = radius * 0.945f
+    val hot = ((rpm - LfaMath.REDLINE) / 700f).coerceIn(0f, 1f)
+    if (hot > 0f) {
+        // Soft bloom outside the red zone once the needle enters 6–8.
+        drawArc(
+            color = RedGlow.copy(alpha = 0.28f * hot * join),
+            startAngle = redStart,
+            sweepAngle = redSweep,
+            useCenter = false,
+            topLeft = Offset(c.x - rimR, c.y - rimR),
+            size = Size(rimR * 2f, rimR * 2f),
+            style = Stroke(width = radius * 0.16f, cap = StrokeCap.Butt),
+        )
+    }
     drawArc(
         brush = Brush.sweepGradient(
             0f to RedDeep,
@@ -330,7 +342,7 @@ private fun DrawScope.drawRedlineRim(startup: Float) {
         useCenter = false,
         topLeft = Offset(c.x - rimR, c.y - rimR),
         size = Size(rimR * 2f, rimR * 2f),
-        style = Stroke(width = radius * 0.085f, cap = StrokeCap.Butt),
+        style = Stroke(width = radius * (0.085f + 0.018f * hot), cap = StrokeCap.Butt),
         alpha = join,
     )
 }
@@ -471,7 +483,6 @@ internal fun readoutPlates(
         "${reading.odometerKm.roundToInt()} km",
         TextStyle(fontSize = with(density) { (radiusPx * 0.042f).toSp() }),
     )
-    val odoShift = 0.06f
     val odoTop = 0.345f
     val odoInk = inkBox(odo, radiusPx * 0.042f)
 
@@ -482,9 +493,9 @@ internal fun readoutPlates(
         addAll(gearPlates)
         add(
             ReadoutPlate(
-                odoShift + (-odo.size.width / 2f + odoInk.left) / radiusPx,
+                (-odo.size.width / 2f + odoInk.left) / radiusPx,
                 odoTop + odoInk.top / radiusPx,
-                odoShift + (-odo.size.width / 2f + odoInk.right) / radiusPx,
+                (-odo.size.width / 2f + odoInk.right) / radiusPx,
                 odoTop + odoInk.bottom / radiusPx,
             ),
         )
@@ -610,14 +621,9 @@ private fun DrawScope.drawCenterStack(
     }
 
     if (ev) {
-        paint(
-            "ENGINE OFF",
-            TextStyle(color = Muted, fontSize = with(density) { (radius * 0.040f).toSp() }),
-            yOf(0.12f),
-        )
         val meterW = radius * 0.42f
         val meterH = radius * 0.06f
-        val meterTop = yOf(0.20f)
+        val meterTop = yOf(0.22f)
         val stroke = meterH * 0.42f
         val y = meterTop + meterH * 0.55f
         val left = cx - meterW / 2f
@@ -631,7 +637,6 @@ private fun DrawScope.drawCenterStack(
         "${reading.odometerKm.roundToInt()} km",
         TextStyle(color = Color.White, fontSize = with(density) { (radius * 0.042f).toSp() }),
         yOf(0.345f),
-        xShift = radius * 0.06f,
     )
     paint(
         "×1000 RPM",
@@ -642,17 +647,80 @@ private fun DrawScope.drawCenterStack(
         ),
         yOf(0.90f),
     )
-    if (!ev) {
-        // Hub is last, on top of the needle's inner end.
-        val hubW = radius * 0.28f
-        val hubH = radius * 0.08f
-        drawRoundRect(
-            Color.White.copy(alpha = glow),
-            Offset(cx - hubW / 2f, yOf(0.12f)),
-            Size(hubW, hubH),
-            CornerRadius(hubH / 2f, hubH / 2f),
-        )
-    }
+    // Drive-mode pill sits on top of the needle, centered under R N D.
+    val hubW = radius * 0.28f
+    val hubH = radius * 0.08f
+    val hubTop = yOf(0.12f)
+    drawRoundRect(
+        Color.White.copy(alpha = glow),
+        Offset(cx - hubW / 2f, hubTop),
+        Size(hubW, hubH),
+        CornerRadius(hubH / 2f, hubH / 2f),
+    )
+    val mode = driveModeLabel(reading)
+    val modeLayout = measurer.measure(
+        mode,
+        TextStyle(
+            color = Color(0xFF14181C),
+            fontSize = with(density) { (radius * 0.034f).toSp() },
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.SansSerif,
+        ),
+    )
+    drawText(
+        textLayoutResult = modeLayout,
+        topLeft = Offset(cx - modeLayout.size.width / 2f, hubTop + (hubH - modeLayout.size.height) / 2f),
+        alpha = glow,
+    )
+}
+
+/** Live hybrid badge: EV, CHG, ECO, NORMAL, or PWR. */
+internal fun driveModeLabel(reading: ClusterReading): String {
+    val kw = reading.packKw ?: 0f
+    if (kw <= -1f) return "CHG"
+    if (reading.ev) return "EV"
+    if (reading.rpm >= LfaMath.REDLINE || kw >= 20f) return "PWR"
+    if (reading.speedKmh < 8f && reading.rpm < 1_600f) return "ECO"
+    return "NORMAL"
+}
+
+/**
+ * Landscape menu centre. Right-side gauges hide as the ring slides, and the
+ * coolant/fuel arcs keep a clear gap from the menu panel.
+ */
+internal fun landscapeMenuCenterX(width: Float, radius: Float, density: Density): Float {
+    val panel = width * 0.48f
+    val gap = with(density) { 28.dp.toPx() }
+    val minX = panel + gap + landscapeLeftGaugeExtent(radius, density)
+    val maxX = width - radius * 1.08f - with(density) { 8.dp.toPx() }
+    return ((minX + maxX) / 2f).coerceIn(minX, maxX.coerceAtLeast(minX))
+}
+
+private fun landscapeLeftGaugeExtent(radius: Float, density: Density): Float {
+    val gaugeR = radius * GAUGE_R
+    val arcOuter = gaugeR + gaugeR * 0.055f
+    val coolantR = labelRadius(radius, density, 228f, "COOLANT", "89°C")
+    val fuelR = labelRadius(radius, density, 130f, "FUEL", "62%")
+    val coolantHalfW = with(density) { 11.sp.toPx() } * 3.4f
+    val fuelHalfW = with(density) { 11.sp.toPx() } * 1.8f
+    val coolantLeft = -cos(Math.toRadians(228.0)).toFloat() * coolantR + coolantHalfW
+    val fuelLeft = -cos(Math.toRadians(150.0)).toFloat() * arcOuter
+    val coolantArcLeft = -cos(Math.toRadians(198.0)).toFloat() * arcOuter
+    return maxOf(coolantLeft, fuelLeft, coolantArcLeft, -cos(Math.toRadians(130.0)).toFloat() * fuelR + fuelHalfW)
+}
+
+/** Label centre radius that leaves a clear gap outside the arc ticks. */
+private fun labelRadius(radius: Float, density: Density, deg: Float, caption: String, value: String): Float {
+    val gaugeR = radius * GAUGE_R
+    val arcOuter = gaugeR + gaugeR * 0.055f
+    val clearance = with(density) { 12.dp.toPx() }
+    val capPx = with(density) { 11.sp.toPx() }
+    val valPx = with(density) { 14.sp.toPx() }
+    val halfH = (capPx + valPx) * 0.78f
+    val halfW = maxOf(caption.length, value.length) * capPx * 0.42f
+    val rad = Math.toRadians(deg.toDouble())
+    val radialHalf = abs(cos(rad).toFloat()) * halfW + abs(sin(rad).toFloat()) * halfH
+    return arcOuter + clearance + radialHalf
 }
 
 @Composable
@@ -662,6 +730,7 @@ private fun SideGauges(
     centerY: Float,
     radius: Float,
     alpha: Float,
+    slide: Float,
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
@@ -670,29 +739,39 @@ private fun SideGauges(
     val fuel = reading.fuelPct ?: 0f
     val soc = reading.soc ?: 0f
     val volts = reading.volts ?: 0f
+    // Landscape menu: right-hand gauges fade out before the ring covers them.
+    val rightAlpha = alpha * (1f - (slide / 0.42f).coerceIn(0f, 1f))
+    val coolantValue = reading.coolantC?.let { "${it.roundToInt()}°C" } ?: "—"
+    val fuelValue = reading.fuelPct?.let { "${it.roundToInt()}%" } ?: "—"
+    val socValue = reading.soc?.let { "${it.roundToInt()}%" } ?: "—"
+    val voltValue = reading.volts?.let { "%.1fV".format(it) } ?: "—"
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
             drawHousing(centerX, centerY, gaugeR, 198f, 64f, alpha)
             drawHousing(centerX, centerY, gaugeR, 98f, 64f, alpha)
-            drawHousing(centerX, centerY, gaugeR, 278f, 64f, alpha)
-            drawHousing(centerX, centerY, gaugeR, 18f, 64f, alpha)
             drawSideArc(centerX, centerY, gaugeR, 200f, 56f, ((coolant - 40f) / 80f), alpha, hot = true)
             drawSideArc(centerX, centerY, gaugeR, 104f, 52f, fuel / 100f, alpha, hot = false)
-            drawSideArc(centerX, centerY, gaugeR, 284f, 56f, soc / 100f, alpha, hot = false, fromEnd = true)
-            drawSideArc(centerX, centerY, gaugeR, 24f, 52f, ((volts - 11f) / 4f), alpha, hot = false, fromEnd = true, warn = volts < 12.1f)
             drawTicks(centerX, centerY, gaugeR, 200f, 56f, alpha)
             drawTicks(centerX, centerY, gaugeR, 104f, 52f, alpha)
-            drawTicks(centerX, centerY, gaugeR, 284f, 56f, alpha)
-            drawTicks(centerX, centerY, gaugeR, 24f, 52f, alpha)
             drawIcon(centerX, centerY, radius * 1.16f, 228f, alpha, IconKind.COOLANT)
             drawIcon(centerX, centerY, radius * 1.16f, 130f, alpha, IconKind.FUEL)
-            drawIcon(centerX, centerY, radius * 1.16f, 312f, alpha, IconKind.SOC)
-            drawIcon(centerX, centerY, radius * 1.16f, 50f, alpha, IconKind.VOLT)
+            if (rightAlpha > 0.02f) {
+                drawHousing(centerX, centerY, gaugeR, 278f, 64f, rightAlpha)
+                drawHousing(centerX, centerY, gaugeR, 18f, 64f, rightAlpha)
+                drawSideArc(centerX, centerY, gaugeR, 284f, 56f, soc / 100f, rightAlpha, hot = false, fromEnd = true)
+                drawSideArc(centerX, centerY, gaugeR, 24f, 52f, ((volts - 11f) / 4f), rightAlpha, hot = false, fromEnd = true, warn = volts < 12.1f)
+                drawTicks(centerX, centerY, gaugeR, 284f, 56f, rightAlpha)
+                drawTicks(centerX, centerY, gaugeR, 24f, 52f, rightAlpha)
+                drawIcon(centerX, centerY, radius * 1.16f, 312f, rightAlpha, IconKind.SOC)
+                drawIcon(centerX, centerY, radius * 1.16f, 50f, rightAlpha, IconKind.VOLT)
+            }
         }
-        GaugeCaption("COOLANT", reading.coolantC?.let { "${it.roundToInt()}°C" } ?: "—", centerX, centerY, radius * 1.46f, 228f, density, alpha)
-        GaugeCaption("FUEL", reading.fuelPct?.let { "${it.roundToInt()}%" } ?: "—", centerX, centerY, radius * 1.46f, 130f, density, alpha)
-        GaugeCaption("HV BATT", reading.soc?.let { "${it.roundToInt()}%" } ?: "—", centerX, centerY, radius * 1.46f, 312f, density, alpha)
-        GaugeCaption("12V BATT", reading.volts?.let { "%.1fV".format(it) } ?: "—", centerX, centerY, radius * 1.46f, 50f, density, alpha)
+        GaugeCaption("COOLANT", coolantValue, centerX, centerY, labelRadius(radius, density, 228f, "COOLANT", coolantValue), 228f, density, alpha)
+        GaugeCaption("FUEL", fuelValue, centerX, centerY, labelRadius(radius, density, 130f, "FUEL", fuelValue), 130f, density, alpha)
+        if (rightAlpha > 0.02f) {
+            GaugeCaption("HV BATT", socValue, centerX, centerY, labelRadius(radius, density, 312f, "HV BATT", socValue), 312f, density, rightAlpha)
+            GaugeCaption("12V BATT", voltValue, centerX, centerY, labelRadius(radius, density, 50f, "12V BATT", voltValue), 50f, density, rightAlpha)
+        }
     }
 }
 

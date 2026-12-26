@@ -11,6 +11,7 @@ import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.LfaCluster
 import dev.is300h.obd.lfa.READOUT_PAD
+import dev.is300h.obd.lfa.landscapeMenuCenterX
 import dev.is300h.obd.lfa.readoutPlates
 import org.jetbrains.skia.Bitmap
 import kotlin.math.abs
@@ -53,7 +54,7 @@ fun main() {
             "hybrid",
             ClusterReading(rpm = 5570f, speedKmh = 57f, gear = "D", packKw = 10.8f, connected = false),
             ClusterPose(slide = 1f, menu = ClusterMenu.HYBRID, previousMenu = ClusterMenu.DASHBOARD),
-            menuCenterX(width, radius, density),
+            landscapeMenuCenterX(width.toFloat(), radius, Density(density)),
         ),
     )
     for (case in cases) {
@@ -88,15 +89,6 @@ private data class ReviewCase(
     val pose: ClusterPose,
     val cx: Float,
 )
-
-private fun menuCenterX(width: Int, radius: Float, density: Float): Float {
-    val panel = width * 0.48f
-    val gaugeExtent = radius * 1.48f
-    val margin = 8f * density
-    val minX = panel + radius * 1.02f
-    val maxX = width - gaugeExtent - margin
-    return ((minX + maxX) / 2f).coerceIn(minX, maxX.coerceAtLeast(minX))
-}
 
 private fun plateFailures(
     label: String,
