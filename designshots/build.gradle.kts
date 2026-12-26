@@ -6,9 +6,13 @@ plugins {
 
 kotlin {
     jvmToolchain(17)
+    sourceSets.named("main") {
+        kotlin.srcDir("../app/src/main/kotlin/dev/is300h/obd/lfa")
+    }
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.ui)
@@ -21,6 +25,16 @@ tasks.register<JavaExec>("renderDesignShots") {
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("dev.is300h.obd.design.RenderRound2Kt")
     val outDir = layout.buildDirectory.dir("design-shots")
+    outputs.dir(outDir)
+    args(outDir.get().asFile.absolutePath)
+}
+
+tasks.register<JavaExec>("renderLfaCluster") {
+    group = "design"
+    description = "Render the LFA cluster prototype stills and frame sequence."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("dev.is300h.obd.design.RenderLfaKt")
+    val outDir = layout.buildDirectory.dir("lfa-shots")
     outputs.dir(outDir)
     args(outDir.get().asFile.absolutePath)
 }

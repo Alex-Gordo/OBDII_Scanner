@@ -19,7 +19,11 @@ kotlin {
     }
 
     // JVM target so commonTest can run on this Linux VM without an emulator.
-    jvm()
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
 
     // iOS targets: produce Shared.xcframework on macOS. Linux hosts skip Native
     // Apple compilations; see README.
