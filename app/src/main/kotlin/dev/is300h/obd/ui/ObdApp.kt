@@ -486,7 +486,7 @@ private fun LogScreen(state: ObdUiState, viewModel: ObdViewModel) {
             Button(onClick = viewModel::startLogging, enabled = !state.logging && state.connectedName != null) { Text("Start") }
             Button(onClick = viewModel::stopLogging, enabled = state.logging) { Text("Stop") }
             Button(
-                onClick = { viewModel.shareLogIntent()?.let { context.startActivity(Intent.createChooser(it, "Share CSV")) } },
+                onClick = { viewModel.shareLogIntent()?.let { context.startActivity(Intent.createChooser(it, "Share file")) } },
                 enabled = state.lastLog != null,
             ) { Text("Share") }
         }

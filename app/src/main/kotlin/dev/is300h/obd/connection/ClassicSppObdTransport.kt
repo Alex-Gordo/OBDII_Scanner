@@ -2,13 +2,21 @@ package dev.is300h.obd.connection
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
+import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.util.UUID
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Bluetooth Classic Serial Port Profile transport.
@@ -21,6 +29,7 @@ import java.util.UUID
  * and finally to reflection on channel 1, which is a common ELM327 workaround.
  */
 class ClassicSppObdTransport(
+    private val context: Context,
     private val device: BluetoothDevice,
     override val displayName: String = device.safeName(),
 ) : ObdTransport {
@@ -31,28 +40,57 @@ class ClassicSppObdTransport(
     private val _incoming = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
     override val incoming: Flow<ByteArray> = _incoming
 
+    private val _linkDrops = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val linkDrops: Flow<Unit> = _linkDrops
+
     @Volatile
     override var isConnected: Boolean = false
         private set
 
+    @Volatile
+    private var closing = false
+
+    @Volatile
     private var socket: BluetoothSocket? = null
+
+    @Volatile
+    private var connectingSocket: BluetoothSocket? = null
+
     private var reader: Thread? = null
 
     @SuppressLint("MissingPermission")
-    override suspend fun connect() = withContext(Dispatchers.IO) {
+    override suspend fun connect() {
         disconnect()
-        val sock = openSocket(device)
-        socket = sock
+        closing = false
+        cancelDiscovery()
+        try {
+            withTimeout(CONNECT_TIMEOUT_MS) {
+                connectCancellable()
+            }
+        } catch (timeout: TimeoutCancellationException) {
+            closeQuietly(connectingSocket)
+            closeQuietly(socket)
+            socket = null
+            connectingSocket = null
+            throw IOException("Classic SPP connect timed out for ${device.address}", timeout)
+        } catch (cancelled: CancellationException) {
+            closeQuietly(connectingSocket)
+            closeQuietly(socket)
+            socket = null
+            connectingSocket = null
+            throw cancelled
+        }
+        val sock = socket ?: throw IOException("Classic SPP socket missing for ${device.address}")
         isConnected = true
         reader = Thread({ readLoop(sock) }, "obd-spp-reader").also { it.start() }
     }
 
     override suspend fun disconnect() = withContext(Dispatchers.IO) {
+        closing = true
         isConnected = false
-        try {
-            socket?.close()
-        } catch (_: IOException) {
-        }
+        closeQuietly(connectingSocket)
+        closeQuietly(socket)
+        connectingSocket = null
         socket = null
         reader = null
     }
@@ -61,6 +99,23 @@ class ClassicSppObdTransport(
         val out = socket?.outputStream ?: error("SPP not connected")
         out.write(data)
         out.flush()
+    }
+
+    private suspend fun connectCancellable() = suspendCancellableCoroutine { cont ->
+        val thread = Thread({
+            try {
+                val sock = openSocket(device)
+                socket = sock
+                if (cont.isActive) cont.resume(Unit)
+            } catch (e: Exception) {
+                if (cont.isActive) cont.resumeWithException(e)
+            }
+        }, "obd-spp-connect")
+        thread.start()
+        cont.invokeOnCancellation {
+            closeQuietly(connectingSocket)
+            closeQuietly(socket)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -75,11 +130,16 @@ class ClassicSppObdTransport(
         )
         var last: Exception? = null
         for (factory in attempts) {
+            var sock: BluetoothSocket? = null
             try {
-                val sock = factory()
+                sock = factory()
+                connectingSocket = sock
                 sock.connect()
+                connectingSocket = null
                 return sock
             } catch (e: Exception) {
+                closeQuietly(sock)
+                connectingSocket = null
                 last = e
             }
         }
@@ -98,11 +158,30 @@ class ClassicSppObdTransport(
         } catch (_: IOException) {
             // Socket closed or adapter unplugged.
         } finally {
+            val dropped = !closing && isConnected
             isConnected = false
+            if (dropped) _linkDrops.tryEmit(Unit)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun cancelDiscovery() {
+        try {
+            context.getSystemService(BluetoothManager::class.java)?.adapter?.cancelDiscovery()
+        } catch (_: SecurityException) {
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun closeQuietly(sock: BluetoothSocket?) {
+        try {
+            sock?.close()
+        } catch (_: IOException) {
         }
     }
 
     companion object {
         val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+        private const val CONNECT_TIMEOUT_MS = 12_000L
     }
 }

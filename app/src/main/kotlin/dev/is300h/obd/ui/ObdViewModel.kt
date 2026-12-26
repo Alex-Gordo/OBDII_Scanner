@@ -33,6 +33,7 @@ data class ObdUiState(
     val terminal: List<String> = emptyList(),
     val logging: Boolean = false,
     val lastLog: File? = null,
+    val lastLogMime: String = "text/csv",
     val screen: AppScreen = AppScreen.CONNECT,
     val autoStart: Boolean = false,
     val alertSettings: AlertSettings = AlertSettings(),
