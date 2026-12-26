@@ -37,4 +37,5 @@ tasks.register<JavaExec>("renderLfaCluster") {
     val outDir = layout.buildDirectory.dir("lfa-shots")
     outputs.dir(outDir)
     args(outDir.get().asFile.absolutePath)
+    if (project.hasProperty("stills")) args("stills")
 }

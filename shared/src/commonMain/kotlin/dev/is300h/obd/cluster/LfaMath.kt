@@ -41,6 +41,25 @@ object LfaMath {
         return deg
     }
 
+    /**
+     * One step of a slightly under-damped needle spring. Angle only: length stays fixed.
+     * zeta ≈ 0.86 and omega ≈ 16 settle a step in about 300 ms.
+     */
+    fun needleSpring(
+        position: Float,
+        velocity: Float,
+        target: Float,
+        dtSec: Float,
+        zeta: Float = 0.86f,
+        omega: Float = 16f,
+    ): Pair<Float, Float> {
+        val dt = dtSec.coerceIn(0f, 0.05f)
+        val accel = -2f * zeta * omega * velocity - omega * omega * (position - target)
+        val nextVel = velocity + accel * dt
+        val nextPos = position + nextVel * dt
+        return nextPos to nextVel
+    }
+
     fun isEv(rpm: Float?): Boolean = (rpm ?: 0f) < EV_RPM
 
     /** −1 full charge, 0 eco, +1 full power. */
@@ -95,7 +114,7 @@ object LfaMath {
     fun dotReveal(progress: Float, index: Int, count: Int = TICK_COUNT): Float {
         val p = progress.coerceIn(0f, 1f)
         if (p >= 0.60f) return 1f
-        val start = 0.04f + 0.50f * index / (count - 1).coerceAtLeast(1)
+        val start = 0.02f + 0.22f * index / (count - 1).coerceAtLeast(1)
         return ((p - start) / 0.04f).coerceIn(0f, 1f)
     }
 

@@ -28,6 +28,18 @@ class LfaMathTest {
     }
 
     @Test
+    fun needleSpringSettlesWithoutChangingDirectionForever() {
+        var pos = 0f
+        var vel = 0f
+        repeat(40) {
+            val next = LfaMath.needleSpring(pos, vel, 3_000f, 1f / 60f)
+            pos = next.first
+            vel = next.second
+        }
+        assertTrue(pos in 2_850f..3_150f, "needle should settle near the target, was $pos")
+    }
+
+    @Test
     fun evBelowThreshold() {
         assertTrue(LfaMath.isEv(0f))
         assertTrue(LfaMath.isEv(399f))

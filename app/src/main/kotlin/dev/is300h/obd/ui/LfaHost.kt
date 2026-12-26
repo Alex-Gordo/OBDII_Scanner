@@ -6,13 +6,17 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -36,6 +40,8 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
     val startup = remember { Animatable(0f) }
     val slide = remember { Animatable(0f) }
     var blur by remember { mutableFloatStateOf(0f) }
+    var needleRpm by remember { mutableFloatStateOf(0f) }
+    var needleVel by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
         startup.snapTo(0f)
@@ -83,12 +89,27 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
     }
 
     val reading = if (demoDrive || state.connectedName == null) demoReading(demoTick) else liveReading(state)
+    val needleTarget = if (startup.value < 1f) LfaMath.startupNeedleRpm(startup.value, reading.rpm) else reading.rpm
+    val needleTargetState = rememberUpdatedState(needleTarget)
+    LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f)
+            last = now
+            val target = needleTargetState.value
+            val next = LfaMath.needleSpring(needleRpm, needleVel, target, dt)
+            needleRpm = next.first
+            needleVel = next.second
+        }
+    }
     var drag by remember { mutableFloatStateOf(0f) }
 
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .pointerInput(menu) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
@@ -115,6 +136,7 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
                 menu = menu,
                 previousMenu = previous,
                 blur = blur,
+                needleRpm = needleRpm,
             ),
             onMenu = {
                 previous = menu

@@ -18,22 +18,18 @@ fun main(args: Array<String>) {
     val out = File(args.firstOrNull() ?: "lfa-shots").apply { mkdirs() }
     val frames = File(out, "frames").apply { mkdirs() }
 
-    still(out, "lfa-landscape-dashboard.png", 1920, 1080, 1.5f, ClusterReading(rpm = 3400f, speedKmh = 57f, gear = "D", packKw = 8f), ClusterPose())
-    still(out, "lfa-landscape-idle.png", 1920, 1080, 1.5f, ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f), ClusterPose())
-    still(out, "lfa-landscape-mid.png", 1920, 1080, 1.5f, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
-    still(out, "lfa-landscape-redline.png", 1920, 1080, 1.5f, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose())
-    still(out, "lfa-landscape-ev.png", 1920, 1080, 1.5f, evReading(), ClusterPose())
-    still(out, "lfa-landscape-hybrid.png", 1920, 1080, 1.5f, driveReading(7.2f), menuPose(ClusterMenu.HYBRID))
-    still(out, "lfa-landscape-battery.png", 1920, 1080, 1.5f, driveReading(7.2f), menuPose(ClusterMenu.BATTERY))
-    still(out, "lfa-landscape-audio.png", 1920, 1080, 1.5f, driveReading(7.2f), menuPose(ClusterMenu.AUDIO))
-    still(out, "lfa-landscape-alerts.png", 1920, 1080, 1.5f, driveReading(7.2f), menuPose(ClusterMenu.ALERTS))
-    still(out, "lfa-landscape-trip.png", 1920, 1080, 1.5f, driveReading(7.2f), menuPose(ClusterMenu.TRIP))
-    still(out, "lfa-portrait-dashboard.png", 1080, 1920, 2.4f, ClusterReading(rpm = 3400f, speedKmh = 57f, gear = "D", packKw = 8f), ClusterPose())
-    still(out, "lfa-portrait-hybrid.png", 1080, 1920, 2.4f, driveReading(7.2f), menuPose(ClusterMenu.HYBRID))
-    still(out, "lfa-startup-dots.png", 1920, 1080, 1.5f, ClusterReading(rpm = 0f, speedKmh = 0f, gear = "P"), ClusterPose(startup = 0.32f))
-    still(out, "lfa-startup-ring.png", 1920, 1080, 1.5f, ClusterReading(rpm = 0f, speedKmh = 0f, gear = "P"), ClusterPose(startup = 0.70f))
-    still(out, "lfa-startup-sweep.png", 1920, 1080, 1.5f, ClusterReading(rpm = 0f, speedKmh = 0f, gear = "P"), ClusterPose(startup = 0.74f))
-    still(out, "lfa-slide-peak.png", 1920, 1080, 1.5f, driveReading(7.2f), ClusterPose(slide = LfaMath.SLIDE_OVERSHOOT, menu = ClusterMenu.HYBRID))
+    val phone = 3.1875f
+    still(out, "lfa-phone-landscape-idle.png", 3168, 1440, phone, ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f), ClusterPose())
+    still(out, "lfa-phone-landscape-mid.png", 3168, 1440, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
+    still(out, "lfa-phone-landscape-redline.png", 3168, 1440, phone, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose())
+    still(out, "lfa-phone-landscape-hybrid.png", 3168, 1440, phone, driveReading(7.2f), menuPose(ClusterMenu.HYBRID))
+    still(out, "lfa-phone-landscape-battery.png", 3168, 1440, phone, driveReading(7.2f), menuPose(ClusterMenu.BATTERY))
+    still(out, "lfa-phone-portrait-idle.png", 1440, 3168, phone, ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f), ClusterPose())
+    still(out, "lfa-phone-portrait-mid.png", 1440, 3168, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
+    still(out, "lfa-phone-portrait-redline.png", 1440, 3168, phone, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose())
+    still(out, "lfa-phone-portrait-hybrid.png", 1440, 3168, phone, driveReading(7.2f), menuPose(ClusterMenu.HYBRID))
+    still(out, "lfa-phone-portrait-battery.png", 1440, 3168, phone, driveReading(7.2f), menuPose(ClusterMenu.BATTERY))
+    still(out, "lfa-startup-dots.png", 3168, 1440, phone, ClusterReading(rpm = 0f, speedKmh = 0f, gear = "P"), ClusterPose(startup = 0.36f))
     if (args.getOrNull(1) == "stills") return
 
     val duration = 17.6f

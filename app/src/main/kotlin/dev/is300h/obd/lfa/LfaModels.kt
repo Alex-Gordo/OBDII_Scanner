@@ -68,4 +68,6 @@ data class ClusterPose(
     val menu: ClusterMenu = ClusterMenu.DASHBOARD,
     val previousMenu: ClusterMenu = ClusterMenu.DASHBOARD,
     val blur: Float = 0f,
+    /** Smoothed needle rpm. Null means use the reading directly, for settled stills. */
+    val needleRpm: Float? = null,
 )
