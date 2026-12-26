@@ -295,7 +295,10 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun sendTerminal(command: String) {
-        scope.launch { session?.send(command, timeoutMs = 8_000) }
+        scope.launch {
+            val session = session ?: return@launch
+            session.withBus { session.send(command, timeoutMs = 8_000) }
+        }
     }
 
     fun startLogging() {
@@ -434,26 +437,29 @@ class ObdRuntime(private val context: Context) {
             val session = session ?: return@launch
             _state.update { it.copy(explorerMessage = "Polling ${requests.size} request(s) on $header", explorerRunning = true) }
             try {
-                session.withBus {
-                    session.selectEcu(header.trim().uppercase(), responseHeaderFor(header.trim()))
-                    while (isActive) {
-                        for (req in requests) {
-                            val gate = SafetyFilter.checkExplorer(req)
-                            if (!gate.allowed) {
-                                _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
-                                return@withBus
-                            }
-                            val raw = session.send(req, timeoutMs = 4_000)
-                            explorer.record(System.currentTimeMillis(), header, req, raw)
-                            _state.update {
-                                it.copy(
-                                    explorerSamples = explorer.recorded.takeLast(80),
-                                    explorerChanges = explorer.changingBytes().map { c -> "byte ${c.index}: ${c.previous} → ${c.current}" },
-                                )
-                            }
+                while (isActive) {
+                    for (req in requests) {
+                        val gate = SafetyFilter.checkExplorer(req)
+                        if (!gate.allowed) {
+                            _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
+                            return@launch
                         }
-                        delay(300)
+                        // One request at a time so dashboard, hybrid, and alert polls can run between explorer reads.
+                        val raw = session.withBus {
+                            session.selectEcu(header.trim().uppercase(), responseHeaderFor(header.trim()))
+                            val reply = session.send(req, timeoutMs = 4_000)
+                            session.restoreFunctional()
+                            reply
+                        }
+                        explorer.record(System.currentTimeMillis(), header, req, raw)
+                        _state.update {
+                            it.copy(
+                                explorerSamples = explorer.recorded.takeLast(80),
+                                explorerChanges = explorer.changingBytes().map { c -> "byte ${c.index}: ${c.previous} → ${c.current}" },
+                            )
+                        }
                     }
+                    delay(300)
                 }
             } finally {
                 runCatching { session.withBus { session.restoreFunctional() } }
