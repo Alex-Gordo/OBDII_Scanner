@@ -61,6 +61,7 @@ data class ObdUiState(
     val audioCompareA: String? = null,
     val audioCompareB: String? = null,
     val audioDspText: String = "",
+    val audioDspMode: Boolean = false,
 )
 
 enum class AppScreen {
@@ -105,8 +106,9 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun saveAudioSession(label: String) = runtime.saveAudioSession(label)
     fun saveAudioCalibration(text: String) = runtime.saveAudioCalibration(text)
     fun noteAudioStatus(message: String) = runtime.noteAudioStatus(message)
-    fun exportAudioSession(): File? = runtime.exportAudioSession()
-    fun selectAudioCompare(slot: Int, label: String) = runtime.selectAudioCompare(slot, label)
-    fun proposeAudioDsp(): File? = runtime.proposeAudioDsp()
-    fun exportAudioRew(): File? = runtime.exportAudioRew()
+    fun exportAudioSession(sessionId: String? = null): File? = runtime.exportAudioSession(sessionId)
+    fun selectAudioCompare(slot: Int, sessionId: String) = runtime.selectAudioCompare(slot, sessionId)
+    fun proposeAudioDsp(sessionId: String? = null): File? = runtime.proposeAudioDsp(sessionId)
+    fun exportAudioRew(sessionId: String? = null): File? = runtime.exportAudioRew(sessionId)
+    fun setAudioDspMode(enabled: Boolean) = runtime.setAudioDspMode(enabled)
 }

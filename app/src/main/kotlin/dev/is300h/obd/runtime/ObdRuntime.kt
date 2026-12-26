@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import dev.is300h.obd.audio.AudioCompare
 import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.CabinAudioEngine
 import dev.is300h.obd.audio.ChannelMode
@@ -509,7 +510,17 @@ class ObdRuntime(private val context: Context) {
         val profile = _state.value.profile.id
         val target = _state.value.audioTarget
         val measurement = DemoMeasurement.measurement(profile, target, System.currentTimeMillis())
-        publishAudio(measurement, "Demo measurement. Synthetic cabin, not the car.")
+        publishAudio(
+            measurement,
+            if (_state.value.audioDspMode) {
+                "Demo measurement. DSP mode: use the parametric filter proposal."
+            } else {
+                "Demo measurement. Synthetic cabin, not the car."
+            },
+        )
+        if (_state.value.audioDspMode) {
+            _state.update { it.copy(audioDspText = dspText(measurement)) }
+        }
     }
 
     fun measureAudio(balance: Boolean) {
@@ -546,7 +557,8 @@ class ObdRuntime(private val context: Context) {
                             audioBusy = false,
                             audioPrevious = current.audioCurrent,
                             audioCurrent = measurement,
-                            audioStatus = "Measured. Set the head unit by hand: ${measurement.tone.summary()}",
+                            audioStatus = measureStatus(measurement),
+                            audioDspText = if (current.audioDspMode) dspText(measurement) else current.audioDspText,
                         )
                     },
                     onFailure = { error ->
@@ -559,36 +571,70 @@ class ObdRuntime(private val context: Context) {
 
     fun saveAudioSession(label: String) {
         val current = _state.value.audioCurrent ?: return
-        val named = current.copy(label = label.ifBlank { "session" })
+        val named = current.withLabel(label)
         store.saveAudio(named)
         _state.update {
             it.copy(audioCurrent = named, audioSessions = store.loadAudio(), audioStatus = "Saved ${named.label}")
         }
     }
 
-    fun exportAudioSession(): File? {
-        val current = _state.value.audioCurrent ?: return null
-        return store.writeExport("audio-${current.timestampMs}.csv", RewExport.csv(current))
+    fun exportAudioSession(sessionId: String? = null): File? {
+        val measurement = measurementForExport(sessionId) ?: return null
+        return store.writeExport("audio-${safeName(measurement)}.csv", RewExport.csv(measurement))
     }
 
-    fun exportAudioRew(): File? {
-        val current = _state.value.audioCurrent ?: return null
-        return store.writeExport("audio-${current.timestampMs}.txt", RewExport.text(current))
+    fun exportAudioRew(sessionId: String? = null): File? {
+        val measurement = measurementForExport(sessionId) ?: return null
+        return store.writeExport("audio-${safeName(measurement)}.txt", RewExport.text(measurement))
     }
 
-    fun selectAudioCompare(slot: Int, label: String) {
+    fun selectAudioCompare(slot: Int, sessionId: String) {
         _state.update {
-            if (slot == 0) it.copy(audioCompareA = label) else it.copy(audioCompareB = label)
+            if (slot == 0) it.copy(audioCompareA = sessionId) else it.copy(audioCompareB = sessionId)
         }
     }
 
-    fun proposeAudioDsp(): File? {
-        val current = _state.value.audioCurrent ?: return null
-        val filters = ParametricEq.propose(current.bands, TargetCurve.bands(current.target))
-        val text = ParametricEq.exportText(filters)
-        _state.update { it.copy(audioDspText = text, audioStatus = "DSP proposal ready. Factory head unit cannot load it.") }
-        return store.writeExport("audio-dsp-${current.timestampMs}.txt", text)
+    fun setAudioDspMode(enabled: Boolean) {
+        val current = _state.value.audioCurrent
+        _state.update {
+            it.copy(
+                audioDspMode = enabled,
+                audioDspText = if (enabled && current != null) dspText(current) else it.audioDspText,
+                audioStatus = if (enabled) {
+                    "DSP mode. Parametric filters replace the 3-band head-unit advice."
+                } else {
+                    "Head-unit mode. Bass, Mid, and Treble advice only."
+                },
+            )
+        }
     }
+
+    fun proposeAudioDsp(sessionId: String? = null): File? {
+        val measurement = measurementForExport(sessionId) ?: return null
+        val text = dspText(measurement)
+        _state.update { it.copy(audioDspText = text, audioStatus = "DSP proposal ready. Factory head unit cannot load it.") }
+        return store.writeExport("audio-dsp-${safeName(measurement)}.txt", text)
+    }
+
+    private fun measurementForExport(sessionId: String?): AudioMeasurement? {
+        if (sessionId != null) return AudioCompare.find(_state.value.audioSessions, sessionId)
+        return _state.value.audioCurrent
+    }
+
+    private fun dspText(measurement: AudioMeasurement): String {
+        val filters = ParametricEq.propose(measurement.bands, TargetCurve.bands(measurement.target))
+        return ParametricEq.exportText(filters)
+    }
+
+    private fun measureStatus(measurement: AudioMeasurement): String =
+        if (_state.value.audioDspMode) {
+            "Measured. DSP mode: use the parametric filter proposal."
+        } else {
+            "Measured. Set the head unit by hand: ${measurement.tone.summary()}"
+        }
+
+    private fun safeName(measurement: AudioMeasurement): String =
+        measurement.label.replace(Regex("[^A-Za-z0-9._-]+"), "_") + "-" + measurement.timestampMs
 
     private fun publishAudio(measurement: AudioMeasurement, status: String) {
         _state.update {

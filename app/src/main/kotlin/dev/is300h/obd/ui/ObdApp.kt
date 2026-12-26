@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.is300h.obd.audio.AudioCompare
 import dev.is300h.obd.audio.RtaBand
 import dev.is300h.obd.audio.TargetCurve
 import dev.is300h.obd.audio.TargetCurveKind
@@ -618,7 +619,7 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
 @Composable
 private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
     val context = LocalContext.current
-    var label by remember { mutableStateOf("cabin") }
+    var label by remember { mutableStateOf("stock baseline") }
     var cal by remember(state.audioCalibration) { mutableStateOf(state.audioCalibration) }
     var pendingBalance by remember { mutableStateOf(false) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -641,6 +642,18 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
             style = MaterialTheme.typography.bodySmall,
         )
         Text(state.audioStatus)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("DSP mode")
+            Switch(checked = state.audioDspMode, onCheckedChange = viewModel::setAudioDspMode)
+        }
+        Text(
+            if (state.audioDspMode) {
+                "DSP mode proposes parametric filters for an aftermarket processor. It replaces the 3-band head-unit advice."
+            } else {
+                "Head-unit mode recommends Bass, Mid, and Treble steps for the factory radio."
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = state.audioTarget == TargetCurveKind.CAR_HOUSE,
@@ -663,18 +676,38 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
             Text("Demo measurement")
         }
         state.audioCurrent?.let { current ->
-            Text("Advice: ${current.tone.summary()}")
-            current.balance?.let { Text(it.summary()) }
-            Text(
-                "Bass error ${"%.1f".format(current.tone.bassErrorDb)} dB · " +
-                    "mid ${"%.1f".format(current.tone.midErrorDb)} dB · " +
-                    "treble ${"%.1f".format(current.tone.trebleErrorDb)} dB",
-            )
+            if (state.audioDspMode) {
+                Text("DSP filters", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    state.audioDspText.ifBlank { "Measure or run demo to propose filters." },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(
+                    onClick = {
+                        viewModel.proposeAudioDsp()?.let { file ->
+                            context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/plain"), "Share DSP proposal"))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Export DSP filters") }
+            } else {
+                Text("Advice: ${current.tone.summary()}")
+                current.balance?.let { Text(it.summary()) }
+                Text(
+                    "Bass error ${"%.1f".format(current.tone.bassErrorDb)} dB · " +
+                        "mid ${"%.1f".format(current.tone.midErrorDb)} dB · " +
+                        "treble ${"%.1f".format(current.tone.trebleErrorDb)} dB",
+                )
+            }
             RtaChart(current.bands, state.audioPrevious?.bands, TargetCurve.bands(current.target))
             if (state.audioPrevious != null) {
                 Text("Grey bars are the previous measurement.", style = MaterialTheme.typography.bodySmall)
             }
             OutlinedTextField(label, { label = it }, label = { Text("Session label") }, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = label == "stock baseline", onClick = { label = "stock baseline" }, label = { Text("stock baseline") })
+                FilterChip(selected = label == "new speakers", onClick = { label = "new speakers" }, label = { Text("new speakers") })
+            }
             Button(onClick = { viewModel.saveAudioSession(label) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Save session for ${state.profile.displayName}")
             }
@@ -694,31 +727,35 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Export REW text") }
-            Button(
-                onClick = {
-                    viewModel.proposeAudioDsp()?.let { file ->
-                        context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/plain"), "Share DSP proposal"))
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Propose DSP filters") }
-            if (state.audioDspText.isNotBlank()) {
-                Text(state.audioDspText, style = MaterialTheme.typography.bodySmall)
-            }
         }
         Text("Saved sessions", style = MaterialTheme.typography.titleSmall)
         val sessions = state.audioSessions.filter { it.profileId == state.profile.id }
-        sessions.takeLast(8).reversed().forEach { session ->
-            Text("${session.label}: ${session.tone.summary()}")
+        sessions.reversed().forEach { session ->
+            Text("${session.label} · ${session.timestampMs}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { viewModel.selectAudioCompare(0, session.label) }) { Text("Compare A") }
-                TextButton(onClick = { viewModel.selectAudioCompare(1, session.label) }) { Text("Compare B") }
+                TextButton(onClick = { viewModel.selectAudioCompare(0, session.id) }) { Text("Compare A") }
+                TextButton(onClick = { viewModel.selectAudioCompare(1, session.id) }) { Text("Compare B") }
+                TextButton(
+                    onClick = {
+                        viewModel.exportAudioRew(session.id)?.let { file ->
+                            context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/plain"), "Share REW text"))
+                        }
+                    },
+                ) { Text("REW") }
+                TextButton(
+                    onClick = {
+                        viewModel.exportAudioSession(session.id)?.let { file ->
+                            context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/csv"), "Share audio CSV"))
+                        }
+                    },
+                ) { Text("CSV") }
             }
         }
-        val curveA = sessions.lastOrNull { it.label == state.audioCompareA }
-        val curveB = sessions.lastOrNull { it.label == state.audioCompareB }
+        val curveA = AudioCompare.find(sessions, state.audioCompareA)
+        val curveB = AudioCompare.find(sessions, state.audioCompareB)
         if (curveA != null && curveB != null) {
-            Text("Overlay ${curveA.label} vs ${curveB.label}")
+            val overlay = AudioCompare.overlay(curveA, curveB)
+            Text(overlay.summary())
             RtaChart(curveA.bands, curveB.bands, TargetCurve.bands(curveA.target))
         }
         OutlinedTextField(

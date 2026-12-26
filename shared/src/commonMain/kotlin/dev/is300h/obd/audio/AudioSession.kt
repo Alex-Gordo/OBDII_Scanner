@@ -12,7 +12,18 @@ data class AudioMeasurement(
     val balance: BalanceAdvice?,
     val demo: Boolean,
     val calibrated: Boolean,
-)
+    val id: String = sessionId(timestampMs, label),
+) {
+    fun withLabel(newLabel: String): AudioMeasurement {
+        val clean = newLabel.trim().ifBlank { "session" }.replace(',', ';')
+        return copy(label = clean, id = sessionId(timestampMs, clean))
+    }
+
+    companion object {
+        fun sessionId(timestampMs: Long, label: String): String =
+            "$timestampMs-${label.trim().ifBlank { "session" }.replace(',', ';')}"
+    }
+}
 
 object AudioSessionCodec {
     fun encode(m: AudioMeasurement): String = listOf(
@@ -28,6 +39,7 @@ object AudioSessionCodec {
         m.balance?.fader?.toString() ?: "",
         if (m.demo) "1" else "0",
         if (m.calibrated) "1" else "0",
+        m.id.replace(',', ';'),
     ).joinToString(",")
 
     fun decode(line: String): AudioMeasurement? {
@@ -49,9 +61,12 @@ object AudioSessionCodec {
         } else {
             null
         }
+        val timestamp = p[1].toLongOrNull() ?: return null
+        val label = p[0]
+        val id = p.getOrNull(12)?.takeIf { it.isNotBlank() } ?: AudioMeasurement.sessionId(timestamp, label)
         return AudioMeasurement(
-            label = p[0],
-            timestampMs = p[1].toLongOrNull() ?: return null,
+            label = label,
+            timestampMs = timestamp,
             profileId = p[2],
             target = target,
             bands = bands,
@@ -59,11 +74,12 @@ object AudioSessionCodec {
             balance = balance,
             demo = p[10] == "1",
             calibrated = p[11] == "1",
+            id = id,
         )
     }
 
     fun header(): String =
-        "label,timestamp_ms,profile,target,bands,bass,mid,treble,balance,fader,demo,calibrated"
+        "label,timestamp_ms,profile,target,bands,bass,mid,treble,balance,fader,demo,calibrated,id"
 }
 
 object DemoMeasurement {

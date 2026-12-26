@@ -2,6 +2,8 @@ package dev.is300h.obd.audio
 
 import dev.is300h.obd.elm.Fmt
 import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.max
 
 data class EqFilter(
     val hz: Double,
@@ -10,50 +12,108 @@ data class EqFilter(
 )
 
 /**
- * Suggests up to [maxFilters] parametric cuts/boosts from the RTA error.
- * Cuts are preferred: a boost is proposed only when a band is more than 3 dB low
- * and no nearby cut already covers it. This is a proposal for an external DSP.
- * The factory Lexus head unit cannot accept these filters.
+ * DSP-mode proposal for an aftermarket processor.
+ * Cuts are placed first. A boost is added only for a remaining hole deeper
+ * than 3 dB, and boosts stay smaller than cuts. At most [maxFilters] bands.
+ * The factory Lexus head unit cannot load these filters.
  */
 object ParametricEq {
+    const val MAX_FILTERS = 10
+    private const val CUT_THRESHOLD_DB = 1.5
+    private const val BOOST_THRESHOLD_DB = 3.0
+    private const val MAX_CUT_DB = 6.0
+    private const val MAX_BOOST_DB = 3.0
+
     fun propose(
         measured: List<RtaBand>,
         target: List<RtaBand>,
-        maxFilters: Int = 10,
+        maxFilters: Int = MAX_FILTERS,
     ): List<EqFilter> {
-        val errors = measured.mapNotNull { band ->
-            val want = target.firstOrNull { it.centerHz == band.centerHz }?.db ?: return@mapNotNull null
-            Triple(band.centerHz, band.db - want, band)
+        val centers = measured.map { it.centerHz }
+        if (centers.isEmpty()) return emptyList()
+        val error = DoubleArray(centers.size) { index ->
+            val want = target.firstOrNull { it.centerHz == centers[index] }?.db ?: 0.0
+            measured[index].db - want
         }
-        val cuts = errors.filter { it.second >= 1.5 }.sortedByDescending { it.second }
-        val boosts = errors.filter { it.second <= -3.0 }.sortedBy { it.second }
-        val chosen = mutableListOf<EqFilter>()
-        fun overlaps(hz: Double): Boolean = chosen.any { abs(kotlin.math.ln(it.hz / hz)) < 0.35 }
-        for ((hz, error, _) in cuts) {
-            if (chosen.size >= maxFilters) break
-            if (overlaps(hz)) continue
-            chosen += EqFilter(hz, gainDb = -error.coerceAtMost(6.0), q = 1.4)
+        val filters = mutableListOf<EqFilter>()
+        val limit = maxFilters.coerceIn(0, MAX_FILTERS)
+
+        while (filters.size < limit) {
+            val index = error.indices.maxBy { error[it] }
+            if (error[index] < CUT_THRESHOLD_DB) break
+            val filter = EqFilter(
+                hz = centers[index],
+                gainDb = -error[index].coerceAtMost(MAX_CUT_DB),
+                q = qFor(error, index, cut = true),
+            )
+            filters += filter
+            applyBell(error, centers, filter)
         }
-        for ((hz, error, _) in boosts) {
-            if (chosen.size >= maxFilters) break
-            if (overlaps(hz)) continue
-            chosen += EqFilter(hz, gainDb = (-error).coerceAtMost(3.0), q = 1.0)
+
+        while (filters.size < limit) {
+            val index = error.indices.minBy { error[it] }
+            if (error[index] > -BOOST_THRESHOLD_DB) break
+            val filter = EqFilter(
+                hz = centers[index],
+                gainDb = (-error[index]).coerceAtMost(MAX_BOOST_DB),
+                q = qFor(error, index, cut = false),
+            )
+            filters += filter
+            applyBell(error, centers, filter)
         }
-        return chosen.sortedBy { it.hz }
+        return filters.sortedBy { it.hz }
     }
 
     fun exportText(filters: List<EqFilter>): String = buildString {
         appendLine("Parametric EQ proposal (external DSP only)")
         appendLine("Cuts preferred. Factory Lexus head unit cannot load these filters.")
+        appendLine("freq_hz gain_db q")
         if (filters.isEmpty()) {
             appendLine("No filter above the threshold.")
         } else {
-            filters.forEachIndexed { index, filter ->
+            filters.forEach { filter ->
                 val sign = if (filter.gainDb >= 0) "+" else ""
                 appendLine(
-                    "${index + 1}. ${Fmt.fixed(filter.hz, 1)} Hz  ${sign}${Fmt.fixed(filter.gainDb, 1)} dB  Q ${Fmt.fixed(filter.q, 2)}",
+                    "${Fmt.fixed(filter.hz, 1)} ${sign}${Fmt.fixed(filter.gainDb, 1)} ${Fmt.fixed(filter.q, 2)}",
                 )
             }
         }
     }
+
+    /** Approximate peaking-filter magnitude in dB at [freqHz]. */
+    fun bellDb(freqHz: Double, filter: EqFilter): Double {
+        if (freqHz <= 0.0 || filter.hz <= 0.0) return 0.0
+        val octaves = ln(freqHz / filter.hz) / ln(2.0)
+        val x = octaves * filter.q * 2.0
+        return filter.gainDb / (1.0 + x * x)
+    }
+
+    private fun applyBell(error: DoubleArray, centers: List<Double>, filter: EqFilter) {
+        for (i in error.indices) {
+            error[i] += bellDb(centers[i], filter)
+        }
+    }
+
+    private fun qFor(error: DoubleArray, index: Int, cut: Boolean): Double {
+        val center = error[index]
+        var width = 1
+        var left = index - 1
+        while (left >= 0 && sameSide(error[left], center, cut) && abs(error[left]) >= abs(center) * 0.5) {
+            width++
+            left--
+        }
+        var right = index + 1
+        while (right <= error.lastIndex && sameSide(error[right], center, cut) && abs(error[right]) >= abs(center) * 0.5) {
+            width++
+            right++
+        }
+        return when {
+            width >= 4 -> 0.7
+            width >= 2 -> 1.0
+            else -> if (cut) 1.4 else 1.0
+        }.let { max(it, 0.5) }
+    }
+
+    private fun sameSide(value: Double, center: Double, cut: Boolean): Boolean =
+        if (cut) value > 0.0 && center > 0.0 else value < 0.0 && center < 0.0
 }

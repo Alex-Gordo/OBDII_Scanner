@@ -77,9 +77,12 @@ class AudioMathTest {
         val demo = DemoMeasurement.measurement("is300h_2019", TargetCurveKind.CAR_HOUSE, 1L)
         assertTrue(demo.tone.bass < 0)
         assertTrue(demo.bands.isNotEmpty())
-        val roundTrip = AudioSessionCodec.decode(AudioSessionCodec.encode(demo))
-        assertEquals(demo.profileId, roundTrip!!.profileId)
-        assertEquals(demo.bands.size, roundTrip.bands.size)
+        val named = demo.withLabel("stock baseline")
+        val roundTrip = AudioSessionCodec.decode(AudioSessionCodec.encode(named))
+        assertEquals(named.profileId, roundTrip!!.profileId)
+        assertEquals(named.bands.size, roundTrip.bands.size)
+        assertEquals("stock baseline", roundTrip.label)
+        assertEquals(named.id, roundTrip.id)
     }
 
     @Test
@@ -90,11 +93,36 @@ class AudioMathTest {
     }
 
     @Test
-    fun rewExportContainsFrequencyAndLevel() {
-        val demo = DemoMeasurement.measurement("is300h_2019", TargetCurveKind.FLAT, 1L, "before")
+    fun rewExportContainsFrequencyAndSpl() {
+        val demo = DemoMeasurement.measurement("is300h_2019", TargetCurveKind.FLAT, 1L, "stock baseline")
         val text = RewExport.text(demo)
-        assertTrue(text.contains("1000.0"))
-        assertTrue(RewExport.csv(demo).startsWith("hz,db"))
+        val data = text.lineSequence().filter { it.isNotBlank() && !it.startsWith("*") }.toList()
+        assertTrue(data.isNotEmpty())
+        val first = data.first().split(Regex("\\s+"))
+        assertEquals(2, first.size)
+        assertTrue(first[0].toDouble() > 0.0)
+        assertTrue(RewExport.csv(demo).startsWith("frequency_hz,spl_db"))
+        assertTrue(text.contains("stock baseline"))
+    }
+
+    @Test
+    fun overlayComparesAnyTwoNamedSessions() {
+        val stock = DemoMeasurement.measurement("is300h_2019", TargetCurveKind.FLAT, 10L, "stock baseline")
+        val upgradedBands = stock.bands.map {
+            if (it.centerHz == 1000.0) it.copy(db = it.db - 2.0) else it
+        }
+        val upgraded = stock.copy(
+            label = "new speakers",
+            timestampMs = 20L,
+            id = AudioMeasurement.sessionId(20L, "new speakers"),
+            bands = upgradedBands,
+        )
+        val overlay = AudioCompare.overlay(stock, upgraded)
+        val mid = overlay.bands.first { it.centerHz == 1000.0 }
+        assertEquals(-2.0, mid.deltaDb, 0.001)
+        assertEquals(stock.id, AudioCompare.find(listOf(stock, upgraded), stock.id)!!.id)
+        assertTrue(overlay.summary().contains("stock baseline"))
+        assertTrue(overlay.summary().contains("new speakers"))
     }
 
     @Test
@@ -109,7 +137,25 @@ class AudioMathTest {
         }
         val filters = ParametricEq.propose(measured, target, maxFilters = 10)
         assertTrue(filters.size <= 10)
-        assertTrue(filters.any { it.hz == 100.0 && it.gainDb < 0 })
-        assertTrue(ParametricEq.exportText(filters).contains("100.0 Hz"))
+        val cut = filters.first { it.hz == 100.0 }
+        assertTrue(cut.gainDb < 0)
+        assertTrue(cut.q > 0.0)
+        val boost = filters.firstOrNull { it.gainDb > 0 }
+        if (boost != null) assertTrue(boost.gainDb <= 3.0)
+        assertTrue(filters.count { it.gainDb < 0 } >= filters.count { it.gainDb > 0 })
+        val exported = ParametricEq.exportText(filters)
+        assertTrue(exported.contains("100.0"))
+        assertTrue(exported.contains("freq_hz gain_db q"))
+    }
+
+    @Test
+    fun parametricEqNeverExceedsTenFilters() {
+        val target = TargetCurve.bands(TargetCurveKind.FLAT)
+        val measured = target.mapIndexed { index, band ->
+            band.copy(db = if (index % 2 == 0) 4.0 else -4.0)
+        }
+        val filters = ParametricEq.propose(measured, target, maxFilters = 10)
+        assertTrue(filters.size <= 10)
+        assertTrue(filters.isNotEmpty())
     }
 }
