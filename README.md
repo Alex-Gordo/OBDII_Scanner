@@ -16,7 +16,7 @@ This app is **read-only**. It never clears codes and never sends write/actuation
 
 | Module | Role |
 | --- | --- |
-| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, procedural V10 engine synth. Unit tests in `commonTest`. |
+| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, Kotlin V10 fallback synth. Unit tests in `commonTest`. |
 | `app` | Android UI (Jetpack Compose), BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF. |
 
 `shared` also declares `jvm()`, `iosArm64()`, and `iosSimulatorArm64()` and an XCFramework named `Shared`. Android talks to the car through the common `ObdTransport` interface.
@@ -140,9 +140,13 @@ Blocked: `04`/`14` clear, `10` programming session, `11` reset, `27` security ac
 
 ## Engine sound
 
-An optional cabin sound follows the tach. It is a procedural V10 synthesizer in `shared` (`V10Synth`), played on Android with a low-latency `AudioTrack`. It is off by default. Parked-only is the default: the sound mutes while speed is above zero unless you explicitly turn on Play while driving. In the IS 300h the real engine is often off; the sound stays silent in EV unless Virtual engine maps speed and pack power to a synthetic RPM.
+An optional cabin sound follows the tach. The default source is [Meenic/firing-order](https://github.com/Meenic/firing-order) 1.3.0, an MIT C++ engine simulation (Copyright (c) 2026 Meenic). The app compiles that core with `FIRING_ORDER_NO_APP`, drives it from JNI, and plays it with Oboe, which uses AAudio when the phone provides it. Output is 48 kHz stereo; the simulation itself runs at 96 kHz. Exotic V10 is the default engine, and Previous/Next picks any of the firing-order engines. The portable C API in `app/src/main/cpp/engine_core.*` has no Android headers, so an iOS client can compile the same core later.
 
-A 4-stroke V10 fires five times per crank revolution, so the fundamental is `rpm / 60 * 5` Hz. The synth adds per-cylinder exhaust pulses with slightly uneven timing, a harmonic stack, intake howl, load-dependent brightness from throttle or engine load, rev-limiter chatter at the 6,000 rpm cluster redline, and lift-off crackle. RPM is slewed every sample so a stepped tach does not zipper.
+The sound is off by default. Parked-only is the default: the sound mutes while speed is above zero unless you explicitly turn on Play while driving. In the IS 300h the real engine is often off; the sound stays silent in EV unless Virtual engine maps speed and pack power to a synthetic RPM. RPM from the tach is held on the simulator, and throttle follows engine load.
+
+If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
+
+The vendored source is `app/src/main/cpp/third_party/firing-order/`. The MIT license text is in that folder. The only local source change is `FO_OUTPUT_RATE`, so a slower phone can be rebuilt at a lower output rate. The default stays 48000.
 
 ### Bluetooth speakers
 
@@ -156,7 +160,20 @@ Bluetooth A2DP usually adds about 150–300 ms. While the track is playing, the 
 
 The Veepeak stays on Bluetooth LE GATT. Engine sound stays on A2DP media and never starts a SCO voice link or `MODE_IN_COMMUNICATION`, so the OBD connection and car audio can run together. Classic SPP shares the Bluetooth radio with A2DP more tightly; BLE is the adapter path to use with the head unit.
 
-[AngeTheGreat/engine-sim](https://github.com/ange-yaghi/engine-sim) is MIT-licensed (Copyright 2022 Ange Yaghi). It is a real-time C++ combustion and acoustics simulator aimed at desktop use. This app does not embed it: the physics loop, Windows-oriented build, and CPU cost are a poor fit for a phone that is also polling an ELM327 adapter. The firing-order and exhaust-pulse ideas are credited here; no engine-sim source is copied, and the app does not use recordings of the Lexus LFA.
+The app does not use recordings of the Lexus LFA. firing-order is a simulation, not a sample of that car.
+
+### Real-time headroom
+
+Measured on this Linux VM, Exotic V10, cabin mic, RPM held from 900 upward:
+
+| Build | Output rate | Render time for 4.0 s of audio | Real-time factor | One-core load |
+| --- | --- | --- | --- | --- |
+| Host x86_64 `-O2` | 48 kHz | 1.47 s | 2.72x | 37% |
+| Host x86_64 `-O2` | 24 kHz | 0.86 s | 4.64x | 22% |
+| qemu-aarch64 static `-O2` | 48 kHz | 21.2 s | 0.19x | n/a, emulated |
+| qemu-aarch64 static `-O2` | 24 kHz | 11.7 s | 0.34x | n/a, emulated |
+
+This VM has no ARM phone and no KVM, so the qemu rows are not OnePlus 12 timings. A floating-point loop on the same VM was 11.8x slower under qemu-aarch64 than native x86_64. Scaling the qemu 48 kHz result by that factor puts a native ARM build near 2.2x real time, in the same range as the host. Treat that as an estimate. Confirm on the phone: if the audio callback underruns, rebuild with `-DFO_OUTPUT_RATE=32000` or `24000`, or leave the Kotlin fallback in place. The 24 kHz sim still cleared real time on the host with margin.
 
 Do not use this app to actuate the car.
 

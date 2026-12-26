@@ -31,7 +31,8 @@ data class EngineAudioRoute(
 )
 
 /**
- * Low-latency mono playback of [V10Synth].
+ * Cabin engine sound. The firing-order core plays through Oboe when the native
+ * library loads. The Kotlin [V10Synth] is only the fallback.
  *
  * USAGE_MEDIA / CONTENT_TYPE_MUSIC lets Android route the stream to a connected
  * A2DP head unit. The player stays in MODE_NORMAL and never opens a SCO voice
@@ -50,6 +51,8 @@ class EngineSoundPlayer(context: Context) {
     @Volatile private var load = 0.2f
     @Volatile private var volume = 0.55f
     @Volatile private var audible = false
+    @Volatile private var engineIndex = NativeEngineSound.defaultEngine
+    @Volatile private var nativeActive = false
     @Volatile private var duck = 1f
     @Volatile private var pausedByFocus = false
     @Volatile private var duckedByFocus = false
@@ -100,6 +103,12 @@ class EngineSoundPlayer(context: Context) {
         this.load = load
         this.volume = volume
         this.audible = audible
+        if (nativeActive) pushNative()
+    }
+
+    fun setEngine(index: Int) {
+        engineIndex = index
+        if (nativeActive) NativeEngineSound.setEngine(index)
     }
 
     fun start() {
@@ -110,7 +119,13 @@ class EngineSoundPlayer(context: Context) {
             requestFocus()
             audioManager.registerAudioDeviceCallback(deviceCallback, main)
             publishRoute(null)
-            worker = thread(name = "v10-engine-sound", isDaemon = true) { loop() }
+            nativeActive = NativeEngineSound.start(engineIndex)
+            if (nativeActive) {
+                pushNative()
+                worker = thread(name = "engine-sound-route", isDaemon = true) { monitorNative() }
+            } else {
+                worker = thread(name = "v10-engine-sound", isDaemon = true) { loop() }
+            }
         }
     }
 
@@ -118,6 +133,8 @@ class EngineSoundPlayer(context: Context) {
         synchronized(lock) {
             if (!running && worker == null) return
             running = false
+            if (nativeActive) NativeEngineSound.stop()
+            nativeActive = false
             worker?.join(400)
             worker = null
             liveTrack = null
@@ -127,6 +144,34 @@ class EngineSoundPlayer(context: Context) {
             duckedByFocus = false
             duck = 1f
             publishRoute(null)
+        }
+    }
+
+    private fun pushNative() {
+        val gain = if (pausedByFocus) 0f else volume * duck
+        NativeEngineSound.setTarget(rpm, load, gain, audible && !pausedByFocus)
+    }
+
+    private fun monitorNative() {
+        while (running && nativeActive) {
+            pushNative()
+            val latency = NativeEngineSound.latencyMs()
+            val device = preferredOutput(appContext)
+            val bluetooth = isBluetoothOutput(device)
+            val next = EngineAudioRoute(
+                label = outputLabel(appContext, device, bluetooth),
+                bluetooth = bluetooth,
+                latencyMs = latency,
+                paused = pausedByFocus,
+                ducked = duckedByFocus,
+            )
+            route = next
+            main.post { onRoute?.invoke(next) }
+            try {
+                Thread.sleep(250)
+            } catch (_: InterruptedException) {
+                return
+            }
         }
     }
 

@@ -78,6 +78,9 @@ data class ObdUiState(
     val engineSyncMs: Float = 200f,
     val engineAudioPaused: Boolean = false,
     val engineAudioDucked: Boolean = false,
+    val engineIndex: Int = 0,
+    val engineName: String = "Exotic V10",
+    val engineNative: Boolean = false,
     val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
     val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
     val polarityB: dev.is300h.obd.audio.PolarityCapture? = null,
@@ -121,6 +124,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setEngineSyncAuto(enabled: Boolean) = runtime.setEngineSyncAuto(enabled)
     fun setEngineSyncMs(latencyMs: Float) = runtime.setEngineSyncMs(latencyMs)
     fun chooseEngineOutput(context: android.content.Context) = runtime.chooseEngineOutput(context)
+    fun setEngineIndex(index: Int) = runtime.setEngineIndex(index)
     fun startEngineDemoRev() = runtime.startEngineDemoRev()
     fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) =
         runtime.updateEngineDrive(rpm, speedKmh, load, powerKw)

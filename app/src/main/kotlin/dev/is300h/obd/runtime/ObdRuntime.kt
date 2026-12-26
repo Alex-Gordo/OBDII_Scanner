@@ -15,6 +15,7 @@ import dev.is300h.obd.audio.AudioStage
 import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.CabinAudioEngine
 import dev.is300h.obd.audio.EngineAudioRoute
+import dev.is300h.obd.audio.NativeEngineSound
 import dev.is300h.obd.audio.EngineSoundPlayer
 import dev.is300h.obd.audio.EngineSoundPolicy
 import dev.is300h.obd.audio.EngineSoundSync
@@ -111,6 +112,9 @@ class ObdRuntime(private val context: Context) {
             engineVirtual = store.engineVirtual,
             engineSyncAuto = store.engineSyncAuto,
             engineSyncMs = store.engineSyncMs,
+            engineIndex = resolvedEngineIndex(),
+            engineName = engineNameFor(resolvedEngineIndex()),
+            engineNative = NativeEngineSound.available,
             engineOutputLabel = EngineSoundPlayer.snapshotOutput(context).label,
             engineOutputBluetooth = EngineSoundPlayer.snapshotOutput(context).bluetooth,
             alertSettings = store.alertSettings(),
@@ -154,6 +158,7 @@ class ObdRuntime(private val context: Context) {
         scope.launch {
             scanner.devices.collect { list -> _state.update { it.copy(devices = list) } }
         }
+        enginePlayer.setEngine(resolvedEngineIndex())
         enginePlayer.onRoute = { route -> applyEngineRoute(route) }
         context.getSystemService(AudioManager::class.java)
             .registerAudioDeviceCallback(engineRouteCallback, Handler(Looper.getMainLooper()))
@@ -409,6 +414,27 @@ class ObdRuntime(private val context: Context) {
     fun chooseEngineOutput(activityContext: Context) {
         EngineSoundPlayer.openOutputSwitcher(activityContext)
         refreshEngineRoute()
+    }
+
+    fun setEngineIndex(index: Int) {
+        val names = NativeEngineSound.engineNames
+        val wrapped = if (names.isEmpty()) 0 else ((index % names.size) + names.size) % names.size
+        store.engineIndex = wrapped
+        enginePlayer.setEngine(wrapped)
+        _state.update { it.copy(engineIndex = wrapped, engineName = engineNameFor(wrapped)) }
+        syncEngineSound()
+    }
+
+    private fun resolvedEngineIndex(): Int {
+        val stored = store.engineIndex
+        if (stored >= 0) return stored
+        return NativeEngineSound.defaultEngine
+    }
+
+    private fun engineNameFor(index: Int): String {
+        val names = NativeEngineSound.engineNames
+        if (names.isEmpty()) return "Exotic V10"
+        return names[index.coerceIn(0, names.lastIndex)]
     }
 
     fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) {

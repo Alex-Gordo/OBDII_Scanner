@@ -1,0 +1,11 @@
+firing-order 1.3.0
+https://github.com/Meenic/firing-order
+commit 9177d2bf3e97309c1b7c7e5b2d16b767b3b00188
+
+MIT License
+Copyright (c) 2026 Meenic
+
+This copy is compiled with FIRING_ORDER_NO_APP so the terminal, desktop audio,
+and main() are left out. The only source change is FO_OUTPUT_RATE, which lets
+the phone build choose the output sample rate. The default remains 48000 Hz,
+with the simulation at twice that rate.

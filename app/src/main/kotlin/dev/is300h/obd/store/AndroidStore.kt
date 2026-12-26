@@ -56,6 +56,10 @@ class AndroidStore(context: Context) {
         get() = prefs.getFloat("engine_sync_ms", 200f)
         set(value) { prefs.edit().putFloat("engine_sync_ms", value).apply() }
 
+    var engineIndex: Int
+        get() = prefs.getInt("engine_index", -1)
+        set(value) { prefs.edit().putInt("engine_index", value).apply() }
+
     var lastAdapterId: String?
         get() = prefs.getString("adapter_id", null)
         set(value) { prefs.edit().putString("adapter_id", value).apply() }

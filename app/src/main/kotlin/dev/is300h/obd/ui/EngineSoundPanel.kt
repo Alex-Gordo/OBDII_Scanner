@@ -47,12 +47,34 @@ fun EngineSoundPanel(
             .then(if (dark) Modifier.background(Color(0xE6080B10)).padding(12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("V10 engine sound", color = label, style = MaterialTheme.typography.titleSmall)
+        Text("Engine sound", color = label, style = MaterialTheme.typography.titleSmall)
         Text(
-            "Procedural sound that follows engine RPM. Off by default. Silent in EV unless virtual engine is on. Not a recording of the LFA.",
+            if (state.engineNative) {
+                "Firing-order simulation that follows engine RPM. Exotic V10 is the default. Off by default. Silent in EV unless virtual engine is on. Not a recording of the LFA."
+            } else {
+                "Native engine library did not load. Using the Kotlin V10 fallback. Off by default. Silent in EV unless virtual engine is on."
+            },
             color = muted,
             style = MaterialTheme.typography.bodySmall,
         )
+        if (state.engineNative) {
+            Text("Engine: ${state.engineName}", color = label)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.setEngineIndex(state.engineIndex - 1) },
+                    modifier = Modifier.weight(1f),
+                ) { Text("Previous") }
+                Button(
+                    onClick = { viewModel.setEngineIndex(state.engineIndex + 1) },
+                    modifier = Modifier.weight(1f),
+                ) { Text("Next") }
+            }
+            Text(
+                "Sound core: Meenic/firing-order, MIT, Copyright (c) 2026 Meenic.",
+                color = muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         ToggleRow("Engine sound", state.engineSound, label, viewModel::setEngineSound)
         Text("Volume", color = muted, style = MaterialTheme.typography.bodySmall)
         Slider(
