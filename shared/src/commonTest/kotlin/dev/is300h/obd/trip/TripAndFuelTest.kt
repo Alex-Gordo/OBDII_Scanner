@@ -1,0 +1,33 @@
+package dev.is300h.obd.trip
+
+import dev.is300h.obd.fuel.FuelCost
+import dev.is300h.obd.fuel.FuelSettings
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class TripAndFuelTest {
+    @Test
+    fun evModeWhenRpmZeroWhileMoving() {
+        val trip = TripTracker("t1", "is300h_2019", 0)
+        trip.add(TripSample(0, rpm = 0.0, speedKmh = 36, fuelRateLph = 0.0, mafGps = null, packCurrentA = -10.0, packVoltageV = 230.0, socPercent = 55.0))
+        trip.add(TripSample(3_600_000, rpm = 0.0, speedKmh = 36, fuelRateLph = 0.0, mafGps = null, packCurrentA = -10.0, packVoltageV = 230.0, socPercent = 56.0))
+        val summary = trip.snapshot(3_600_000, 7.0)
+        assertEquals(100.0, summary.evTimePct, 0.1)
+        assertTrue(summary.distanceKm > 30)
+        assertTrue((summary.regenWh ?: 0.0) > 0)
+    }
+
+    @Test
+    fun fuelCostUsesEditablePrice() {
+        val trip = TripTracker("t2", "generic", 0)
+        trip.add(TripSample(0, 1200.0, 50, fuelRateLph = 2.0, mafGps = null, packCurrentA = null, packVoltageV = null, socPercent = null))
+        trip.add(TripSample(3_600_000, 1200.0, 50, fuelRateLph = 2.0, mafGps = null, packCurrentA = null, packVoltageV = null, socPercent = null))
+        val summary = trip.snapshot(3_600_000, FuelSettings.PLACEHOLDER_PRICE_ILS)
+        assertEquals(2.0, summary.fuelLiters, 0.05)
+        assertEquals(14.0, summary.fuelCostIls!!, 0.4)
+        val csv = FuelCost.yearlyCsv(listOf(summary), 2026, FuelSettings.PLACEHOLDER_PRICE_ILS)
+        assertTrue(csv.contains("TOTAL"))
+        assertTrue(csv.contains("Placeholder"))
+    }
+}

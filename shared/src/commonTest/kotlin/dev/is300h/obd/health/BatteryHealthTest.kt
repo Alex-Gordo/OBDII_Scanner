@@ -1,0 +1,47 @@
+package dev.is300h.obd.health
+
+import dev.is300h.obd.pid.HybridSnapshot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class BatteryHealthTest {
+    @Test
+    fun healthyPackScoresHigh() {
+        val (score, _) = HealthScore.compute(
+            restDeltaV = 0.05,
+            loadDeltaV = 0.08,
+            restMeanV = 14.4,
+            loadMeanV = 13.9,
+            maxTempC = 32.0,
+        )
+        assertTrue(score >= 80)
+    }
+
+    @Test
+    fun largeLoadDeltaLowersScore() {
+        val (healthy, _) = HealthScore.compute(0.05, 0.08, 14.4, 13.9, 30.0)
+        val (weak, _) = HealthScore.compute(0.40, 1.20, 14.4, 13.0, 48.0)
+        assertTrue(weak < healthy)
+    }
+
+    @Test
+    fun sessionBuildsReportFromPhases() {
+        val session = BatteryHealthSession()
+        session.start()
+        session.record(1, HybridSnapshot(blockVolts = listOf(14.4, 14.4), minBlockV = 14.4, maxBlockV = 14.4, deltaBlockV = 0.0))
+        session.advance()
+        session.record(2, HybridSnapshot(blockVolts = listOf(13.8, 14.1), minBlockV = 13.8, maxBlockV = 14.1, deltaBlockV = 0.3))
+        session.advance()
+        session.record(3, HybridSnapshot(blockVolts = listOf(14.3, 14.4), minBlockV = 14.3, maxBlockV = 14.4, deltaBlockV = 0.1))
+        session.advance()
+        val report = session.buildReport("r1", 4, "is300h_2019")
+        assertEquals(0.3, report.loadDeltaV)
+        val decoded = HealthReportCodec.decode(HealthReportCodec.encode(report))
+        assertEquals(report.score, decoded!!.score)
+        assertEquals("is300h_2019", decoded.profileId)
+        val cert = HealthCertificate.text(report, "Lexus IS 300h (2019)")
+        assertTrue(cert.contains("battery test certificate"))
+        assertTrue(cert.contains("Score:"))
+    }
+}

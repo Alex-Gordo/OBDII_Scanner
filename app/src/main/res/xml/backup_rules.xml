@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="trips.csv" />
+    <exclude domain="file" path="health.csv" />
+    <exclude domain="file" path="audio.csv" />
+    <exclude domain="file" path="logs/" />
+</full-backup-content>

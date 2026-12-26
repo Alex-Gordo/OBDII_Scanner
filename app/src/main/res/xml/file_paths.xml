@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Shared exports live under filesDir/logs and getExternalFilesDir("logs"). -->
+    <files-path
+        name="logs"
+        path="logs/" />
+    <external-files-path
+        name="external_logs"
+        path="logs/" />
+</paths>
