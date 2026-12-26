@@ -51,7 +51,8 @@ data class ObdUiState(
     val explorerChanges: List<String> = emptyList(),
     val explorerMessage: String = "Read-only. Modes 01/03/07/09/0A/21/22 only.",
     val explorerRunning: Boolean = false,
-    val audioTarget: dev.is300h.obd.audio.TargetCurveKind = dev.is300h.obd.audio.TargetCurveKind.CAR_HOUSE,
+    val audioTarget: dev.is300h.obd.audio.TargetCurveKind = dev.is300h.obd.audio.TargetCurveKind.ROCK_METAL,
+    val audioStage: dev.is300h.obd.audio.AudioStage = dev.is300h.obd.audio.AudioStage.STAGE1_HU,
     val audioCurrent: dev.is300h.obd.audio.AudioMeasurement? = null,
     val audioPrevious: dev.is300h.obd.audio.AudioMeasurement? = null,
     val audioSessions: List<dev.is300h.obd.audio.AudioMeasurement> = emptyList(),
@@ -62,6 +63,16 @@ data class ObdUiState(
     val audioCompareB: String? = null,
     val audioDspText: String = "",
     val audioDspMode: Boolean = false,
+    val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
+    val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
+    val polarityB: dev.is300h.obd.audio.PolarityCapture? = null,
+    val polarityAdvice: String = "",
+    val volumeSteps: List<dev.is300h.obd.audio.VolumeStep> = emptyList(),
+    val volumeSummary: String = dev.is300h.obd.audio.CleanVolumeFinder.CAVEAT,
+    val rattleHz: Double? = null,
+    val rattleSummary: String = "",
+    val stage2Summary: String = "",
+    val voltageTrend: dev.is300h.obd.pid.VoltageTrendSnapshot = dev.is300h.obd.pid.VoltageTrendSnapshot(emptyList(), null, null, null, null),
 )
 
 enum class AppScreen {
@@ -111,4 +122,13 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun proposeAudioDsp(sessionId: String? = null): File? = runtime.proposeAudioDsp(sessionId)
     fun exportAudioRew(sessionId: String? = null): File? = runtime.exportAudioRew(sessionId)
     fun setAudioDspMode(enabled: Boolean) = runtime.setAudioDspMode(enabled)
+    fun setAudioStage(stage: dev.is300h.obd.audio.AudioStage) = runtime.setAudioStage(stage)
+    fun setPolarityKind(kind: dev.is300h.obd.audio.PolarityTestKind) = runtime.setPolarityKind(kind)
+    fun measurePolarity(config: dev.is300h.obd.audio.PolarityConfig, demo: Boolean) = runtime.measurePolarity(config, demo)
+    fun demoPolarity() = runtime.demoPolarity()
+    fun addVolumeStep(huVolume: Int, demo: Boolean) = runtime.addVolumeStep(huVolume, demo)
+    fun clearVolumeSteps() = runtime.clearVolumeSteps()
+    fun runRattleSweep(demo: Boolean) = runtime.runRattleSweep(demo)
+    fun markRattleHeard() = runtime.markRattleHeard()
+    fun evaluateStage2() = runtime.evaluateStage2()
 }

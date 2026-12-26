@@ -53,6 +53,44 @@ object SignalGen {
         return out
     }
 
+    fun sine(
+        frames: Int,
+        sampleRate: Int,
+        hz: Double,
+        channels: ChannelMode = ChannelMode.BOTH,
+        amplitude: Double = 0.35,
+    ): ShortArray {
+        val out = ShortArray(frames * 2)
+        val peak = (amplitude.coerceIn(0.0, 0.8) * 32767).toInt()
+        for (i in 0 until frames) {
+            val sample = (sin(2.0 * PI * hz * i / sampleRate) * peak).toInt().toShort()
+            out[i * 2] = if (channels == ChannelMode.RIGHT) 0 else sample
+            out[i * 2 + 1] = if (channels == ChannelMode.LEFT) 0 else sample
+        }
+        return out
+    }
+
+    /** Concatenate short mono-bass and polarity tones, with a brief gap between tones. */
+    fun toneSequence(
+        tonesHz: List<Double>,
+        sampleRate: Int,
+        toneSeconds: Double = 0.7,
+        gapSeconds: Double = 0.15,
+    ): ShortArray {
+        val toneFrames = (toneSeconds * sampleRate).toInt()
+        val gapFrames = (gapSeconds * sampleRate).toInt()
+        val parts = tonesHz.map { sine(toneFrames, sampleRate, it) }
+        val total = parts.sumOf { it.size } + gapFrames * 2 * (parts.size - 1).coerceAtLeast(0)
+        val out = ShortArray(total)
+        var offset = 0
+        parts.forEachIndexed { index, part ->
+            part.copyInto(out, offset)
+            offset += part.size
+            if (index != parts.lastIndex) offset += gapFrames * 2
+        }
+        return out
+    }
+
     fun rms(samples: ShortArray, channel: Int = 0): Double {
         if (samples.isEmpty()) return 0.0
         var sum = 0.0

@@ -92,6 +92,10 @@ class AndroidStore(context: Context) {
         return file.readLines().drop(1).mapNotNull { TripCodec.decode(it) }
     }
 
+    var audioStage: String
+        get() = prefs.getString("audio_stage", "STAGE1_HU") ?: "STAGE1_HU"
+        set(value) { prefs.edit().putString("audio_stage", value).apply() }
+
     var audioCalibration: String
         get() = prefs.getString("audio_cal", "") ?: ""
         set(value) { prefs.edit().putString("audio_cal", value).apply() }

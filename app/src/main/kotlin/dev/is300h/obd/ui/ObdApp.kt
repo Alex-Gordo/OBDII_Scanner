@@ -47,9 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.is300h.obd.audio.AudioCompare
+import dev.is300h.obd.audio.AudioStage
+import dev.is300h.obd.audio.AudioSystemPresets
+import dev.is300h.obd.audio.CleanVolumeFinder
+import dev.is300h.obd.audio.PolarityConfig
+import dev.is300h.obd.audio.PolarityTestKind
 import dev.is300h.obd.audio.RtaBand
 import dev.is300h.obd.audio.TargetCurve
 import dev.is300h.obd.audio.TargetCurveKind
+import dev.is300h.obd.pid.VoltageTrendSnapshot
 import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.fuel.FuelSettings
@@ -204,6 +210,20 @@ private fun DashboardScreen(state: ObdUiState) {
         Metric("Fuel level", live.fuelLevelPct?.let { "%.1f %%".format(it) }, 0x2F, live)
         Metric("Fuel rate", live.fuelRateLph?.let { "%.2f L/h".format(it) }, 0x5E, live)
         Metric("MAF", live.mafGps?.let { "%.2f g/s".format(it) }, 0x10, live)
+        TwelveVoltCard(state)
+    }
+}
+
+@Composable
+private fun TwelveVoltCard(state: ObdUiState) {
+    val trend = state.voltageTrend
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("12 V system trend", style = MaterialTheme.typography.titleSmall)
+            Text(trend.summary())
+            trend.sagV?.let { Text("Sag in this window: ${"%.2f".format(it)} V") }
+            Text(VoltageTrendSnapshot.NOTE, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -619,32 +639,59 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
 @Composable
 private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
     val context = LocalContext.current
-    var label by remember { mutableStateOf("stock baseline") }
+    var label by remember { mutableStateOf("after Helix + deadening") }
     var cal by remember(state.audioCalibration) { mutableStateOf(state.audioCalibration) }
     var pendingBalance by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf("tone") }
+    var pendingPolarity by remember { mutableStateOf(PolarityConfig.A) }
+    var volumeText by remember { mutableStateOf("20") }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) viewModel.measureAudio(pendingBalance)
-        else viewModel.noteAudioStatus("Microphone permission is required for a live measure. Demo still works.")
+        if (!granted) {
+            viewModel.noteAudioStatus("Microphone permission is required for a live measure. Demo still works.")
+        } else when (pendingAction) {
+            "polarity" -> viewModel.measurePolarity(pendingPolarity, demo = false)
+            "volume" -> volumeText.toIntOrNull()?.let { viewModel.addVolumeStep(it, demo = false) }
+            "rattle" -> viewModel.runRattleSweep(demo = false)
+            else -> viewModel.measureAudio(pendingBalance)
+        }
+    }
+    fun withMic(action: String, block: () -> Unit) {
+        pendingAction = action
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) block() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
     fun startMeasure(balance: Boolean) {
         pendingBalance = balance
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        if (granted) viewModel.measureAudio(balance)
-        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        withMic("tone") { viewModel.measureAudio(balance) }
     }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Car audio tuning", style = MaterialTheme.typography.titleMedium)
+        val preset = AudioSystemPresets.byStage(state.audioStage)
+        Text(preset.summary, style = MaterialTheme.typography.bodySmall)
+        preset.tuningNotes().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AudioSystemPresets.ALL.forEach { item ->
+                FilterChip(
+                    selected = state.audioStage == item.stage,
+                    onClick = { viewModel.setAudioStage(item.stage) },
+                    label = { Text(item.title) },
+                )
+            }
+        }
         Text(
-            "Factory Lexus head units only expose Bass, Mid, Treble, Balance, and Fader. " +
-                "This screen measures and recommends steps. It does not change the car. " +
+            "This screen measures and recommends steps. It does not change the car. " +
                 "Phone mics are uncalibrated. Put the phone at the driver head, connect Bluetooth audio, and use a comfortable volume.",
             style = MaterialTheme.typography.bodySmall,
         )
         Text(state.audioStatus)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("DSP mode")
-            Switch(checked = state.audioDspMode, onCheckedChange = viewModel::setAudioDspMode)
+            Switch(
+                checked = state.audioDspMode,
+                onCheckedChange = viewModel::setAudioDspMode,
+                enabled = state.audioStage == AudioStage.STAGE3_DSP,
+            )
         }
         Text(
             if (state.audioDspMode) {
@@ -664,6 +711,11 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
                 selected = state.audioTarget == TargetCurveKind.FLAT,
                 onClick = { viewModel.setAudioTarget(TargetCurveKind.FLAT) },
                 label = { Text("Flat") },
+            )
+            FilterChip(
+                selected = state.audioTarget == TargetCurveKind.ROCK_METAL,
+                onClick = { viewModel.setAudioTarget(TargetCurveKind.ROCK_METAL) },
+                label = { Text("Rock/metal") },
             )
         }
         Button(onClick = { startMeasure(false) }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
@@ -704,9 +756,12 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
                 Text("Grey bars are the previous measurement.", style = MaterialTheme.typography.bodySmall)
             }
             OutlinedTextField(label, { label = it }, label = { Text("Session label") }, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = label == "stock baseline", onClick = { label = "stock baseline" }, label = { Text("stock baseline") })
-                FilterChip(selected = label == "new speakers", onClick = { label = "new speakers" }, label = { Text("new speakers") })
+            AudioSystemPresets.SESSION_LABELS.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { presetLabel ->
+                        FilterChip(selected = label == presetLabel, onClick = { label = presetLabel }, label = { Text(presetLabel) })
+                    }
+                }
             }
             Button(onClick = { viewModel.saveAudioSession(label) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Save session for ${state.profile.displayName}")
@@ -758,6 +813,61 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
             Text(overlay.summary())
             RtaChart(curveA.bands, curveB.bands, TargetCurve.bands(curveA.target))
         }
+        Text("Polarity A/B", style = MaterialTheme.typography.titleSmall)
+        Text(state.polarityAdvice.ifBlank { "Measure config A, flip door-woofer polarity, then measure config B." }, style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.polarityKind == PolarityTestKind.DOOR_AB,
+                onClick = { viewModel.setPolarityKind(PolarityTestKind.DOOR_AB) },
+                label = { Text("Door to dash") },
+            )
+            FilterChip(
+                selected = state.polarityKind == PolarityTestKind.LEFT_RIGHT,
+                onClick = { viewModel.setPolarityKind(PolarityTestKind.LEFT_RIGHT) },
+                label = { Text("Left/right bass") },
+            )
+        }
+        Button(onClick = { pendingPolarity = PolarityConfig.A; withMic("polarity") { viewModel.measurePolarity(PolarityConfig.A, false) } }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Measure polarity A")
+        }
+        Button(onClick = { pendingPolarity = PolarityConfig.B; withMic("polarity") { viewModel.measurePolarity(PolarityConfig.B, false) } }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Measure polarity B")
+        }
+        Button(onClick = viewModel::demoPolarity, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) { Text("Demo polarity A/B") }
+
+        Text("Max clean volume", style = MaterialTheme.typography.titleSmall)
+        Text(CleanVolumeFinder.CAVEAT, style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(volumeText, { volumeText = it }, label = { Text("Head-unit volume") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { withMic("volume") { volumeText.toIntOrNull()?.let { viewModel.addVolumeStep(it, false) } } }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Measure this volume")
+        }
+        Button(onClick = { volumeText.toIntOrNull()?.let { viewModel.addVolumeStep(it, true) } }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Demo volume step")
+        }
+        state.volumeSteps.forEach { step ->
+            Text("Vol ${step.huVolume}: THD ${"%.1f".format(step.thd * 100.0)}% · ${"%.1f".format(step.fundamentalDb)} dB")
+        }
+        Text(state.volumeSummary, style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = viewModel::clearVolumeSteps) { Text("Clear volume steps") }
+
+        Text("Rattle finder", style = MaterialTheme.typography.titleSmall)
+        Text("Slow 20–200 Hz sweep. Useful after door-card reinstall and after heat on the PVC covers.", style = MaterialTheme.typography.bodySmall)
+        state.rattleHz?.let { Text("Sweep ${"%.0f".format(it)} Hz") }
+        Button(onClick = { withMic("rattle") { viewModel.runRattleSweep(false) } }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Start rattle sweep")
+        }
+        Button(onClick = { viewModel.runRattleSweep(true) }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Demo rattle sweep")
+        }
+        Button(onClick = viewModel::markRattleHeard, enabled = state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Rattle heard")
+        }
+        if (state.rattleSummary.isNotBlank()) Text(state.rattleSummary, style = MaterialTheme.typography.bodySmall)
+
+        Text("Stage 2 decision", style = MaterialTheme.typography.titleSmall)
+        Button(onClick = viewModel::evaluateStage2, modifier = Modifier.fillMaxWidth()) { Text("Compare sub-50 Hz vs 60–100 Hz") }
+        if (state.stage2Summary.isNotBlank()) Text(state.stage2Summary, style = MaterialTheme.typography.bodySmall)
+
         OutlinedTextField(
             cal,
             { cal = it },

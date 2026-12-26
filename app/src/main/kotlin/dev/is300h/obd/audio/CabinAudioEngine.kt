@@ -22,7 +22,12 @@ import kotlin.math.max
 class CabinAudioEngine(private val context: Context) {
     fun measure(channels: ChannelMode, seconds: Double = 3.0, sampleRate: Int = 48_000): ShortArray {
         val frames = (seconds * sampleRate).toInt()
-        val playback = SignalGen.pinkNoise(frames, sampleRate, channels)
+        return playAndRecord(SignalGen.pinkNoise(frames, sampleRate, channels), sampleRate)
+    }
+
+    /** Play an interleaved stereo buffer and return the mono mic capture. */
+    fun playAndRecord(playback: ShortArray, sampleRate: Int = 48_000): ShortArray {
+        val frames = playback.size / 2
         val record = openRecorder(sampleRate)
         val track = openTrack(sampleRate)
         val effects = disableProcessing(record.audioSessionId)

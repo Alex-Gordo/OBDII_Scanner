@@ -6,16 +6,29 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import dev.is300h.obd.audio.AudioCompare
 import dev.is300h.obd.audio.AudioMeasurement
+import dev.is300h.obd.audio.AudioStage
+import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.CabinAudioEngine
 import dev.is300h.obd.audio.ChannelMode
+import dev.is300h.obd.audio.CleanVolumeFinder
 import dev.is300h.obd.audio.DemoMeasurement
 import dev.is300h.obd.audio.HeadUnitAdvisor
 import dev.is300h.obd.audio.MicCalibration
 import dev.is300h.obd.audio.OctaveRta
 import dev.is300h.obd.audio.ParametricEq
+import dev.is300h.obd.audio.PolarityCheck
+import dev.is300h.obd.audio.PolarityConfig
+import dev.is300h.obd.audio.PolarityTestKind
+import dev.is300h.obd.audio.RattleFinder
+import dev.is300h.obd.audio.RattleMarker
 import dev.is300h.obd.audio.RewExport
+import dev.is300h.obd.audio.SignalGen
+import dev.is300h.obd.audio.Stage2Decision
 import dev.is300h.obd.audio.TargetCurve
 import dev.is300h.obd.audio.TargetCurveKind
+import dev.is300h.obd.audio.ToneAnalysis
+import dev.is300h.obd.audio.VolumeStep
+import dev.is300h.obd.pid.VoltageTrend
 import dev.is300h.obd.alerts.AlertEngine
 import dev.is300h.obd.alerts.AlertEvent
 import dev.is300h.obd.alerts.AlertSettings
@@ -87,6 +100,8 @@ class ObdRuntime(private val context: Context) {
             trips = store.loadTrips(),
             audioSessions = store.loadAudio(),
             audioCalibration = store.audioCalibration,
+            audioStage = runCatching { AudioStage.valueOf(store.audioStage) }.getOrDefault(AudioStage.STAGE1_HU),
+            audioTarget = AudioSystemPresets.STAGE1.defaultTarget,
         ),
     )
     val state: StateFlow<ObdUiState> = _state
@@ -101,6 +116,8 @@ class ObdRuntime(private val context: Context) {
     val explorer = PidExplorer()
     private var explorerJob: Job? = null
     private var dtcTick = 0
+    private val voltageTrend = VoltageTrend()
+    @Volatile private var rattleMarkRequested = false
 
     init {
         scope.launch {
@@ -230,7 +247,8 @@ class ObdRuntime(private val context: Context) {
                 try {
                     var live = dash.poll(_state.value.live)
                     live = diag.pollTripPids(live)
-                    _state.update { it.copy(live = live) }
+                    voltageTrend.add(System.currentTimeMillis(), live.controlModuleVoltage)
+                    _state.update { it.copy(live = live, voltageTrend = voltageTrend.snapshot()) }
                     val needHybrid = _state.value.profile.hybridSupported &&
                         (screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID ||
                             screen == AppScreen.HEALTH || screen == AppScreen.ALERTS ||
@@ -595,6 +613,15 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun setAudioDspMode(enabled: Boolean) {
+        if (enabled && _state.value.audioStage != AudioStage.STAGE3_DSP) {
+            _state.update {
+                it.copy(
+                    audioDspMode = false,
+                    audioStatus = "Stage 1 and Stage 2 stay on Bass, Mid, Treble, Balance, Fader, and ASL. DSP mode is for Stage 3.",
+                )
+            }
+            return
+        }
         val current = _state.value.audioCurrent
         _state.update {
             it.copy(
@@ -607,6 +634,163 @@ class ObdRuntime(private val context: Context) {
                 },
             )
         }
+    }
+
+    fun setAudioStage(stage: AudioStage) {
+        store.audioStage = stage.name
+        val preset = AudioSystemPresets.byStage(stage)
+        _state.update {
+            it.copy(
+                audioStage = stage,
+                audioTarget = preset.defaultTarget,
+                audioDspMode = if (preset.hasDsp) it.audioDspMode else false,
+                audioStatus = preset.summary,
+            )
+        }
+    }
+
+    fun setPolarityKind(kind: PolarityTestKind) {
+        _state.update {
+            it.copy(polarityKind = kind, polarityA = null, polarityB = null, polarityAdvice = PolarityCheck.instruction(kind, PolarityConfig.A))
+        }
+    }
+
+    fun demoPolarity() {
+        val kind = _state.value.polarityKind
+        val a = PolarityCheck.demoCapture(kind, PolarityConfig.A)
+        val b = PolarityCheck.demoCapture(kind, PolarityConfig.B)
+        val advice = PolarityCheck.recommend(a, b).summary
+        _state.update { it.copy(polarityA = a, polarityB = b, polarityAdvice = advice, audioStatus = advice) }
+    }
+
+    fun measurePolarity(config: PolarityConfig, demo: Boolean) {
+        if (_state.value.audioBusy) return
+        val kind = _state.value.polarityKind
+        _state.update { it.copy(audioBusy = true, audioStatus = PolarityCheck.instruction(kind, config)) }
+        scope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                if (demo) {
+                    PolarityCheck.demoCapture(kind, config)
+                } else {
+                    val tones = PolarityCheck.tones(kind)
+                    val pcm = CabinAudioEngine(context).playAndRecord(SignalGen.toneSequence(tones, 48_000))
+                    PolarityCheck.levelsFromMono(pcm, 48_000, tones).let {
+                        dev.is300h.obd.audio.PolarityCapture(kind, config, it)
+                    }
+                }
+            }
+            _state.update { current ->
+                result.fold(
+                    onSuccess = { capture ->
+                        val a = if (config == PolarityConfig.A) capture else current.polarityA
+                        val b = if (config == PolarityConfig.B) capture else current.polarityB
+                        val advice = if (a != null && b != null) PolarityCheck.recommend(a, b).summary else PolarityCheck.instruction(kind, PolarityConfig.B)
+                        current.copy(audioBusy = false, polarityA = a, polarityB = b, polarityAdvice = advice, audioStatus = advice)
+                    },
+                    onFailure = { error ->
+                        current.copy(audioBusy = false, audioStatus = "Polarity measure failed: ${error.message}")
+                    },
+                )
+            }
+        }
+    }
+
+    fun addVolumeStep(huVolume: Int, demo: Boolean) {
+        if (_state.value.audioBusy) return
+        _state.update { it.copy(audioBusy = true, audioStatus = "Playing ${CleanVolumeFinder.TEST_HZ.toInt()} Hz. ${CleanVolumeFinder.CAVEAT}") }
+        scope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                if (demo) {
+                    val thd = if (huVolume >= 28) 0.11 else 0.03
+                    VolumeStep(huVolume, CleanVolumeFinder.TEST_HZ, -30.0 + huVolume, thd)
+                } else {
+                    val frames = 48_000
+                    val pcm = CabinAudioEngine(context).playAndRecord(SignalGen.sine(frames, 48_000, CleanVolumeFinder.TEST_HZ, amplitude = 0.28))
+                    val samples = ToneAnalysis.pcmToDouble(pcm)
+                    VolumeStep(
+                        huVolume = huVolume,
+                        fundamentalHz = CleanVolumeFinder.TEST_HZ,
+                        fundamentalDb = ToneAnalysis.levelDb(samples, 48_000, CleanVolumeFinder.TEST_HZ),
+                        thd = ToneAnalysis.thd(samples, 48_000, CleanVolumeFinder.TEST_HZ),
+                    )
+                }
+            }
+            _state.update { current ->
+                result.fold(
+                    onSuccess = { step ->
+                        val steps = current.volumeSteps.filter { it.huVolume != step.huVolume } + step
+                        val evaluated = CleanVolumeFinder.evaluate(steps)
+                        current.copy(audioBusy = false, volumeSteps = evaluated.steps, volumeSummary = evaluated.summary, audioStatus = evaluated.summary)
+                    },
+                    onFailure = { error ->
+                        current.copy(audioBusy = false, audioStatus = "Volume step failed: ${error.message}")
+                    },
+                )
+            }
+        }
+    }
+
+    fun clearVolumeSteps() {
+        _state.update { it.copy(volumeSteps = emptyList(), volumeSummary = CleanVolumeFinder.CAVEAT) }
+    }
+
+    fun markRattleHeard() {
+        rattleMarkRequested = true
+    }
+
+    fun runRattleSweep(demo: Boolean) {
+        if (_state.value.audioBusy) return
+        rattleMarkRequested = false
+        _state.update { it.copy(audioBusy = true, rattleSummary = "", audioStatus = "Slow 20–200 Hz sweep. Tap Rattle heard if you hear a buzz.") }
+        scope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                val markers = mutableListOf<RattleMarker>()
+                val duration = 12.0
+                val chunk = 0.5
+                var elapsed = 0.0
+                val engine = if (demo) null else CabinAudioEngine(context)
+                while (elapsed < duration) {
+                    val hz = RattleFinder.sweepHz(elapsed + chunk / 2.0, duration)
+                    _state.update { it.copy(rattleHz = hz) }
+                    val samples = if (demo) {
+                        val n = 4096
+                        DoubleArray(n) { i ->
+                            val tone = 0.25 * kotlin.math.sin(2.0 * Math.PI * hz * i / 48_000.0)
+                            val buzz = if (hz in 75.0..90.0) 0.2 * kotlin.math.sin(2.0 * Math.PI * 113.0 * i / 48_000.0) else 0.0
+                            tone + buzz
+                        }
+                    } else {
+                        val frames = (chunk * 48_000).toInt()
+                        ToneAnalysis.pcmToDouble(engine!!.playAndRecord(SignalGen.sine(frames, 48_000, hz, amplitude = 0.25)))
+                    }
+                    val heard = rattleMarkRequested
+                    rattleMarkRequested = false
+                    RattleFinder.analyzeWindow(samples, 48_000, hz, heard)?.let { markers += it }
+                    elapsed += chunk
+                }
+                RattleFinder.report(markers)
+            }
+            _state.update { current ->
+                result.fold(
+                    onSuccess = { report ->
+                        current.copy(audioBusy = false, rattleHz = null, rattleSummary = report.summary, audioStatus = report.summary)
+                    },
+                    onFailure = { error ->
+                        current.copy(audioBusy = false, rattleHz = null, audioStatus = "Rattle sweep failed: ${error.message}")
+                    },
+                )
+            }
+        }
+    }
+
+    fun evaluateStage2() {
+        val bands = _state.value.audioCurrent?.bands
+        if (bands == null) {
+            _state.update { it.copy(stage2Summary = "Measure or run demo first, preferably after break-in.") }
+            return
+        }
+        val report = Stage2Decision.evaluate(bands)
+        _state.update { it.copy(stage2Summary = report.summary, audioStatus = report.summary) }
     }
 
     fun proposeAudioDsp(sessionId: String? = null): File? {
