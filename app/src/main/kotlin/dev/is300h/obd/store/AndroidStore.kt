@@ -1,6 +1,8 @@
 package dev.is300h.obd.store
 
 import android.content.Context
+import dev.is300h.obd.audio.AudioMeasurement
+import dev.is300h.obd.audio.AudioSessionCodec
 import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.fuel.FuelSettings
 import dev.is300h.obd.health.BatteryHealthReport
@@ -88,6 +90,22 @@ class AndroidStore(context: Context) {
         val file = File(root, "trips.csv")
         if (!file.exists()) return emptyList()
         return file.readLines().drop(1).mapNotNull { TripCodec.decode(it) }
+    }
+
+    var audioCalibration: String
+        get() = prefs.getString("audio_cal", "") ?: ""
+        set(value) { prefs.edit().putString("audio_cal", value).apply() }
+
+    fun saveAudio(measurement: AudioMeasurement) {
+        val file = File(root, "audio.csv")
+        if (!file.exists()) file.writeText(AudioSessionCodec.header() + "\n")
+        file.appendText(AudioSessionCodec.encode(measurement) + "\n")
+    }
+
+    fun loadAudio(): List<AudioMeasurement> {
+        val file = File(root, "audio.csv")
+        if (!file.exists()) return emptyList()
+        return file.readLines().drop(1).mapNotNull { AudioSessionCodec.decode(it) }
     }
 
     fun writeExport(name: String, body: String): File {

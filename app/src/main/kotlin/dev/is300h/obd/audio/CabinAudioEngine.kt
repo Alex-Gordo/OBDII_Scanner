@@ -1,0 +1,147 @@
+package dev.is300h.obd.audio
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
+import dev.is300h.obd.audio.ChannelMode
+import dev.is300h.obd.audio.SignalGen
+import kotlin.math.max
+
+/**
+ * Plays a test signal through the media output and records the phone mic.
+ * Prefers UNPROCESSED and turns off AGC / NS / AEC when the device allows it.
+ * Phone mics are uncalibrated; results are relative, not SPL.
+ */
+class CabinAudioEngine(private val context: Context) {
+    fun measure(channels: ChannelMode, seconds: Double = 3.0, sampleRate: Int = 48_000): ShortArray {
+        val frames = (seconds * sampleRate).toInt()
+        val playback = SignalGen.pinkNoise(frames, sampleRate, channels)
+        val record = openRecorder(sampleRate)
+        val track = openTrack(sampleRate)
+        val effects = disableProcessing(record.audioSessionId)
+        val captured = ShortArray(frames)
+        try {
+            record.startRecording()
+            track.play()
+            var written = 0
+            var read = 0
+            val playChunk = ShortArray(2048)
+            val recChunk = ShortArray(1024)
+            while (written < playback.size || read < frames) {
+                if (written < playback.size) {
+                    val n = minOf(playChunk.size, playback.size - written)
+                    playback.copyInto(playChunk, 0, written, written + n)
+                    val w = track.write(playChunk, 0, n)
+                    if (w > 0) written += w
+                }
+                if (read < frames) {
+                    val n = record.read(recChunk, 0, minOf(recChunk.size, frames - read))
+                    if (n > 0) {
+                        recChunk.copyInto(captured, read, 0, n)
+                        read += n
+                    }
+                }
+            }
+        } finally {
+            effects.forEach { it.release() }
+            runCatching { track.stop() }
+            track.release()
+            runCatching { record.stop() }
+            record.release()
+        }
+        return captured
+    }
+
+    private fun openTrack(sampleRate: Int): AudioTrack {
+        val min = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_STEREO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        return AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(sampleRate)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .build(),
+            )
+            .setBufferSizeInBytes(max(min, 8192))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+    }
+
+    private fun openRecorder(sampleRate: Int): AudioRecord {
+        val min = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val source = preferredSource()
+        val record = AudioRecord(
+            source,
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            max(min, 8192),
+        )
+        if (record.state != AudioRecord.STATE_INITIALIZED && source != MediaRecorder.AudioSource.MIC) {
+            record.release()
+            return AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                max(min, 8192),
+            )
+        }
+        check(record.state == AudioRecord.STATE_INITIALIZED) { "Microphone failed to open" }
+        return record
+    }
+
+    private fun preferredSource(): Int {
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val unprocessed = manager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED)
+        return if (unprocessed == "true") {
+            MediaRecorder.AudioSource.UNPROCESSED
+        } else {
+            MediaRecorder.AudioSource.VOICE_RECOGNITION
+        }
+    }
+
+    private fun disableProcessing(sessionId: Int): List<android.media.audiofx.AudioEffect> {
+        val effects = mutableListOf<android.media.audiofx.AudioEffect>()
+        if (AutomaticGainControl.isAvailable()) {
+            AutomaticGainControl.create(sessionId)?.also {
+                it.enabled = false
+                effects += it
+            }
+        }
+        if (NoiseSuppressor.isAvailable()) {
+            NoiseSuppressor.create(sessionId)?.also {
+                it.enabled = false
+                effects += it
+            }
+        }
+        if (AcousticEchoCanceler.isAvailable()) {
+            AcousticEchoCanceler.create(sessionId)?.also {
+                it.enabled = false
+                effects += it
+            }
+        }
+        return effects
+    }
+}

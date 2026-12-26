@@ -16,7 +16,7 @@ This app is **read-only**. It never clears codes and never sends write/actuation
 
 | Module | Role |
 | --- | --- |
-| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow. Unit tests in `commonTest`. |
+| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor. Unit tests in `commonTest`. |
 | `app` | Android UI (Jetpack Compose), BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF. |
 
 `shared` also declares `jvm()`, `iosArm64()`, and `iosSimulatorArm64()` and an XCFramework named `Shared`. Android talks to the car through the common `ObdTransport` interface.
@@ -119,6 +119,12 @@ Ideas only. No code, assets, or proprietary data were copied.
 - **Torque Pro:** public Toyota hybrid extended-PID lists used as a formula cross-check, not as copied PID files.
 
 2019+ Toyotas often put a Central Gateway on the OBD port. Requests usually pass, but some addresses differ and polling is slower. Missing PIDs show `no response`. Use the terminal or explorer.
+
+## Car audio tuning
+
+Independent of OBD. The factory IS/ES head unit only exposes Bass/Mid/Treble (about −5..+5), Balance, Fader, and ASL. The app cannot change those settings.
+
+Guided loop: connect the phone to the car over Bluetooth audio, set a reference volume, hold the phone at the driver head, play pink noise, record the mic, compare a 1/3-octave RTA to a flat or gentle car house curve, then set the head unit by hand and measure again. Left-only and right-only noise estimate balance. Named sessions are saved per vehicle profile and any two can be overlaid. Curves export as CSV or REW-style frequency/dB text. An optional DSP proposal lists up to 10 parametric filters, cuts preferred, for an external processor. The factory head unit cannot load those filters. Phone mics are uncalibrated; a REW-style `Hz dB` calibration file can be pasted. `RECORD_AUDIO` is requested only when a live measure starts. Demo mode uses a synthetic cabin and does not open the mic.
 
 ## Safety
 

@@ -51,11 +51,21 @@ data class ObdUiState(
     val explorerChanges: List<String> = emptyList(),
     val explorerMessage: String = "Read-only. Modes 01/03/07/09/0A/21/22 only.",
     val explorerRunning: Boolean = false,
+    val audioTarget: dev.is300h.obd.audio.TargetCurveKind = dev.is300h.obd.audio.TargetCurveKind.CAR_HOUSE,
+    val audioCurrent: dev.is300h.obd.audio.AudioMeasurement? = null,
+    val audioPrevious: dev.is300h.obd.audio.AudioMeasurement? = null,
+    val audioSessions: List<dev.is300h.obd.audio.AudioMeasurement> = emptyList(),
+    val audioStatus: String = "Independent of OBD. No car commands are sent.",
+    val audioBusy: Boolean = false,
+    val audioCalibration: String = "",
+    val audioCompareA: String? = null,
+    val audioCompareB: String? = null,
+    val audioDspText: String = "",
 )
 
 enum class AppScreen {
     CONNECT, DASHBOARD, OVERVIEW, HYBRID, TRIP, MORE,
-    TERMINAL, LOG, HEALTH, USEDCAR, EXPLORER, ALERTS, SETTINGS,
+    TERMINAL, LOG, HEALTH, USEDCAR, EXPLORER, ALERTS, SETTINGS, AUDIO,
 }
 
 class ObdViewModel(application: Application) : AndroidViewModel(application) {
@@ -89,4 +99,14 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun weeklyTrendText() = runtime.weeklyTrendText()
     fun monthFuelText() = runtime.monthFuelText()
     fun exportHealthCertificate() = runtime.exportHealthCertificate()
+    fun setAudioTarget(kind: dev.is300h.obd.audio.TargetCurveKind) = runtime.setAudioTarget(kind)
+    fun runAudioDemo() = runtime.runAudioDemo()
+    fun measureAudio(balance: Boolean) = runtime.measureAudio(balance)
+    fun saveAudioSession(label: String) = runtime.saveAudioSession(label)
+    fun saveAudioCalibration(text: String) = runtime.saveAudioCalibration(text)
+    fun noteAudioStatus(message: String) = runtime.noteAudioStatus(message)
+    fun exportAudioSession(): File? = runtime.exportAudioSession()
+    fun selectAudioCompare(slot: Int, label: String) = runtime.selectAudioCompare(slot, label)
+    fun proposeAudioDsp(): File? = runtime.proposeAudioDsp()
+    fun exportAudioRew(): File? = runtime.exportAudioRew()
 }

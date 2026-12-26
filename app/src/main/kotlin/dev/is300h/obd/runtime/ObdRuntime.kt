@@ -4,6 +4,17 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import dev.is300h.obd.audio.AudioMeasurement
+import dev.is300h.obd.audio.CabinAudioEngine
+import dev.is300h.obd.audio.ChannelMode
+import dev.is300h.obd.audio.DemoMeasurement
+import dev.is300h.obd.audio.HeadUnitAdvisor
+import dev.is300h.obd.audio.MicCalibration
+import dev.is300h.obd.audio.OctaveRta
+import dev.is300h.obd.audio.ParametricEq
+import dev.is300h.obd.audio.RewExport
+import dev.is300h.obd.audio.TargetCurve
+import dev.is300h.obd.audio.TargetCurveKind
 import dev.is300h.obd.alerts.AlertEngine
 import dev.is300h.obd.alerts.AlertEvent
 import dev.is300h.obd.alerts.AlertSettings
@@ -73,6 +84,8 @@ class ObdRuntime(private val context: Context) {
             fuelSettings = store.fuelSettings(),
             healthReports = store.loadHealth(),
             trips = store.loadTrips(),
+            audioSessions = store.loadAudio(),
+            audioCalibration = store.audioCalibration,
         ),
     )
     val state: StateFlow<ObdUiState> = _state
@@ -478,4 +491,115 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun isConnected(): Boolean = session != null
+
+    fun noteAudioStatus(message: String) {
+        _state.update { it.copy(audioStatus = message) }
+    }
+
+    fun setAudioTarget(kind: TargetCurveKind) {
+        _state.update { it.copy(audioTarget = kind) }
+    }
+
+    fun saveAudioCalibration(text: String) {
+        store.audioCalibration = text
+        _state.update { it.copy(audioCalibration = text, audioStatus = "Calibration saved. Phone mics stay relative.") }
+    }
+
+    fun runAudioDemo() {
+        val profile = _state.value.profile.id
+        val target = _state.value.audioTarget
+        val measurement = DemoMeasurement.measurement(profile, target, System.currentTimeMillis())
+        publishAudio(measurement, "Demo measurement. Synthetic cabin, not the car.")
+    }
+
+    fun measureAudio(balance: Boolean) {
+        if (_state.value.audioBusy) return
+        _state.update { it.copy(audioBusy = true, audioStatus = "Playing pink noise and recording the mic…") }
+        scope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                val engine = CabinAudioEngine(context)
+                val stereo = analyzeCapture(engine.measure(ChannelMode.BOTH))
+                val balanceAdvice = if (balance) {
+                    val left = HeadUnitAdvisor.overallDb(analyzeCapture(engine.measure(ChannelMode.LEFT)))
+                    val right = HeadUnitAdvisor.overallDb(analyzeCapture(engine.measure(ChannelMode.RIGHT)))
+                    HeadUnitAdvisor.balance(left, right, null, null)
+                } else {
+                    null
+                }
+                val target = _state.value.audioTarget
+                AudioMeasurement(
+                    label = "live",
+                    timestampMs = System.currentTimeMillis(),
+                    profileId = _state.value.profile.id,
+                    target = target,
+                    bands = stereo,
+                    tone = HeadUnitAdvisor.tone(stereo, TargetCurve.bands(target)),
+                    balance = balanceAdvice,
+                    demo = false,
+                    calibrated = MicCalibration.parse(_state.value.audioCalibration).isNotEmpty(),
+                )
+            }
+            _state.update { current ->
+                result.fold(
+                    onSuccess = { measurement ->
+                        current.copy(
+                            audioBusy = false,
+                            audioPrevious = current.audioCurrent,
+                            audioCurrent = measurement,
+                            audioStatus = "Measured. Set the head unit by hand: ${measurement.tone.summary()}",
+                        )
+                    },
+                    onFailure = { error ->
+                        current.copy(audioBusy = false, audioStatus = "Audio measure failed: ${error.message}")
+                    },
+                )
+            }
+        }
+    }
+
+    fun saveAudioSession(label: String) {
+        val current = _state.value.audioCurrent ?: return
+        val named = current.copy(label = label.ifBlank { "session" })
+        store.saveAudio(named)
+        _state.update {
+            it.copy(audioCurrent = named, audioSessions = store.loadAudio(), audioStatus = "Saved ${named.label}")
+        }
+    }
+
+    fun exportAudioSession(): File? {
+        val current = _state.value.audioCurrent ?: return null
+        return store.writeExport("audio-${current.timestampMs}.csv", RewExport.csv(current))
+    }
+
+    fun exportAudioRew(): File? {
+        val current = _state.value.audioCurrent ?: return null
+        return store.writeExport("audio-${current.timestampMs}.txt", RewExport.text(current))
+    }
+
+    fun selectAudioCompare(slot: Int, label: String) {
+        _state.update {
+            if (slot == 0) it.copy(audioCompareA = label) else it.copy(audioCompareB = label)
+        }
+    }
+
+    fun proposeAudioDsp(): File? {
+        val current = _state.value.audioCurrent ?: return null
+        val filters = ParametricEq.propose(current.bands, TargetCurve.bands(current.target))
+        val text = ParametricEq.exportText(filters)
+        _state.update { it.copy(audioDspText = text, audioStatus = "DSP proposal ready. Factory head unit cannot load it.") }
+        return store.writeExport("audio-dsp-${current.timestampMs}.txt", text)
+    }
+
+    private fun publishAudio(measurement: AudioMeasurement, status: String) {
+        _state.update {
+            it.copy(audioPrevious = it.audioCurrent, audioCurrent = measurement, audioStatus = status)
+        }
+    }
+
+    private fun analyzeCapture(pcm: ShortArray): List<dev.is300h.obd.audio.RtaBand> {
+        val mono = DoubleArray(pcm.size) { pcm[it] / 32768.0 }
+        val fitted = OctaveRta.fitPowerOfTwo(mono)
+        val raw = OctaveRta.smooth(OctaveRta.normalizeMidband(OctaveRta.analyze(fitted, 48_000)))
+        return MicCalibration.apply(raw, MicCalibration.parse(_state.value.audioCalibration))
+    }
 }

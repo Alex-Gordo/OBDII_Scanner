@@ -1,6 +1,10 @@
 package dev.is300h.obd.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +44,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.is300h.obd.audio.RtaBand
+import dev.is300h.obd.audio.TargetCurve
+import dev.is300h.obd.audio.TargetCurveKind
 import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.fuel.FuelSettings
@@ -58,7 +66,7 @@ fun ObdApp(viewModel: ObdViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Lexus Hybrid OBD") },
+                title = { Text("OBDII Scanner") },
                 actions = {
                     if (state.connectedName != null) {
                         TextButton(onClick = viewModel::disconnect) { Text("Disconnect") }
@@ -110,6 +118,7 @@ fun ObdApp(viewModel: ObdViewModel) {
                 AppScreen.EXPLORER -> ExplorerScreen(state, viewModel)
                 AppScreen.ALERTS -> AlertsScreen(state, viewModel)
                 AppScreen.SETTINGS -> SettingsScreen(state, viewModel)
+                AppScreen.AUDIO -> AudioScreen(state, viewModel)
             }
         }
     }
@@ -421,6 +430,7 @@ private fun MoreScreen(viewModel: ObdViewModel) {
             AppScreen.TERMINAL to "Raw terminal",
             AppScreen.LOG to "CSV session log",
             AppScreen.SETTINGS to "Settings (fuel price, thresholds)",
+            AppScreen.AUDIO to "Car audio tuning",
         ).forEach { (screen, label) ->
             Button(onClick = { viewModel.setScreen(screen) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
         }
@@ -602,6 +612,158 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
         Button(onClick = { price.toDoubleOrNull()?.let(viewModel::saveFuelPrice) }) { Text("Save price") }
         Text("Auto-start uses a connectedDevice foreground service and a notification while a trip is logged.")
         Text("Reverse-beep and cooling-fan force are write/customization commands on some Torque lists. This app stays read-only and does not send them.")
+    }
+}
+
+@Composable
+private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
+    val context = LocalContext.current
+    var label by remember { mutableStateOf("cabin") }
+    var cal by remember(state.audioCalibration) { mutableStateOf(state.audioCalibration) }
+    var pendingBalance by remember { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.measureAudio(pendingBalance)
+        else viewModel.noteAudioStatus("Microphone permission is required for a live measure. Demo still works.")
+    }
+    fun startMeasure(balance: Boolean) {
+        pendingBalance = balance
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) viewModel.measureAudio(balance)
+        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Car audio tuning", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Factory Lexus head units only expose Bass, Mid, Treble, Balance, and Fader. " +
+                "This screen measures and recommends steps. It does not change the car. " +
+                "Phone mics are uncalibrated. Put the phone at the driver head, connect Bluetooth audio, and use a comfortable volume.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(state.audioStatus)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.audioTarget == TargetCurveKind.CAR_HOUSE,
+                onClick = { viewModel.setAudioTarget(TargetCurveKind.CAR_HOUSE) },
+                label = { Text("Car house") },
+            )
+            FilterChip(
+                selected = state.audioTarget == TargetCurveKind.FLAT,
+                onClick = { viewModel.setAudioTarget(TargetCurveKind.FLAT) },
+                label = { Text("Flat") },
+            )
+        }
+        Button(onClick = { startMeasure(false) }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text(if (state.audioBusy) "Measuring…" else "Measure tone")
+        }
+        Button(onClick = { startMeasure(true) }, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Measure tone and left/right balance")
+        }
+        Button(onClick = viewModel::runAudioDemo, enabled = !state.audioBusy, modifier = Modifier.fillMaxWidth()) {
+            Text("Demo measurement")
+        }
+        state.audioCurrent?.let { current ->
+            Text("Advice: ${current.tone.summary()}")
+            current.balance?.let { Text(it.summary()) }
+            Text(
+                "Bass error ${"%.1f".format(current.tone.bassErrorDb)} dB · " +
+                    "mid ${"%.1f".format(current.tone.midErrorDb)} dB · " +
+                    "treble ${"%.1f".format(current.tone.trebleErrorDb)} dB",
+            )
+            RtaChart(current.bands, state.audioPrevious?.bands, TargetCurve.bands(current.target))
+            if (state.audioPrevious != null) {
+                Text("Grey bars are the previous measurement.", style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedTextField(label, { label = it }, label = { Text("Session label") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = { viewModel.saveAudioSession(label) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Save session for ${state.profile.displayName}")
+            }
+            Button(
+                onClick = {
+                    viewModel.exportAudioSession()?.let { file ->
+                        context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/csv"), "Share audio CSV"))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Export CSV") }
+            Button(
+                onClick = {
+                    viewModel.exportAudioRew()?.let { file ->
+                        context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/plain"), "Share REW text"))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Export REW text") }
+            Button(
+                onClick = {
+                    viewModel.proposeAudioDsp()?.let { file ->
+                        context.startActivity(Intent.createChooser(viewModel.shareFile(file, "text/plain"), "Share DSP proposal"))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Propose DSP filters") }
+            if (state.audioDspText.isNotBlank()) {
+                Text(state.audioDspText, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text("Saved sessions", style = MaterialTheme.typography.titleSmall)
+        val sessions = state.audioSessions.filter { it.profileId == state.profile.id }
+        sessions.takeLast(8).reversed().forEach { session ->
+            Text("${session.label}: ${session.tone.summary()}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { viewModel.selectAudioCompare(0, session.label) }) { Text("Compare A") }
+                TextButton(onClick = { viewModel.selectAudioCompare(1, session.label) }) { Text("Compare B") }
+            }
+        }
+        val curveA = sessions.lastOrNull { it.label == state.audioCompareA }
+        val curveB = sessions.lastOrNull { it.label == state.audioCompareB }
+        if (curveA != null && curveB != null) {
+            Text("Overlay ${curveA.label} vs ${curveB.label}")
+            RtaChart(curveA.bands, curveB.bands, TargetCurve.bands(curveA.target))
+        }
+        OutlinedTextField(
+            cal,
+            { cal = it },
+            label = { Text("REW mic calibration (Hz dB)") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+        )
+        Button(onClick = { viewModel.saveAudioCalibration(cal) }) { Text("Save calibration") }
+        Text(
+            "RECORD_AUDIO is requested only when you start a live measure. Demo mode does not use the mic.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun RtaChart(current: List<RtaBand>, previous: List<RtaBand>?, target: List<RtaBand>) {
+    val primary = MaterialTheme.colorScheme.primary
+    val outline = MaterialTheme.colorScheme.outline
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+        if (current.isEmpty()) return@Canvas
+        val minDb = -12.0
+        val maxDb = 12.0
+        val barW = size.width / current.size
+        fun y(db: Double): Float {
+            val t = ((db - minDb) / (maxDb - minDb)).coerceIn(0.0, 1.0)
+            return size.height * (1f - t.toFloat())
+        }
+        previous?.forEachIndexed { index, band ->
+            val top = y(band.db)
+            drawRect(outline, Offset(index * barW + 1f, top), Size(barW - 2f, size.height - top))
+        }
+        current.forEachIndexed { index, band ->
+            val top = y(band.db)
+            drawRect(primary, Offset(index * barW + barW * 0.25f, top), Size(barW * 0.5f, size.height - top))
+        }
+        target.forEachIndexed { index, band ->
+            if (index < current.size) {
+                val yy = y(band.db)
+                drawLine(tertiary, Offset(index * barW, yy), Offset((index + 1) * barW, yy), strokeWidth = 2f)
+            }
+        }
     }
 }
 
