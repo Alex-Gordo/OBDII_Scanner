@@ -1,15 +1,21 @@
 # Design directions
 
-Exploration only. The shipping app UI is unchanged. These screens are mock renders with demo data.
+Exploration only. The shipping app UI is unchanged. Round 2 mock renders use denser demo data, analog gauges, and labeled power flow.
 
-## Lexus Luxury
-Dark navy and black with champagne and silver accents, serif headings, tight cards. Closest to a Lexus cluster. Strong at night. Silver-on-navy can wash out in harsh sunlight unless contrast stays high.
+## F-Sport Cluster
+Inspired by the Lexus LFA / F Sport moving-ring cluster. Dark face, red accent, ring tach with redline. Strong night identity. Red-on-black needs care in sunlight.
 
-## Racing Telemetry
-Black field, amber and cyan, square panels, very large numbers. Fastest to read at a glance while driving. Can feel loud for a daily hybrid, and pure black plus neon is harsh in daylight glare.
+## Classic Analog
+Inspired by twin-dial instrument clusters and Torque-style needle gauges. Chrome-like ticks, serif labels, warm dark cabin. Familiar and glanceable. Warm low-contrast tones are weaker in bright sun than a light dial.
 
-## Clean Material 3
-Light card layout, calm blue-gray, standard Material type. Easiest daytime readability and the most familiar Android look. Light surfaces can dazzle at night unless a dark Material variant is added later.
+## Telemetry Pro
+Inspired by AiM / MoTeC and Car Scanner gauge grids. Amber arc tach, cyan data, monospace values, sparklines. Best for dense driving data. Motorsport contrast is excellent at night and still readable by day if brightness is high.
 
-## Hybrid Eco
-Soft green and blue, rounded cards, power-flow given more room. Friendly and on-theme for a hybrid. Lower contrast than the dark directions, so night driving needs a darker eco palette if this direction is chosen.
+## Hybrid Energy Monitor
+Inspired by the Toyota/Lexus energy monitor and Hybrid Assistant. Labeled ENGINE / MG1 / MG2 / BATTERY / WHEELS flow with kW. Best explanation of hybrid state. Green-on-dark is calm at night; confirm sunlight contrast on the thinner arrows.
+
+## Glass Cockpit
+Inspired by aviation glass and Polestar/Tesla energy graphs. Dark cyan panels, arc gauges, structured readouts. Modern and readable at night. Thin cyan lines can glare on a sunny dash.
+
+## Minimal Pro Light
+Inspired by clean Car Scanner light layouts, kept data-rich. Light dials and labeled metrics. Best daytime readability. A dark variant would still be needed for night driving.
