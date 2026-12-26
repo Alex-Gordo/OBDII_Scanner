@@ -52,4 +52,37 @@ class IsoTpAssemblerTest {
         val payload = IsoTpAssembler.payloadFor(raw, 0x41, 0x01, "7EA")
         assertTrue(payload != null && payload[1] == 0x01.toByte())
     }
+
+    @Test
+    fun missingConsecutiveFrameIsFlaggedShort() {
+        val payload = byteArrayOf(
+            0x61, 0x81.toByte(),
+            0x2E, 0x14, 0x2E, 0x10, 0x2E, 0x12, 0x2E, 0x16,
+            0x2E, 0x18, 0x2E, 0x11, 0x2E, 0x13, 0x2E, 0x15,
+        )
+        val lines = IsoTpAssembler.encodeAth1("7EA", payload).split('\r')
+        val raw = lines.filterIndexed { index, _ -> index != 1 }.joinToString("\r") + "\r>"
+        val messages = IsoTpAssembler.assemble(raw)
+        assertEquals(1, messages.size)
+        assertTrue(!messages[0].complete)
+        assertTrue(IsoTpAssembler.payloadFor(raw, 0x61, 0x81, "7EA") == null)
+    }
+
+    @Test
+    fun noDataLineDoesNotBecomeStrayBytes() {
+        val messages = IsoTpAssembler.assemble("NO DATA\rSTOPPED\r>")
+        assertTrue(messages.isEmpty())
+    }
+
+    @Test
+    fun cafMissingIndexIsFlaggedShort() {
+        val raw = """
+            014
+            0: 49 02 01 31 44 34
+            2: 42 31 32 33 34 35 36
+        """.trimIndent() + "\r>"
+        val messages = IsoTpAssembler.assemble(raw)
+        assertEquals(1, messages.size)
+        assertTrue(!messages[0].complete)
+    }
 }
