@@ -349,22 +349,19 @@ private fun DrawScope.drawStartupDots(c: Offset, radius: Float, startup: Float, 
     }
 }
 
-/** One tapered blade from just outside the pivot to a point at 0.86 R. No inner cap. */
+/** One tapered blade from the pivot to a point at 0.87 R. Same length at every angle. */
 private fun DrawScope.drawNeedle(c: Offset, radius: Float, rpm: Float, alpha: Float) {
     val deg = LfaMath.needleDegrees(rpm)
-    val inner = radius * 0.05f
-    val tip = radius * 0.86f
+    val tip = radius * 0.87f
     val hubW = radius * 0.040f
-    val bevel = radius * 0.006f
     rotate(deg, c) {
-        fun blade(extra: Float) = Path().apply {
-            moveTo(c.x + inner, c.y - hubW / 2f - extra)
+        val blade = Path().apply {
+            moveTo(c.x, c.y - hubW / 2f)
             lineTo(c.x + tip, c.y)
-            lineTo(c.x + inner, c.y + hubW / 2f + extra)
+            lineTo(c.x, c.y + hubW / 2f)
             close()
         }
-        drawPath(blade(bevel), Color(0xFF6A7076).copy(alpha = alpha))
-        drawPath(blade(0f), NeedleCore.copy(alpha = alpha))
+        drawPath(blade, NeedleCore.copy(alpha = alpha))
     }
 }
 
@@ -401,7 +398,14 @@ private fun DrawScope.drawNumerals(
 /** Opaque readout plates, in dial radii from the centre. Shared with the pixel test. */
 internal data class ReadoutPlate(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
-/** Glyph bounds of the centre readouts, before the 0.02 R plate padding. */
+/** Padding drawn around each glyph plate, in dial radii. */
+internal const val READOUT_PAD = 0.008f
+
+/**
+ * Glyph bounds of the centre readouts, before plate padding.
+ * Speed, km/h, the divider, each gear mark, and the odometer are separate plates
+ * so the needle can pass behind one readout and reappear in the gap beside it.
+ */
 internal fun readoutPlates(
     reading: ClusterReading,
     radiusPx: Float,
@@ -422,10 +426,13 @@ internal fun readoutPlates(
         TextStyle(fontSize = with(density) { (radiusPx * 0.045f).toSp() }),
     )
     val speedTop = -0.545f
-    val speedBottom = speedTop + speed.size.height / radiusPx
+    val speedFont = speedH * 1.28f
+    val speedInk = inkBox(speed, speedFont)
     val unitTop = -0.24f
-    val unitBottom = unitTop + unit.size.height / radiusPx
-    val speedHalf = maxOf(speed.size.width, unit.size.width) / 2f / radiusPx
+    val unitFont = radiusPx * 0.045f
+    val unitInk = inkBox(unit, unitFont)
+
+    val dividerH = with(density) { 1.dp.toPx() }.coerceAtLeast(2f) / radiusPx
 
     val gear = if (reading.speedKmh < 1f && reading.gear == "P") "P" else reading.gear
     val shown = if (reading.ev) "EV" else gear
@@ -446,22 +453,68 @@ internal fun readoutPlates(
     val rowW = layouts.sumOf { it.size.width } + gap * (layouts.size - 1).coerceAtLeast(0)
     val gearH = layouts.maxOf { it.size.height }
     val gearTop = -0.08f
-    val gearHalf = rowW / 2f / radiusPx
+    var markX = -rowW / 2f
+    val gearFont = radiusPx * 0.16f
+    val markFont = with(density) { 13.sp.toPx() }
+    val gearPlates = layouts.mapIndexed { index, layout ->
+        val fontPx = if (marks[index] == shown) gearFont else markFont
+        val ink = inkBox(layout, fontPx)
+        val originY = gearTop + (gearH - layout.size.height) / 2f / radiusPx
+        val left = (markX + ink.left) / radiusPx
+        val right = (markX + ink.right) / radiusPx
+        val top = originY + ink.top / radiusPx
+        markX += layout.size.width + gap
+        ReadoutPlate(left, top, right, originY + ink.bottom / radiusPx)
+    }
 
     val odo = measurer.measure(
         "${reading.odometerKm.roundToInt()} km",
         TextStyle(fontSize = with(density) { (radiusPx * 0.042f).toSp() }),
     )
     val odoShift = 0.06f
-    val odoHalf = odo.size.width / 2f / radiusPx
     val odoTop = 0.345f
-    val odoBottom = odoTop + odo.size.height / radiusPx
+    val odoInk = inkBox(odo, radiusPx * 0.042f)
 
-    return listOf(
-        ReadoutPlate(-speedHalf, speedTop, speedHalf, unitBottom.coerceAtLeast(speedBottom)),
-        ReadoutPlate(-0.14f, -0.155f, 0.14f, -0.125f),
-        ReadoutPlate(-gearHalf, gearTop, gearHalf, gearTop + gearH / radiusPx),
-        ReadoutPlate(odoShift - odoHalf, odoTop, odoShift + odoHalf, odoBottom),
+    return buildList {
+        add(centeredInk(speed, speedInk, speedTop, radiusPx))
+        add(centeredInk(unit, unitInk, unitTop, radiusPx))
+        add(ReadoutPlate(-0.14f, -0.145f, 0.14f, -0.145f + dividerH))
+        addAll(gearPlates)
+        add(
+            ReadoutPlate(
+                odoShift + (-odo.size.width / 2f + odoInk.left) / radiusPx,
+                odoTop + odoInk.top / radiusPx,
+                odoShift + (-odo.size.width / 2f + odoInk.right) / radiusPx,
+                odoTop + odoInk.bottom / radiusPx,
+            ),
+        )
+    }
+}
+
+private data class InkBox(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/**
+ * Visible glyph band. Compose layout boxes and getBoundingBox both span the full
+ * line height, which would cover the gaps the needle has to show through.
+ */
+private fun inkBox(layout: androidx.compose.ui.text.TextLayoutResult, fontPx: Float): InkBox {
+    val top = (layout.firstBaseline - fontPx * 0.74f).coerceAtLeast(0f)
+    val bottom = (layout.firstBaseline + fontPx * 0.08f).coerceAtMost(layout.size.height.toFloat())
+    return InkBox(0f, top, layout.size.width.toFloat(), bottom)
+}
+
+private fun centeredInk(
+    layout: androidx.compose.ui.text.TextLayoutResult,
+    ink: InkBox,
+    topFrac: Float,
+    radiusPx: Float,
+): ReadoutPlate {
+    val originX = -layout.size.width / 2f
+    return ReadoutPlate(
+        (originX + ink.left) / radiusPx,
+        topFrac + ink.top / radiusPx,
+        (originX + ink.right) / radiusPx,
+        topFrac + ink.bottom / radiusPx,
     )
 }
 
@@ -482,25 +535,14 @@ private fun DrawScope.drawCenterStack(
     val speedH = radius * 0.215f
     val gear = if (reading.speedKmh < 1f && reading.gear == "P") "P" else reading.gear
 
-    // Opaque plates after the needle. Feather is 0.01 R outside the solid core.
-    val pad = radius * 0.02f
-    val feather = radius * 0.01f
+    // Opaque plates after the needle. No feather, so the blade stays white up to the plate edge.
+    val pad = radius * READOUT_PAD
     fun plate(spec: ReadoutPlate) {
         val left = cx + spec.left * radius - pad
         val top = cy + spec.top * radius - pad
         val width = (spec.right - spec.left) * radius + pad * 2f
         val height = (spec.bottom - spec.top) * radius + pad * 2f
-        val corner = CornerRadius(radius * 0.03f, radius * 0.03f)
-        for (step in 3 downTo 1) {
-            val grow = feather * step / 3f
-            val alpha = glow * (0.22f * (4 - step))
-            drawRoundRect(
-                Color.Black.copy(alpha = alpha),
-                Offset(left - grow, top - grow),
-                Size(width + grow * 2f, height + grow * 2f),
-                corner,
-            )
-        }
+        val corner = CornerRadius(radius * 0.02f, radius * 0.02f)
         drawRoundRect(Color.Black, Offset(left, top), Size(width, height), corner)
     }
     readoutPlates(reading, radius, density, measurer).forEach { plate(it) }
@@ -838,11 +880,11 @@ private fun PowerFlowStrip(reading: ClusterReading, compact: Boolean = false) {
             val x0 = slot * i + slot / 2f + nodeR
             val x1 = slot * (i + 1) + slot / 2f - nodeR
             val live = flowing && (nodes[i].live || nodes[i + 1].live)
-            val base = if (live) Color(0xFFF2F8FA) else Color(0xFF3A4652)
+            val base = if (live) Color(0xFFF2F8FA) else Color(0xFF243038)
             if (live) {
                 drawLine(Color(0xFF8FD4FF).copy(alpha = 0.55f), Offset(x0, cy), Offset(x1, cy), strokeWidth = 16f, cap = StrokeCap.Round)
             }
-            drawLine(base.copy(alpha = if (live) 1f else 0.7f), Offset(x0, cy), Offset(x1, cy), strokeWidth = if (live) 8f else 3f, cap = StrokeCap.Round)
+            drawLine(base.copy(alpha = if (live) 1f else 0.45f), Offset(x0, cy), Offset(x1, cy), strokeWidth = if (live) 8f else 2.5f, cap = StrokeCap.Round)
             if (live) {
                 val travel = x0 + (x1 - x0) * phase
                 drawCircle(Color.White, radius = 7f, center = Offset(travel, cy))

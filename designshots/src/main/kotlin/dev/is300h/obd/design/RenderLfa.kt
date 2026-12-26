@@ -176,6 +176,16 @@ private fun frameAt(t: Float, lastSlide: Float): Pair<ClusterReading, ClusterPos
     val startup = (t / startupEnd).coerceIn(0f, 1f)
     val reading = when {
         t < startupEnd -> ClusterReading(rpm = 780f, speedKmh = 0f, gear = "P", packKw = 0f)
+        t < 6.0f -> {
+            // Hold the settled startup reading, then ease into the drive sweep. Avoids a jump at 5.0 s.
+            val u = ((t - startupEnd) / (6.0f - startupEnd)).coerceIn(0f, 1f)
+            ClusterReading(
+                rpm = 780f + 320f * u,
+                speedKmh = 40f * u,
+                packKw = 6f * u,
+                gear = if (40f * u < 1f) "P" else "D",
+            )
+        }
         t < 8.6f -> driveReading(t)
         else -> driveReading(8.6f)
     }
