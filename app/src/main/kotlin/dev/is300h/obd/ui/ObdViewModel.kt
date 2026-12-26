@@ -64,6 +64,13 @@ data class ObdUiState(
     val audioDspText: String = "",
     val audioDspMode: Boolean = false,
     val lfaCluster: Boolean = false,
+    val engineSound: Boolean = false,
+    val engineVolume: Float = 0.55f,
+    val engineParkedOnly: Boolean = true,
+    val engineAllowDriving: Boolean = false,
+    val engineVirtual: Boolean = false,
+    val engineDemoRpm: Float? = null,
+    val engineSoundMutedMoving: Boolean = false,
     val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
     val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
     val polarityB: dev.is300h.obd.audio.PolarityCapture? = null,
@@ -99,6 +106,14 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun shareFile(file: File, mime: String) = runtime.shareFile(file, mime)
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
     fun setLfaCluster(enabled: Boolean) = runtime.setLfaCluster(enabled)
+    fun setEngineSound(enabled: Boolean) = runtime.setEngineSound(enabled)
+    fun setEngineVolume(volume: Float) = runtime.setEngineVolume(volume)
+    fun setEngineParkedOnly(enabled: Boolean) = runtime.setEngineParkedOnly(enabled)
+    fun setEngineAllowDriving(enabled: Boolean) = runtime.setEngineAllowDriving(enabled)
+    fun setEngineVirtual(enabled: Boolean) = runtime.setEngineVirtual(enabled)
+    fun startEngineDemoRev() = runtime.startEngineDemoRev()
+    fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) =
+        runtime.updateEngineDrive(rpm, speedKmh, load, powerKw)
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
     fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)
     fun startHealthTest() = runtime.startHealthTest()

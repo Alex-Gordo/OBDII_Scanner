@@ -9,6 +9,8 @@ import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.AudioStage
 import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.CabinAudioEngine
+import dev.is300h.obd.audio.EngineSoundPlayer
+import dev.is300h.obd.audio.EngineSoundPolicy
 import dev.is300h.obd.audio.ChannelMode
 import dev.is300h.obd.audio.CleanVolumeFinder
 import dev.is300h.obd.audio.DemoMeasurement
@@ -95,6 +97,11 @@ class ObdRuntime(private val context: Context) {
             profile = VehicleProfiles.byId(store.profileId),
             autoStart = store.autoStart,
             lfaCluster = store.lfaCluster,
+            engineSound = store.engineSound,
+            engineVolume = store.engineVolume,
+            engineParkedOnly = store.engineParkedOnly,
+            engineAllowDriving = store.engineAllowDriving,
+            engineVirtual = store.engineVirtual,
             alertSettings = store.alertSettings(),
             fuelSettings = store.fuelSettings(),
             healthReports = store.loadHealth(),
@@ -112,6 +119,12 @@ class ObdRuntime(private val context: Context) {
     private var pollJob: Job? = null
     private var trafficJob: Job? = null
     private var trip: TripTracker? = null
+    private val enginePlayer = EngineSoundPlayer()
+    private var engineDemoJob: Job? = null
+    private var driveRpm = 0f
+    private var driveSpeed = 0f
+    private var driveLoad = 0.15f
+    private var drivePower = 0f
     private var alertEngine = AlertEngine(store.alertSettings())
     val healthSession = BatteryHealthSession()
     val explorer = PidExplorer()
@@ -124,6 +137,7 @@ class ObdRuntime(private val context: Context) {
         scope.launch {
             scanner.devices.collect { list -> _state.update { it.copy(devices = list) } }
         }
+        if (store.engineSound) syncEngineSound()
     }
 
     fun setProfile(id: String) {
@@ -324,6 +338,98 @@ class ObdRuntime(private val context: Context) {
     fun setLfaCluster(enabled: Boolean) {
         store.lfaCluster = enabled
         _state.update { it.copy(lfaCluster = enabled) }
+    }
+
+    fun setEngineSound(enabled: Boolean) {
+        store.engineSound = enabled
+        _state.update { it.copy(engineSound = enabled) }
+        syncEngineSound()
+    }
+
+    fun setEngineVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        store.engineVolume = clamped
+        _state.update { it.copy(engineVolume = clamped) }
+        syncEngineSound()
+    }
+
+    fun setEngineParkedOnly(enabled: Boolean) {
+        store.engineParkedOnly = enabled
+        _state.update { it.copy(engineParkedOnly = enabled) }
+        syncEngineSound()
+    }
+
+    fun setEngineAllowDriving(enabled: Boolean) {
+        store.engineAllowDriving = enabled
+        _state.update { it.copy(engineAllowDriving = enabled) }
+        syncEngineSound()
+    }
+
+    fun setEngineVirtual(enabled: Boolean) {
+        store.engineVirtual = enabled
+        _state.update { it.copy(engineVirtual = enabled) }
+        syncEngineSound()
+    }
+
+    fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) {
+        driveRpm = rpm
+        driveSpeed = speedKmh
+        driveLoad = load
+        drivePower = powerKw
+        syncEngineSound()
+    }
+
+    fun startEngineDemoRev() {
+        engineDemoJob?.cancel()
+        engineDemoJob = scope.launch {
+            val started = System.nanoTime()
+            while (isActive) {
+                val t = (System.nanoTime() - started) / 1_000_000_000f
+                val rpm = demoRevRpm(t) ?: break
+                _state.update { it.copy(engineDemoRpm = rpm) }
+                syncEngineSound()
+                delay(16)
+            }
+            _state.update { it.copy(engineDemoRpm = null) }
+            syncEngineSound()
+        }
+        syncEngineSound()
+    }
+
+    private fun demoRevRpm(t: Float): Float? = when {
+        t < 0.6f -> 900f
+        t < 4.2f -> 900f + (t - 0.6f) / 3.6f * 5_500f
+        t < 5.4f -> 6_400f
+        t < 8.0f -> 6_400f - (t - 5.4f) / 2.6f * 5_200f
+        t < 8.8f -> 1_200f
+        else -> null
+    }
+
+    private fun syncEngineSound() {
+        val state = _state.value
+        val demo = state.engineDemoRpm != null
+        val speed = if (demo) 0f else driveSpeed
+        val play = EngineSoundPolicy.shouldPlay(
+            enabled = state.engineSound,
+            speedKmh = speed,
+            parkedOnly = state.engineParkedOnly,
+            allowDriving = state.engineAllowDriving,
+            demoRev = demo,
+        )
+        val rpm = state.engineDemoRpm ?: EngineSoundPolicy.synthRpm(
+            actualRpm = driveRpm,
+            speedKmh = driveSpeed,
+            powerKw = drivePower,
+            virtualEngine = state.engineVirtual,
+        )
+        val load = if (demo) 0.35f + (rpm / 8_000f) * 0.6f else driveLoad
+        enginePlayer.update(rpm, load, state.engineVolume, play)
+        if (state.engineSound || demo) enginePlayer.start() else enginePlayer.stop()
+        val mutedMoving = state.engineSound && !demo && state.engineParkedOnly &&
+            !state.engineAllowDriving && driveSpeed > 0.5f
+        if (state.engineSoundMutedMoving != mutedMoving) {
+            _state.update { it.copy(engineSoundMutedMoving = mutedMoving) }
+        }
     }
 
     fun saveAlerts(settings: AlertSettings) {

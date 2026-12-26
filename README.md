@@ -16,7 +16,7 @@ This app is **read-only**. It never clears codes and never sends write/actuation
 
 | Module | Role |
 | --- | --- |
-| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor. Unit tests in `commonTest`. |
+| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, procedural V10 engine synth. Unit tests in `commonTest`. |
 | `app` | Android UI (Jetpack Compose), BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF. |
 
 `shared` also declares `jvm()`, `iosArm64()`, and `iosSimulatorArm64()` and an XCFramework named `Shared`. Android talks to the car through the common `ObdTransport` interface.
@@ -137,6 +137,14 @@ The dashboard shows a Mode 01 `0142` 12 V trend. That reading is relevant if a S
 Allowed: AT commands, Mode 01/03/07/09/0A, Toyota Mode 21 reads, UDS Mode 22 reads.
 
 Blocked: `04`/`14` clear, `10` programming session, `11` reset, `27` security access, `2E`/`3B`/`3D` writes, `2F` IO control, `31` routines, `34`/`36`/`37` download.
+
+## Engine sound
+
+An optional cabin sound follows the tach. It is a procedural V10 synthesizer in `shared` (`V10Synth`), played on Android with a low-latency `AudioTrack`. It is off by default. Parked-only is the default: the sound mutes while speed is above zero unless you explicitly turn on Play while driving. In the IS 300h the real engine is often off; the sound stays silent in EV unless Virtual engine maps speed and pack power to a synthetic RPM.
+
+A 4-stroke V10 fires five times per crank revolution, so the fundamental is `rpm / 60 * 5` Hz. The synth adds per-cylinder exhaust pulses with slightly uneven timing, a harmonic stack, intake howl, load-dependent brightness from throttle or engine load, rev-limiter chatter at the 6,000 rpm cluster redline, and lift-off crackle. RPM is slewed every sample so a stepped tach does not zipper.
+
+[AngeTheGreat/engine-sim](https://github.com/ange-yaghi/engine-sim) is MIT-licensed (Copyright 2022 Ange Yaghi). It is a real-time C++ combustion and acoustics simulator aimed at desktop use. This app does not embed it: the physics loop, Windows-oriented build, and CPU cost are a poor fit for a phone that is also polling an ELM327 adapter. The firing-order and exhaust-pulse ideas are credited here; no engine-sim source is copied, and the app does not use recordings of the Lexus LFA.
 
 Do not use this app to actuate the car.
 

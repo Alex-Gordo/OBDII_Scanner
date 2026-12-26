@@ -74,6 +74,25 @@ fun ObdApp(viewModel: ObdViewModel) {
         LfaHost(state, viewModel)
         return
     }
+    androidx.compose.runtime.LaunchedEffect(
+        state.live.rpm,
+        state.live.speedKmh,
+        state.live.throttlePct,
+        state.live.engineLoadPct,
+        state.hybrid.packPowerKw,
+        state.engineDemoRpm,
+    ) {
+        viewModel.updateEngineDrive(
+            rpm = state.live.rpm?.toFloat() ?: 0f,
+            speedKmh = state.live.speedKmh?.toFloat() ?: 0f,
+            load = dev.is300h.obd.audio.EngineSoundPolicy.load(
+                state.live.throttlePct?.toFloat(),
+                state.live.engineLoadPct?.toFloat(),
+                state.hybrid.packPowerKw?.toFloat(),
+            ),
+            powerKw = state.hybrid.packPowerKw?.toFloat() ?: 0f,
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -640,6 +659,7 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
             }
             Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
         }
+        EngineSoundPanel(state, viewModel)
         Text(FuelSettings.PLACEHOLDER_LABEL)
         if (state.fuelSettings.priceIsPlaceholder) {
             Text("Current value is still the editable placeholder, not a live official 95-octane price.")

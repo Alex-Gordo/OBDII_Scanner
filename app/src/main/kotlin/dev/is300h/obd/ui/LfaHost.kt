@@ -7,6 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,7 +86,16 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
         }
     }
 
-    val reading = if (demoDrive || state.connectedName == null) demoReading(demoTick) else liveReading(state)
+    val baseReading = if (demoDrive || state.connectedName == null) demoReading(demoTick) else liveReading(state)
+    val reading = state.engineDemoRpm?.let { baseReading.copy(rpm = it, speedKmh = 0f, gear = "P") } ?: baseReading
+    LaunchedEffect(reading.rpm, reading.speedKmh, reading.packKw, state.engineDemoRpm) {
+        viewModel.updateEngineDrive(
+            rpm = reading.rpm,
+            speedKmh = reading.speedKmh,
+            load = dev.is300h.obd.audio.EngineSoundPolicy.load(null, null, reading.packKw),
+            powerKw = reading.packKw ?: 0f,
+        )
+    }
     var drag by remember { mutableFloatStateOf(0f) }
 
     Box(
@@ -122,6 +135,17 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
             },
             onClassic = { viewModel.setLfaCluster(false) },
         )
+        if (menu == ClusterMenu.SETTINGS) {
+            EngineSoundPanel(
+                state = state,
+                viewModel = viewModel,
+                dark = true,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            )
+        }
     }
 }
 
