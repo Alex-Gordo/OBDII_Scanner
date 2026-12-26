@@ -1,0 +1,481 @@
+package dev.is300h.obd.runtime
+
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
+import dev.is300h.obd.alerts.AlertEngine
+import dev.is300h.obd.alerts.AlertEvent
+import dev.is300h.obd.alerts.AlertSettings
+import dev.is300h.obd.alerts.NotificationHelper
+import dev.is300h.obd.check.UsedCarCheck
+import dev.is300h.obd.check.UsedCarReport
+import dev.is300h.obd.connection.BleObdTransport
+import dev.is300h.obd.connection.ClassicSppObdTransport
+import dev.is300h.obd.connection.DeviceScanner
+import dev.is300h.obd.connection.DiscoveredDevice
+import dev.is300h.obd.connection.MockObdTransport
+import dev.is300h.obd.connection.ObdTransport
+import dev.is300h.obd.connection.TransportKind
+import dev.is300h.obd.elm.Elm327Session
+import dev.is300h.obd.elm.SafetyFilter
+import dev.is300h.obd.explorer.PidExplorer
+import dev.is300h.obd.fuel.FuelCost
+import dev.is300h.obd.fuel.FuelSettings
+import dev.is300h.obd.health.BatteryHealthReport
+import dev.is300h.obd.health.BatteryHealthSession
+import dev.is300h.obd.health.HealthPhase
+import dev.is300h.obd.health.HealthCertificate
+import dev.is300h.obd.health.HealthReportCodec
+import dev.is300h.obd.logging.AndroidCsvLogger
+import dev.is300h.obd.pid.HybridSnapshot
+import dev.is300h.obd.pid.Mode01Decoder
+import dev.is300h.obd.report.PdfReport
+import dev.is300h.obd.session.DashboardPoller
+import dev.is300h.obd.session.DiagnosticPoller
+import dev.is300h.obd.session.HybridPoller
+import dev.is300h.obd.store.AndroidStore
+import dev.is300h.obd.trip.TripCodec
+import dev.is300h.obd.trip.TripSummary
+import dev.is300h.obd.trip.TripTracker
+import dev.is300h.obd.ui.AppScreen
+import dev.is300h.obd.ui.ObdUiState
+import dev.is300h.obd.vehicle.VehicleProfiles
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.Calendar
+
+/**
+ * Process-wide OBD session so the UI and the foreground trip service share one
+ * connection. Business logic stays in :shared; this class is Android glue.
+ */
+class ObdRuntime(private val context: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val store = AndroidStore(context)
+    val scanner = DeviceScanner(context)
+    private val logger = AndroidCsvLogger(context)
+    private val notifications = NotificationHelper(context)
+
+    private val _state = MutableStateFlow(
+        ObdUiState(
+            profile = VehicleProfiles.byId(store.profileId),
+            autoStart = store.autoStart,
+            alertSettings = store.alertSettings(),
+            fuelSettings = store.fuelSettings(),
+            healthReports = store.loadHealth(),
+            trips = store.loadTrips(),
+        ),
+    )
+    val state: StateFlow<ObdUiState> = _state
+
+    private var transport: ObdTransport? = null
+    private var session: Elm327Session? = null
+    private var pollJob: Job? = null
+    private var trafficJob: Job? = null
+    private var trip: TripTracker? = null
+    private var alertEngine = AlertEngine(store.alertSettings())
+    val healthSession = BatteryHealthSession()
+    val explorer = PidExplorer()
+    private var explorerJob: Job? = null
+    private var dtcTick = 0
+
+    init {
+        scope.launch {
+            scanner.devices.collect { list -> _state.update { it.copy(devices = list) } }
+        }
+    }
+
+    fun setProfile(id: String) {
+        val profile = VehicleProfiles.byId(id)
+        store.profileId = profile.id
+        _state.update { it.copy(profile = profile, status = "Profile: ${profile.displayName}") }
+    }
+
+    fun setScreen(screen: AppScreen) = _state.update { it.copy(screen = screen) }
+
+    fun startScan() {
+        scanner.start()
+        _state.update { it.copy(scanning = true, status = "Scanning for BLE and Classic adapters…") }
+    }
+
+    fun stopScan() {
+        scanner.stop()
+        _state.update { it.copy(scanning = false) }
+    }
+
+    fun connectMock() = connect(MockObdTransport(_state.value.profile), persist = false)
+
+    fun connectDevice(device: DiscoveredDevice) {
+        val address = device.address ?: return
+        val remote = scanner.remoteDevice(address) ?: bluetooth()?.getRemoteDevice(address) ?: return
+        val next = when (device.kind) {
+            TransportKind.BLE -> BleObdTransport(context, remote, device.name)
+            TransportKind.CLASSIC_SPP -> ClassicSppObdTransport(remote, device.name)
+            TransportKind.MOCK -> MockObdTransport(_state.value.profile)
+        }
+        store.lastAdapterId = device.id
+        store.lastAdapterKind = device.kind.name
+        store.lastAdapterAddress = device.address
+        store.lastAdapterName = device.name
+        connect(next, persist = true)
+    }
+
+    fun reconnectLastAdapter() {
+        val address = store.lastAdapterAddress ?: return
+        val kind = store.lastAdapterKind ?: return
+        val name = store.lastAdapterName ?: address
+        val remote = bluetooth()?.getRemoteDevice(address) ?: return
+        val next = when (kind) {
+            TransportKind.BLE.name -> BleObdTransport(context, remote, name)
+            TransportKind.CLASSIC_SPP.name -> ClassicSppObdTransport(remote, name)
+            else -> return
+        }
+        connect(next, persist = true)
+    }
+
+    private fun bluetooth() = context.getSystemService(BluetoothManager::class.java)?.adapter
+
+    private fun connect(next: ObdTransport, persist: Boolean) {
+        scope.launch {
+            disconnectInternal(saveTrip = true)
+            _state.update { it.copy(connecting = true, status = "Connecting to ${next.displayName}…") }
+            try {
+                val session = Elm327Session(next, scope)
+                trafficJob = scope.launch {
+                    session.traffic.collect { line ->
+                        val prefix = when (line.direction) {
+                            Elm327Session.Direction.TX -> "> "
+                            Elm327Session.Direction.RX -> "< "
+                            Elm327Session.Direction.INFO -> "# "
+                        }
+                        _state.update { s ->
+                            s.copy(terminal = (s.terminal + (prefix + line.text)).takeLast(400))
+                        }
+                    }
+                }
+                session.open()
+                session.initialize()
+                transport = next
+                this@ObdRuntime.session = session
+                trip = TripTracker("trip_${System.currentTimeMillis()}", _state.value.profile.id, System.currentTimeMillis())
+                alertEngine = AlertEngine(store.alertSettings())
+                _state.update {
+                    it.copy(
+                        connecting = false,
+                        connectedName = next.displayName,
+                        status = "Connected. Polling live data.",
+                        screen = if (_state.value.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD,
+                    )
+                }
+                startPolling()
+                if (persist && store.autoStart) {
+                    // Service is started by the UI / receiver; runtime just keeps the session.
+                }
+            } catch (t: Throwable) {
+                _state.update { it.copy(connecting = false, status = "Connect failed: ${t.message}") }
+            }
+        }
+    }
+
+    fun disconnect() {
+        scope.launch { disconnectInternal(saveTrip = true) }
+    }
+
+    private suspend fun disconnectInternal(saveTrip: Boolean) {
+        pollJob?.cancel()
+        pollJob = null
+        explorerJob?.cancel()
+        explorerJob = null
+        trafficJob?.cancel()
+        trafficJob = null
+        if (saveTrip) finishTrip()
+        runCatching { session?.close() }
+        session = null
+        transport = null
+        logger.stop()
+        _state.update { it.copy(connectedName = null, logging = false, status = "Disconnected") }
+    }
+
+    private fun startPolling() {
+        pollJob?.cancel()
+        pollJob = scope.launch {
+            val session = session ?: return@launch
+            val dash = DashboardPoller(session)
+            val diag = DiagnosticPoller(session)
+            while (isActive) {
+                val screen = _state.value.screen
+                try {
+                    var live = dash.poll(_state.value.live)
+                    live = diag.pollTripPids(live)
+                    _state.update { it.copy(live = live) }
+                    val needHybrid = _state.value.profile.hybridSupported &&
+                        (screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID ||
+                            screen == AppScreen.HEALTH || screen == AppScreen.ALERTS ||
+                            logger.isLogging || trip != null)
+                    val includePowertrain = screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID
+                    val hybrid = if (needHybrid) {
+                        HybridPoller(session, _state.value.profile).poll(includePowertrain)
+                    } else {
+                        _state.value.hybrid
+                    }
+                    if (needHybrid) _state.update { it.copy(hybrid = hybrid) }
+                    if (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE) {
+                        healthSession.record(System.currentTimeMillis(), hybrid)
+                        _state.update {
+                            it.copy(
+                                healthPhase = healthSession.phase,
+                                healthInstruction = healthSession.instruction(),
+                            )
+                        }
+                    }
+                    trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), live, hybrid))
+                    _state.update { it.copy(tripLive = trip?.snapshot(System.currentTimeMillis(), store.fuelSettings().pricePerLiterIls)) }
+                    if (logger.isLogging) {
+                        logger.append(_state.value.profile.id, live, hybrid)
+                    }
+                    dtcTick++
+                    val dtcs = if (dtcTick % 8 == 0) diag.readDtcs(_state.value.profile).all else _state.value.lastDtcs
+                    if (dtcTick % 8 == 0) _state.update { it.copy(lastDtcs = dtcs) }
+                    val events = alertEngine.evaluate(System.currentTimeMillis(), live, hybrid, dtcs)
+                    events.forEach { notifications.notifyAlert(it) }
+                    if (events.isNotEmpty()) {
+                        _state.update { it.copy(alerts = (events + it.alerts).take(50), status = events.first().title) }
+                    }
+                } catch (t: Throwable) {
+                    _state.update { it.copy(status = "Poll error: ${t.message}") }
+                }
+                delay(if (_state.value.profile.hasCentralGateway) 400 else 250)
+            }
+        }
+    }
+
+    fun sendTerminal(command: String) {
+        scope.launch { session?.send(command, timeoutMs = 8_000) }
+    }
+
+    fun startLogging() {
+        val file = logger.start(_state.value.profile.id)
+        _state.update { it.copy(logging = true, lastLog = file, status = "Logging to ${file.name}") }
+    }
+
+    fun stopLogging() {
+        val file = logger.stop()
+        _state.update { it.copy(logging = false, lastLog = file, status = "Log saved") }
+    }
+
+    fun shareFile(file: File, mime: String): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        return Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    fun shareLogIntent(): Intent? = _state.value.lastLog?.let { logger.shareIntent(it) }
+
+    fun setAutoStart(enabled: Boolean) {
+        store.autoStart = enabled
+        _state.update { it.copy(autoStart = enabled) }
+    }
+
+    fun saveAlerts(settings: AlertSettings) {
+        store.saveAlertSettings(settings)
+        alertEngine = AlertEngine(settings)
+        _state.update { it.copy(alertSettings = settings) }
+    }
+
+    fun saveFuelPrice(price: Double) {
+        store.saveFuelPrice(price)
+        _state.update { it.copy(fuelSettings = store.fuelSettings()) }
+    }
+
+    fun startHealthTest() {
+        healthSession.start()
+        _state.update {
+            it.copy(healthPhase = healthSession.phase, healthInstruction = healthSession.instruction(), screen = AppScreen.HEALTH)
+        }
+    }
+
+    fun advanceHealthTest() {
+        healthSession.advance()
+        _state.update { it.copy(healthPhase = healthSession.phase, healthInstruction = healthSession.instruction()) }
+        if (healthSession.phase == HealthPhase.DONE) saveHealthReport()
+    }
+
+    private fun saveHealthReport() {
+        val report = healthSession.buildReport(
+            id = "health_${System.currentTimeMillis()}",
+            nowMs = System.currentTimeMillis(),
+            profileId = _state.value.profile.id,
+        )
+        store.saveHealth(report)
+        _state.update { it.copy(healthReports = store.loadHealth(), lastHealth = report, status = "Health score ${report.score}") }
+    }
+
+    fun compareHealth(a: BatteryHealthReport, b: BatteryHealthReport): String = HealthReportCodec.compare(a, b)
+
+    fun exportHealthCertificate(): File? {
+        val report = _state.value.lastHealth ?: _state.value.healthReports.lastOrNull() ?: return null
+        val text = HealthCertificate.text(report, _state.value.profile.displayName)
+        val textFile = store.writeExport("health_cert_${report.id}.txt", text)
+        val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
+        PdfReport.write(pdfFile, "Battery test certificate", text)
+        _state.update { it.copy(lastLog = pdfFile, status = "Health certificate saved") }
+        return pdfFile
+    }
+
+    fun runUsedCarCheck() {
+        scope.launch {
+            val session = session ?: return@launch
+            _state.update { it.copy(status = "Running used-car check…") }
+            val diag = DiagnosticPoller(session)
+            val readiness = diag.readReadiness()
+            val dtcs = diag.readDtcs(_state.value.profile)
+            val distance = diag.readDistanceSinceClear()
+            val hybrid = if (_state.value.profile.hybridSupported) {
+                HybridPoller(session, _state.value.profile).poll(includePowertrain = true)
+            } else {
+                HybridSnapshot()
+            }
+            val report = UsedCarCheck.build(
+                nowMs = System.currentTimeMillis(),
+                profile = _state.value.profile,
+                readiness = readiness,
+                stored = dtcs.stored,
+                pending = dtcs.pending,
+                permanent = dtcs.permanent,
+                toyota = dtcs.toyota,
+                distanceKm = distance,
+                hybrid = hybrid,
+            )
+            val textFile = store.writeExport("used_car_${System.currentTimeMillis()}.txt", report.toText())
+            val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
+            PdfReport.write(pdfFile, "Used-car check", report.toText())
+            _state.update {
+                it.copy(usedCar = report, lastLog = pdfFile, status = "Used-car check saved", hybrid = hybrid)
+            }
+        }
+    }
+
+    fun startExplorer(header: String, request: String, scanTo: String?) {
+        explorerJob?.cancel()
+        val decision = explorer.validate(request)
+        if (!decision.allowed) {
+            _state.update { it.copy(explorerMessage = decision.reason ?: "Blocked", status = decision.reason ?: "Blocked") }
+            return
+        }
+        explorer.clear()
+        explorerJob = scope.launch {
+            val session = session ?: return@launch
+            val requests = if (!scanTo.isNullOrBlank() && request.length >= 4 && request.startsWith("21")) {
+                val from = request.substring(2, 4).toInt(16)
+                val to = scanTo.toInt(16)
+                dev.is300h.obd.explorer.mode21Range(from, to)
+            } else {
+                listOf(request.replace(" ", "").uppercase())
+            }
+            _state.update { it.copy(explorerMessage = "Polling ${requests.size} request(s) on $header", explorerRunning = true) }
+            try {
+                session.selectEcu(header.uppercase(), responseHeaderFor(header))
+                while (isActive) {
+                    for (req in requests) {
+                        val gate = SafetyFilter.checkExplorer(req)
+                        if (!gate.allowed) {
+                            _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
+                            return@launch
+                        }
+                        val raw = session.send(req, timeoutMs = 4_000)
+                        explorer.record(System.currentTimeMillis(), header, req, raw)
+                        _state.update {
+                            it.copy(
+                                explorerSamples = explorer.recorded.takeLast(80),
+                                explorerChanges = explorer.changingBytes().map { c -> "byte ${c.index}: ${c.previous} → ${c.current}" },
+                            )
+                        }
+                    }
+                    delay(300)
+                }
+            } finally {
+                runCatching { session.restoreFunctional() }
+                _state.update { it.copy(explorerRunning = false) }
+            }
+        }
+    }
+
+    fun stopExplorer() {
+        explorerJob?.cancel()
+        explorerJob = null
+        _state.update { it.copy(explorerRunning = false, explorerMessage = "Explorer stopped") }
+    }
+
+    fun annotateExplorer(text: String) {
+        explorer.annotateLast(text)
+        _state.update { it.copy(explorerSamples = explorer.recorded.takeLast(80)) }
+    }
+
+    fun exportExplorer(): File {
+        val file = store.writeExport("explorer_${System.currentTimeMillis()}.csv", explorer.exportCsv())
+        _state.update { it.copy(lastLog = file) }
+        return file
+    }
+
+    fun exportYearlyFuel(): File {
+        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val trips = store.loadTrips().filter {
+            val cal = Calendar.getInstance().apply { timeInMillis = it.startedMs }
+            cal.get(Calendar.YEAR) == year
+        }
+        val csv = FuelCost.yearlyCsv(trips, year, store.fuelSettings().pricePerLiterIls)
+        val file = store.writeExport("fuel_$year.csv", csv)
+        _state.update { it.copy(lastLog = file, trips = store.loadTrips()) }
+        return file
+    }
+
+    fun weeklyTrendText(): String {
+        val trend = TripCodec.weeklyTrend(store.loadTrips())
+        if (trend.isEmpty()) return "No trips yet."
+        return trend.joinToString("\n") { (week, ev) -> "Week $week: EV distance ${"%.1f".format(ev)}%" }
+    }
+
+    fun monthFuelText(): String {
+        val cal = Calendar.getInstance()
+        val month = cal.get(Calendar.MONTH)
+        val year = cal.get(Calendar.YEAR)
+        val trips = store.loadTrips().filter {
+            val c = Calendar.getInstance().apply { timeInMillis = it.startedMs }
+            c.get(Calendar.MONTH) == month && c.get(Calendar.YEAR) == year
+        }
+        val price = store.fuelSettings().pricePerLiterIls
+        val liters = trips.sumOf { it.fuelLiters }
+        val cost = liters * price
+        val placeholder = if (store.fuelSettings().priceIsPlaceholder) " (placeholder price)" else ""
+        return "This month: ${"%.2f".format(liters)} L · ₪${"%.2f".format(cost)}$placeholder"
+    }
+
+    private fun finishTrip() {
+        val tracker = trip ?: return
+        val summary = tracker.snapshot(System.currentTimeMillis(), store.fuelSettings().pricePerLiterIls)
+        if (summary.durationMs > 5_000) {
+            store.saveTrip(summary)
+            _state.update { it.copy(trips = store.loadTrips(), lastTrip = summary) }
+        }
+        trip = null
+    }
+
+    private fun responseHeaderFor(requestHeader: String): String {
+        val req = requestHeader.toIntOrNull(16) ?: return "7E8"
+        return "%03X".format(req + 8)
+    }
+
+    fun isConnected(): Boolean = session != null
+}

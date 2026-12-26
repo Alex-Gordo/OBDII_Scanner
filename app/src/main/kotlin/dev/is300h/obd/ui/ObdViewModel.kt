@@ -1,0 +1,92 @@
+package dev.is300h.obd.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import dev.is300h.obd.LexusObdApp
+import dev.is300h.obd.alerts.AlertEvent
+import dev.is300h.obd.alerts.AlertSettings
+import dev.is300h.obd.check.UsedCarReport
+import dev.is300h.obd.connection.DiscoveredDevice
+import dev.is300h.obd.explorer.ExplorerSample
+import dev.is300h.obd.fuel.FuelSettings
+import dev.is300h.obd.health.BatteryHealthReport
+import dev.is300h.obd.health.HealthPhase
+import dev.is300h.obd.pid.DtcDecoder
+import dev.is300h.obd.pid.HybridSnapshot
+import dev.is300h.obd.pid.Mode01Decoder
+import dev.is300h.obd.runtime.ObdRuntime
+import dev.is300h.obd.trip.TripSummary
+import dev.is300h.obd.vehicle.VehicleProfile
+import dev.is300h.obd.vehicle.VehicleProfiles
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+
+data class ObdUiState(
+    val profile: VehicleProfile = VehicleProfiles.IS_300H_2019,
+    val devices: List<DiscoveredDevice> = emptyList(),
+    val scanning: Boolean = false,
+    val connecting: Boolean = false,
+    val connectedName: String? = null,
+    val status: String = "Pick a vehicle profile and an adapter.",
+    val live: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample(),
+    val hybrid: HybridSnapshot = HybridSnapshot(),
+    val terminal: List<String> = emptyList(),
+    val logging: Boolean = false,
+    val lastLog: File? = null,
+    val screen: AppScreen = AppScreen.CONNECT,
+    val autoStart: Boolean = false,
+    val alertSettings: AlertSettings = AlertSettings(),
+    val alerts: List<AlertEvent> = emptyList(),
+    val lastDtcs: List<DtcDecoder.Dtc> = emptyList(),
+    val fuelSettings: FuelSettings = FuelSettings(),
+    val healthPhase: HealthPhase = HealthPhase.IDLE,
+    val healthInstruction: String = "Park safely. Start the guided test when ready.",
+    val healthReports: List<BatteryHealthReport> = emptyList(),
+    val lastHealth: BatteryHealthReport? = null,
+    val usedCar: UsedCarReport? = null,
+    val trips: List<TripSummary> = emptyList(),
+    val lastTrip: TripSummary? = null,
+    val tripLive: TripSummary? = null,
+    val explorerSamples: List<ExplorerSample> = emptyList(),
+    val explorerChanges: List<String> = emptyList(),
+    val explorerMessage: String = "Read-only. Modes 01/03/07/09/0A/21/22 only.",
+    val explorerRunning: Boolean = false,
+)
+
+enum class AppScreen {
+    CONNECT, DASHBOARD, OVERVIEW, HYBRID, TRIP, MORE,
+    TERMINAL, LOG, HEALTH, USEDCAR, EXPLORER, ALERTS, SETTINGS,
+}
+
+class ObdViewModel(application: Application) : AndroidViewModel(application) {
+    private val runtime: ObdRuntime = (application as LexusObdApp).runtime
+    val state: StateFlow<ObdUiState> = runtime.state
+
+    fun setProfile(profile: VehicleProfile) = runtime.setProfile(profile.id)
+    fun setScreen(screen: AppScreen) = runtime.setScreen(screen)
+    fun startScan() = runtime.startScan()
+    fun stopScan() = runtime.stopScan()
+    fun connectMock() = runtime.connectMock()
+    fun connectDevice(device: DiscoveredDevice) = runtime.connectDevice(device)
+    fun disconnect() = runtime.disconnect()
+    fun sendTerminal(command: String) = runtime.sendTerminal(command)
+    fun startLogging() = runtime.startLogging()
+    fun stopLogging() = runtime.stopLogging()
+    fun shareLogIntent() = runtime.shareLogIntent()
+    fun shareFile(file: File, mime: String) = runtime.shareFile(file, mime)
+    fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
+    fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
+    fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)
+    fun startHealthTest() = runtime.startHealthTest()
+    fun advanceHealthTest() = runtime.advanceHealthTest()
+    fun compareHealth(a: BatteryHealthReport, b: BatteryHealthReport) = runtime.compareHealth(a, b)
+    fun runUsedCarCheck() = runtime.runUsedCarCheck()
+    fun startExplorer(header: String, request: String, scanTo: String?) = runtime.startExplorer(header, request, scanTo)
+    fun stopExplorer() = runtime.stopExplorer()
+    fun annotateExplorer(text: String) = runtime.annotateExplorer(text)
+    fun exportExplorer() = runtime.exportExplorer()
+    fun exportYearlyFuel() = runtime.exportYearlyFuel()
+    fun weeklyTrendText() = runtime.weeklyTrendText()
+    fun monthFuelText() = runtime.monthFuelText()
+    fun exportHealthCertificate() = runtime.exportHealthCertificate()
+}

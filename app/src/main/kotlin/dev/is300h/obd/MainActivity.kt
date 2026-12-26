@@ -1,0 +1,54 @@
+package dev.is300h.obd
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import dev.is300h.obd.ui.ObdApp
+import dev.is300h.obd.ui.ObdViewModel
+import dev.is300h.obd.ui.theme.IS300hOBDTheme
+
+class MainActivity : ComponentActivity() {
+    private val viewModel: ObdViewModel by viewModels()
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { /* UI re-checks on the next scan tap. */ }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        requestPermissions()
+        setContent {
+            IS300hOBDTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    ObdApp(viewModel)
+                }
+            }
+        }
+    }
+
+    private fun requestPermissions() {
+        val needed = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            needed += Manifest.permission.BLUETOOTH_SCAN
+            needed += Manifest.permission.BLUETOOTH_CONNECT
+        } else {
+            needed += Manifest.permission.ACCESS_FINE_LOCATION
+            needed += Manifest.permission.BLUETOOTH
+            needed += Manifest.permission.BLUETOOTH_ADMIN
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            needed += Manifest.permission.POST_NOTIFICATIONS
+        }
+        permissionLauncher.launch(needed.toTypedArray())
+    }
+}
