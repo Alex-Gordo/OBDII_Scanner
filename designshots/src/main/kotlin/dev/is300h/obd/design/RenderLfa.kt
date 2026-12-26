@@ -47,11 +47,17 @@ private fun renderStills(out: File) {
     val phone = PHONE_DENSITY
     still(out, "lfa-phone-landscape-idle.png", 3168, 1440, phone, ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f), ClusterPose())
     still(out, "lfa-phone-landscape-mid.png", 3168, 1440, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
+    still(out, "lfa-phone-landscape-normal-mid.png", 3168, 1440, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
+    still(out, "lfa-phone-landscape-sport-mid.png", 3168, 1440, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose(sport = true))
     still(out, "lfa-phone-landscape-redline.png", 3168, 1440, phone, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose())
+    still(out, "lfa-phone-landscape-normal-redline.png", 3168, 1440, phone, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose())
+    still(out, "lfa-phone-landscape-sport-redline.png", 3168, 1440, phone, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose(sport = true))
     still(out, "lfa-phone-landscape-hybrid.png", 3168, 1440, phone, driveReading(7.2f), menuPose(ClusterMenu.HYBRID))
     still(out, "lfa-phone-landscape-battery.png", 3168, 1440, phone, driveReading(7.2f), menuPose(ClusterMenu.BATTERY))
+    still(out, "lfa-phone-landscape-alerts.png", 3168, 1440, phone, warningReading(), menuPose(ClusterMenu.ALERTS))
     still(out, "lfa-phone-portrait-idle.png", 1440, 3168, phone, ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f), ClusterPose())
     still(out, "lfa-phone-portrait-mid.png", 1440, 3168, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
+    still(out, "lfa-phone-portrait-sport-mid.png", 1440, 3168, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose(sport = true))
     still(out, "lfa-phone-portrait-redline.png", 1440, 3168, phone, ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f), ClusterPose())
     still(out, "lfa-phone-portrait-hybrid.png", 1440, 3168, phone, driveReading(7.2f), menuPose(ClusterMenu.HYBRID))
     still(out, "lfa-phone-portrait-battery.png", 1440, 3168, phone, driveReading(7.2f), menuPose(ClusterMenu.BATTERY))
@@ -59,8 +65,9 @@ private fun renderStills(out: File) {
     still(out, "lfa-phone-portrait-startup.png", 1440, 3168, phone, ClusterReading(rpm = 0f, speedKmh = 0f, gear = "P"), ClusterPose(startup = 0.36f))
     for (menu in listOf(ClusterMenu.AUDIO, ClusterMenu.ALERTS, ClusterMenu.TRIP, ClusterMenu.SETTINGS)) {
         val tag = menu.name.lowercase()
-        still(out, "lfa-phone-landscape-$tag.png", 3168, 1440, phone, driveReading(7.2f), menuPose(menu))
-        still(out, "lfa-phone-portrait-$tag.png", 1440, 3168, phone, driveReading(7.2f), menuPose(menu))
+        val reading = if (menu == ClusterMenu.ALERTS) warningReading() else driveReading(7.2f)
+        still(out, "lfa-phone-landscape-$tag.png", 3168, 1440, phone, reading, menuPose(menu))
+        still(out, "lfa-phone-portrait-$tag.png", 1440, 3168, phone, reading, menuPose(menu))
     }
     stillBars(out, "lfa-phone-landscape-system-bars.png", 3168, 1440, phone, ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f), ClusterPose())
     stillBars(out, "lfa-phone-portrait-system-bars.png", 1440, 3168, phone, ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f), ClusterPose())
@@ -98,6 +105,22 @@ private fun renderMotion(out: File) {
 }
 
 private fun menuPose(menu: ClusterMenu) = ClusterPose(slide = 1f, menu = menu, previousMenu = ClusterMenu.DASHBOARD)
+
+private fun warningReading() = ClusterReading(
+    rpm = 3600f,
+    speedKmh = 64f,
+    gear = "D",
+    packKw = 12f,
+    coolantC = 108f,
+    volts = 11.7f,
+    warningLamps = true,
+    alerts = listOf(
+        dev.is300h.obd.lfa.ClusterAlert("HIGH", "Coolant 108 °C", "Above 105 °C"),
+        dev.is300h.obd.lfa.ClusterAlert("HIGH", "12 V system 11.70 V", "Below 12.1 V"),
+        dev.is300h.obd.lfa.ClusterAlert("HIGH", "Check engine", "Stored DTC present"),
+        dev.is300h.obd.lfa.ClusterAlert("WATCH", "HV battery 46 °C", "Above 45 °C threshold"),
+    ),
+)
 
 private fun still(
     dir: File,

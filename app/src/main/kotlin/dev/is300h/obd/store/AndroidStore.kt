@@ -28,6 +28,10 @@ class AndroidStore(context: Context) {
         get() = prefs.getBoolean("lfa_cluster", false)
         set(value) { prefs.edit().putBoolean("lfa_cluster", value).apply() }
 
+    var lfaSport: Boolean
+        get() = prefs.getBoolean("lfa_sport", false)
+        set(value) { prefs.edit().putBoolean("lfa_sport", value).apply() }
+
     var lastAdapterId: String?
         get() = prefs.getString("adapter_id", null)
         set(value) { prefs.edit().putString("adapter_id", value).apply() }
