@@ -1,5 +1,11 @@
 package dev.is300h.obd.lfa
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -37,10 +44,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,7 +104,7 @@ fun LfaCluster(
         }
         val restX = w * 0.50f
         val menuX = if (landscape) {
-            val panel = w * 0.38f
+            val panel = w * 0.48f
             val minX = panel + radius * 1.02f
             val maxX = w - gaugeExtent - margin
             ((minX + maxX) / 2f).coerceIn(minX, maxX.coerceAtLeast(minX))
@@ -118,7 +129,7 @@ fun LfaCluster(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .width(maxWidth * 0.38f)
+                        .width(maxWidth * 0.48f)
                         .graphicsLayer { alpha = slide.coerceIn(0f, 1f) },
                 )
             }
@@ -147,11 +158,12 @@ fun LfaCluster(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
+                    .fillMaxHeight()
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
                         top = with(density) { (centerY + gaugeExtent + margin).toDp() },
-                        bottom = 28.dp,
+                        bottom = 58.dp,
                     ),
             )
         }
@@ -176,7 +188,7 @@ fun LfaCluster(
             BottomStrip(
                 reading = reading,
                 alpha = sideReveal,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (landscape) 10.dp else 8.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
             )
         }
     }
@@ -203,16 +215,26 @@ private fun TachAssembly(
         target
     }
     val ev = reading.ev && pose.startup >= 0.98f
+    val measurer = rememberTextMeasurer()
     Box(Modifier.offset(left, top).size(boxDp).graphicsLayer { this.alpha = alpha }) {
         Canvas(Modifier.fillMaxSize()) {
-            drawDial(shownRpm, ev, pose.startup)
+            drawDial(pose.startup)
+            val needleAlpha = when {
+                pose.startup < 0.04f -> 0f
+                ev -> 0f
+                else -> 1f
+            }
+            if (needleAlpha > 0f) {
+                drawNeedle(Offset(size.width / 2f, size.height / 2f), diameter / 2f, if (pose.startup < 0.58f) 0f else shownRpm, needleAlpha)
+            }
+            // Centre stack is painted after the needle so speed, divider, gear, hub and odometer stay readable.
+            drawCenterStack(reading, ev, size.width, diameter, pose.startup, density, measurer)
         }
-        CenterStack(reading, ev, boxPx, diameter, pose.startup, density)
         Numerals(boxPx, diameter, pose.startup)
     }
 }
 
-private fun DrawScope.drawDial(rpm: Float, ev: Boolean, startup: Float) {
+private fun DrawScope.drawDial(startup: Float) {
     val c = Offset(size.width / 2f, size.height / 2f)
     val radius = size.minDimension / 2f / 1.06f
     val join = LfaMath.ringJoin(startup)
@@ -304,14 +326,6 @@ private fun DrawScope.drawDial(rpm: Float, ev: Boolean, startup: Float) {
         }
     }
 
-    val needleAlpha = when {
-        startup < 0.04f -> 0f
-        ev -> 0f
-        else -> 1f
-    }
-    if (needleAlpha > 0f) {
-        drawNeedle(c, radius, if (startup < 0.58f) 0f else rpm, needleAlpha)
-    }
 }
 
 private fun DrawScope.drawStartupDots(c: Offset, radius: Float, startup: Float, join: Float) {
@@ -328,30 +342,29 @@ private fun DrawScope.drawStartupDots(c: Offset, radius: Float, startup: Float, 
     }
 }
 
-/** Radial blade through the ring centre. Tip at 0.86 R, constant length. */
+/** One rigid blade from just outside the pivot to 0.86 R. Drawn before the centre stack. */
 private fun DrawScope.drawNeedle(c: Offset, radius: Float, rpm: Float, alpha: Float) {
     val deg = LfaMath.needleDegrees(rpm)
-    val inner = radius * 0.02f
+    val inner = radius * 0.05f
     val tip = radius * 0.86f
-    val hubW = radius * 0.042f
+    val hubW = radius * 0.040f
     val tipW = radius * 0.012f
+    val bevel = radius * 0.006f
     rotate(deg, c) {
-        val glow = Path().apply {
-            moveTo(c.x + inner, c.y - hubW * 0.85f)
-            lineTo(c.x + tip, c.y - tipW * 0.9f)
-            lineTo(c.x + tip, c.y + tipW * 0.9f)
-            lineTo(c.x + inner, c.y + hubW * 0.85f)
+        fun blade(extra: Float) = Path().apply {
+            moveTo(c.x + inner, c.y - hubW / 2f - extra)
+            lineTo(c.x + tip, c.y - tipW / 2f - extra)
+            lineTo(c.x + tip, c.y + tipW / 2f + extra)
+            lineTo(c.x + inner, c.y + hubW / 2f + extra)
             close()
         }
-        drawPath(glow, Color(0x66EAF3F5).copy(alpha = 0.45f * alpha))
-        val blade = Path().apply {
-            moveTo(c.x + inner, c.y - hubW / 2f)
-            lineTo(c.x + tip, c.y - tipW / 2f)
-            lineTo(c.x + tip, c.y + tipW / 2f)
-            lineTo(c.x + inner, c.y + hubW / 2f)
-            close()
-        }
-        drawPath(blade, NeedleCore.copy(alpha = alpha))
+        drawPath(blade(bevel), Color(0xFF6A7076).copy(alpha = alpha))
+        drawPath(blade(0f), NeedleCore.copy(alpha = alpha))
+        // Round caps so the inner end and the tip are not blunt cuts.
+        drawCircle(Color(0xFF6A7076).copy(alpha = alpha), radius = hubW / 2f + bevel, center = Offset(c.x + inner, c.y))
+        drawCircle(NeedleCore.copy(alpha = alpha), radius = hubW / 2f, center = Offset(c.x + inner, c.y))
+        drawCircle(Color(0xFF6A7076).copy(alpha = alpha), radius = tipW / 2f + bevel, center = Offset(c.x + tip - tipW / 2f, c.y))
+        drawCircle(NeedleCore.copy(alpha = alpha), radius = tipW / 2f, center = Offset(c.x + tip - tipW / 2f, c.y))
     }
 }
 
@@ -386,14 +399,14 @@ private fun Numerals(boxPx: Float, diameter: Float, startup: Float) {
     }
 }
 
-@Composable
-private fun CenterStack(
+private fun DrawScope.drawCenterStack(
     reading: ClusterReading,
     ev: Boolean,
     boxPx: Float,
     diameter: Float,
     startup: Float,
     density: Density,
+    measurer: TextMeasurer,
 ) {
     val radius = diameter / 2f
     val glow = LfaMath.dotReveal(startup, 0).coerceAtLeast(if (startup > 0.02f) 0.4f else 0f)
@@ -401,128 +414,142 @@ private fun CenterStack(
     val cy = boxPx / 2f
     fun yOf(rFrac: Float) = cy + radius * rFrac
     val speedH = radius * 0.215f
-    // Text layout sits above the glyph cap, so the box starts a little higher than -0.47 R.
-    val speedTop = yOf(-0.545f)
     val gear = if (reading.speedKmh < 1f && reading.gear == "P") "P" else reading.gear
 
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = glow }) {
-        Text(
-            reading.speedKmh.roundToInt().toString(),
+    // Glyph outline only. A filled plate would chop the blade; the outline keeps the glyph readable on the pale needle.
+    val halo = radius * 0.016f
+    fun outline(text: String, style: TextStyle, origin: Offset) {
+        val shade = measurer.measure(text, style.copy(color = Color.Black))
+        for (ring in listOf(halo, halo * 0.55f)) {
+            for (i in 0 until 16) {
+                val a = i * Math.PI / 8.0
+                drawText(
+                    shade,
+                    topLeft = Offset(
+                        origin.x + (cos(a) * ring).toFloat(),
+                        origin.y + (sin(a) * ring).toFloat(),
+                    ),
+                    alpha = glow,
+                )
+            }
+        }
+    }
+    fun paint(text: String, style: TextStyle, top: Float, xShift: Float = 0f, plate: Boolean = false) {
+        val layout = measurer.measure(text, style)
+        val origin = Offset(cx - layout.size.width / 2f + xShift, top)
+        if (plate) outline(text, style, origin)
+        drawText(layout, topLeft = origin, alpha = glow)
+    }
+
+    paint(
+        reading.speedKmh.roundToInt().toString(),
+        TextStyle(
             color = Color.White,
             fontSize = with(density) { (speedH * 1.28f).toSp() },
             fontWeight = FontWeight.Light,
             fontFamily = FontFamily.SansSerif,
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = with(density) { speedTop.toDp() }),
+        ),
+        yOf(-0.545f),
+        plate = true,
+    )
+    paint(
+        "km/h",
+        TextStyle(color = Muted, fontSize = with(density) { (radius * 0.045f).toSp() }),
+        yOf(-0.24f),
+        plate = true,
+    )
+    val dividerW = radius * 0.28f
+    val dividerH = with(density) { 1.dp.toPx() }.coerceAtLeast(2f)
+    val dividerTop = yOf(-0.145f)
+    drawRect(
+        Color.Black.copy(alpha = glow),
+        Offset(cx - dividerW / 2f, dividerTop - halo * 0.45f),
+        Size(dividerW, dividerH + halo * 0.9f),
+    )
+    drawRect(
+        Color(0xFF8E98A2).copy(alpha = glow),
+        Offset(cx - dividerW / 2f, dividerTop),
+        Size(dividerW, dividerH),
+    )
+
+    val shown = if (ev) "EV" else gear
+    val gearStyle = TextStyle(
+        color = if (ev) Color(0xFF9DFFD0) else Color.White,
+        fontSize = with(density) { (radius * 0.16f).toSp() },
+        fontWeight = FontWeight.Medium,
+        fontFamily = FontFamily.SansSerif,
+    )
+    val markStyle = TextStyle(color = Muted, fontSize = 13.sp, fontFamily = FontFamily.SansSerif)
+    val marks = buildList {
+        if (shown != "R") add("R")
+        if (shown != "N") add("N")
+        add(shown)
+        if (shown != "D" && shown != "EV") add("D")
+    }
+    val gap = with(density) { 8.dp.toPx() }
+    val layouts = marks.map { label ->
+        measurer.measure(label, if (label == shown) gearStyle else markStyle)
+    }
+    val rowW = layouts.sumOf { it.size.width } + gap * (layouts.size - 1).coerceAtLeast(0)
+    var x = cx - rowW / 2f
+    val gearTop = yOf(-0.08f)
+    val gearH = layouts.maxOf { it.size.height }
+    layouts.forEachIndexed { index, layout ->
+        val top = gearTop + (gearH - layout.size.height) / 2f
+        val style = if (marks[index] == shown) gearStyle else markStyle
+        outline(marks[index], style, Offset(x, top))
+        drawText(
+            textLayoutResult = layout,
+            topLeft = Offset(x, top),
+            alpha = glow,
         )
-        Text(
-            "km/h",
-            color = Muted,
-            fontSize = with(density) { (radius * 0.045f).toSp() },
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = with(density) { yOf(-0.24f).toDp() }),
+        x += layout.size.width + gap
+    }
+
+    if (ev) {
+        paint(
+            "ENGINE OFF",
+            TextStyle(color = Muted, fontSize = with(density) { (radius * 0.040f).toSp() }),
+            yOf(0.12f),
         )
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = with(density) { yOf(-0.145f).toDp() })
-                .width(with(density) { (radius * 0.28f).toDp() })
-                .height(1.dp)
-                .background(Color(0xFF8E98A2)),
+        val meterW = radius * 0.42f
+        val meterH = radius * 0.06f
+        val meterTop = yOf(0.20f)
+        val stroke = meterH * 0.42f
+        val y = meterTop + meterH * 0.55f
+        val left = cx - meterW / 2f
+        drawLine(Color(0xFF3DDC97), Offset(left + meterW * 0.04f, y), Offset(left + meterW * 0.34f, y), stroke, StrokeCap.Butt)
+        drawLine(Cyan, Offset(left + meterW * 0.36f, y), Offset(left + meterW * 0.64f, y), stroke, StrokeCap.Butt)
+        drawLine(Amber, Offset(left + meterW * 0.66f, y), Offset(left + meterW * 0.96f, y), stroke, StrokeCap.Butt)
+        val t = ((LfaMath.powerFraction(reading.packKw) + 1f) * 0.5f).coerceIn(0f, 1f)
+        drawCircle(Color.White, radius = meterH * 0.28f, center = Offset(left + meterW * t, y))
+    } else {
+        // Hub sits under the gear, above the odometer: +0.12 to +0.20 R. Opaque, so the needle passes behind it.
+        val hubW = radius * 0.28f
+        val hubH = radius * 0.08f
+        drawRoundRect(
+            Color.White.copy(alpha = glow),
+            Offset(cx - hubW / 2f, yOf(0.12f)),
+            Size(hubW, hubH),
+            CornerRadius(hubH / 2f, hubH / 2f),
         )
-        Row(
-            Modifier.align(Alignment.TopCenter).offset(y = with(density) { yOf(-0.08f).toDp() }),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val shown = if (ev) "EV" else gear
-            if (shown != "R") ShiftMark("R")
-            if (shown != "N") ShiftMark("N")
-            Text(
-                shown,
-                color = if (ev) Color(0xFF9DFFD0) else Color.White,
-                fontSize = with(density) { (radius * 0.16f).toSp() },
-                fontWeight = FontWeight.Medium,
-            )
-            if (shown != "D" && shown != "EV") ShiftMark("D")
-        }
-        if (ev) {
-            Text(
-                "ENGINE OFF",
-                color = Muted,
-                fontSize = with(density) { (radius * 0.040f).toSp() },
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = with(density) { yOf(0.12f).toDp() }),
-            )
-            PowerMeter(
-                reading.packKw,
-                radius,
-                Modifier.align(Alignment.TopCenter).offset(y = with(density) { yOf(0.20f).toDp() }),
-            )
-        } else {
-            // Hub sits under the gear, above the odometer: +0.12 to +0.20 R.
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = with(density) { yOf(0.12f).toDp() })
-                    .width(with(density) { (radius * 0.28f).toDp() })
-                    .height(with(density) { (radius * 0.08f).toDp() })
-                    .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(50)),
-            )
-        }
-        Text(
-            "${reading.odometerKm.roundToInt()} km",
-            color = Silver,
-            fontSize = with(density) { (radius * 0.042f).toSp() },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(
-                    x = with(density) { (radius * 0.06f).toDp() },
-                    y = with(density) { yOf(0.345f).toDp() },
-                ),
-        )
-        Text(
-            "×1000 RPM",
+    }
+    paint(
+        "${reading.odometerKm.roundToInt()} km",
+        TextStyle(color = Color.White, fontSize = with(density) { (radius * 0.042f).toSp() }),
+        yOf(0.345f),
+        xShift = radius * 0.06f,
+        plate = true,
+    )
+    paint(
+        "×1000 RPM",
+        TextStyle(
             color = Color(0xFF8E98A2),
             fontSize = with(density) { (radius * 0.032f).toSp() },
             fontStyle = FontStyle.Italic,
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = with(density) { yOf(0.90f).toDp() }),
-        )
-    }
-}
-
-@Composable
-private fun Plate(cx: Float, top: Float, width: Float, height: Float, density: Density) {
-    Box(
-        Modifier
-            .offset(
-                x = with(density) { (cx - width / 2f).toDp() },
-                y = with(density) { top.toDp() },
-            )
-            .width(with(density) { width.toDp() })
-            .height(with(density) { height.toDp() })
-            .background(Color.Black.copy(alpha = 0.92f)),
+        ),
+        yOf(0.90f),
     )
-}
-
-@Composable
-private fun PowerMeter(packKw: Float?, radius: Float, modifier: Modifier) {
-    val density = LocalDensity.current
-    Canvas(
-        modifier
-            .width(with(density) { (radius * 0.42f).toDp() })
-            .height(with(density) { (radius * 0.06f).toDp() }),
-    ) {
-        val stroke = size.height * 0.42f
-        val y = size.height * 0.55f
-        drawLine(Color(0xFF3DDC97), Offset(size.width * 0.04f, y), Offset(size.width * 0.34f, y), stroke, StrokeCap.Butt)
-        drawLine(Cyan, Offset(size.width * 0.36f, y), Offset(size.width * 0.64f, y), stroke, StrokeCap.Butt)
-        drawLine(Amber, Offset(size.width * 0.66f, y), Offset(size.width * 0.96f, y), stroke, StrokeCap.Butt)
-        val t = ((LfaMath.powerFraction(packKw) + 1f) * 0.5f).coerceIn(0f, 1f)
-        drawCircle(Color.White, radius = size.height * 0.28f, center = Offset(size.width * t, y))
-    }
-}
-
-@Composable
-private fun ShiftMark(label: String) {
-    Text(label, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 2.dp))
 }
 
 @Composable
@@ -683,64 +710,149 @@ private fun GaugeCaption(
 
 @Composable
 private fun PortraitInfo(reading: ClusterReading, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("HYBRID FLOW", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
-        PowerFlowStrip(reading)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            InfoCard("TRIP", "${reading.tripKm?.let { "%.1f".format(it) } ?: "—"} km", "EV ${reading.evShare?.roundToInt() ?: "—"}%", Modifier.weight(1f))
-            InfoCard("FUEL", "${reading.consumption?.let { "%.1f".format(it) } ?: "—"} L/100", reading.fuelRate?.let { "%.1f L/h".format(it) } ?: "—", Modifier.weight(1f))
-            InfoCard("HV BATT", "${reading.soc?.let { "%.0f".format(it) } ?: "—"}%", "Δ ${reading.blockDelta?.let { "%.2f".format(it) } ?: "—"} V", Modifier.weight(1f))
-        }
-        val active = reading.alerts.filter { it.severity != "OK" }
-        if (active.isNotEmpty()) {
-            Text(active.first().title, color = Amber, fontSize = 14.sp)
+    val active = reading.alerts.filter { it.severity != "OK" }
+    BoxWithConstraints(modifier) {
+        val tight = maxHeight < 620.dp
+        val gap = if (tight) 8.dp else 12.dp
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            Text("HYBRID FLOW", color = Muted, fontSize = 13.sp, letterSpacing = 1.sp)
+            PowerFlowStrip(reading, compact = tight)
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoCard("TRIP", "${reading.tripKm?.let { "%.1f".format(it) } ?: "—"} km", "EV ${reading.evShare?.roundToInt() ?: "—"}%", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+                InfoCard("FUEL", "${reading.consumption?.let { "%.1f".format(it) } ?: "—"} L/100", reading.fuelRate?.let { "%.1f L/h".format(it) } ?: "—", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+                InfoCard("HV BATT", "${reading.soc?.let { "%.0f".format(it) } ?: "—"}%", "Δ ${reading.blockDelta?.let { "%.2f".format(it) } ?: "—"} V", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+            }
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoCard("COOLANT", reading.coolantC?.let { "${it.roundToInt()} °C" } ?: "—", "Engine", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+                InfoCard("12 V", reading.volts?.let { "%.2f V".format(it) } ?: "—", "Aux battery", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+                InfoCard("INVERTER", reading.inverterC?.let { "${it.roundToInt()} °C" } ?: "—", "Power control", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+                InfoCard("HV TEMP", reading.hvTempC?.let { "${it.roundToInt()} °C" } ?: "—", "Pack", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+            }
+            Column(
+                Modifier.fillMaxWidth().weight(1.15f).background(Color(0xFF10161C)).padding(if (tight) 10.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("ALERTS", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
+                if (active.isEmpty()) {
+                    Text("No active alerts", color = Silver, fontSize = 16.sp)
+                } else {
+                    active.take(2).forEach { alert ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(alert.severity, color = alertColor(alert.severity), fontSize = 14.sp, modifier = Modifier.width(56.dp), maxLines = 1)
+                            Column(Modifier.weight(1f)) {
+                                Text(keepUnits(alert.title), color = Color.White, fontSize = 15.sp, maxLines = 1)
+                                Text(keepUnits(alert.detail), color = Muted, fontSize = 13.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PowerFlowStrip(reading: ClusterReading) {
-    Canvas(Modifier.fillMaxWidth().height(72.dp)) {
-        val labels = listOf("ENG", "MG1", "BATT", "MG2", "WHL")
-        val values = listOf(
-            if (reading.ev) "OFF" else "${reading.rpm.roundToInt()}",
-            reading.mg1Rpm?.roundToInt()?.toString() ?: "—",
-            reading.packKw?.let { "%.0f kW".format(it) } ?: "—",
-            reading.mg2Rpm?.roundToInt()?.toString() ?: "—",
-            "${reading.speedKmh.roundToInt()}",
-        )
-        val n = labels.size
+private fun PowerFlowStrip(reading: ClusterReading, compact: Boolean = false) {
+    val flowing = (reading.packKw ?: 0f) != 0f || reading.rpm > 400f || reading.speedKmh > 1f
+    val pulse = rememberInfiniteTransition(label = "flow")
+    val phase by pulse.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
+        label = "flow-phase",
+    )
+    val nodes = listOf(
+        FlowNode("ENG", if (reading.ev) "OFF" else "${reading.rpm.roundToInt()} r/min", FlowIcon.ENGINE, !reading.ev && reading.rpm > 400f),
+        FlowNode("MG1", reading.mg1Rpm?.let { "${it.roundToInt()} r/min" } ?: "—", FlowIcon.MG, (reading.mg1Rpm ?: 0f) > 50f),
+        FlowNode("BATT", reading.packKw?.let { "%.1f kW".format(it) } ?: "—", FlowIcon.BATTERY, (reading.packKw ?: 0f) != 0f),
+        FlowNode("MG2", reading.mg2Rpm?.let { "${it.roundToInt()} r/min" } ?: "—", FlowIcon.MG, (reading.mg2Rpm ?: 0f) > 50f),
+        FlowNode("WHL", "${reading.speedKmh.roundToInt()} km/h", FlowIcon.WHEEL, reading.speedKmh > 1f),
+    )
+    Canvas(Modifier.fillMaxWidth().height(if (compact) 92.dp else 112.dp)) {
+        val n = nodes.size
         val slot = size.width / n
-        for (i in 0 until n) {
-            val x = slot * i + slot / 2f
-            drawCircle(Color(0xFF1A222C), radius = size.height * 0.28f, center = Offset(x, size.height * 0.38f))
-            if (i < n - 1) {
-                drawLine(Cyan.copy(alpha = 0.7f), Offset(x + slot * 0.28f, size.height * 0.38f), Offset(x + slot * 0.72f, size.height * 0.38f), strokeWidth = 3f)
+        val cy = size.height * 0.46f
+        val nodeR = size.height * 0.30f
+        for (i in 0 until n - 1) {
+            val x0 = slot * i + slot / 2f + nodeR
+            val x1 = slot * (i + 1) + slot / 2f - nodeR
+            val live = flowing && (nodes[i].live || nodes[i + 1].live)
+            val base = if (live) Color(0xFFF2F8FA) else Color(0xFF3A4652)
+            if (live) {
+                drawLine(Color(0xFF8FD4FF).copy(alpha = 0.55f), Offset(x0, cy), Offset(x1, cy), strokeWidth = 16f, cap = StrokeCap.Round)
+            }
+            drawLine(base.copy(alpha = if (live) 1f else 0.7f), Offset(x0, cy), Offset(x1, cy), strokeWidth = if (live) 8f else 3f, cap = StrokeCap.Round)
+            if (live) {
+                val travel = x0 + (x1 - x0) * phase
+                drawCircle(Color.White, radius = 7f, center = Offset(travel, cy))
             }
         }
+        nodes.forEachIndexed { i, node ->
+            val x = slot * i + slot / 2f
+            drawCircle(Color(0xFF1A222C), radius = nodeR, center = Offset(x, cy))
+            drawCircle(if (node.live) Color(0xFFD5E4EE) else Color(0xFF6E7C88), radius = nodeR, center = Offset(x, cy), style = Stroke(width = 3f))
+            drawFlowIcon(node.icon, Offset(x, cy), nodeR * 0.92f, if (node.live) Color(0xFFF4F7FA) else Color(0xFFAEB6BE))
+        }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf(
-            "ENG" to if (reading.ev) "OFF" else "${reading.rpm.roundToInt()}",
-            "MG1" to (reading.mg1Rpm?.roundToInt()?.toString() ?: "—"),
-            "BATT" to (reading.packKw?.let { "%.0f".format(it) } ?: "—"),
-            "MG2" to (reading.mg2Rpm?.roundToInt()?.toString() ?: "—"),
-            "WHL" to "${reading.speedKmh.roundToInt()}",
-        ).forEach { (k, v) ->
+    Row(Modifier.fillMaxWidth()) {
+        nodes.forEach { node ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                Text(k, color = Muted, fontSize = 11.sp)
-                Text(v, color = Color.White, fontSize = 14.sp)
+                Text(node.label, color = Muted, fontSize = 12.sp)
+                Text(node.value, color = Color.White, fontSize = 15.sp, maxLines = 1)
             }
         }
     }
 }
 
+private enum class FlowIcon { ENGINE, MG, BATTERY, WHEEL }
+
+private data class FlowNode(val label: String, val value: String, val icon: FlowIcon, val live: Boolean)
+
+private fun DrawScope.drawFlowIcon(icon: FlowIcon, center: Offset, size: Float, tint: Color) {
+    val stroke = Stroke(width = size * 0.10f, cap = StrokeCap.Round)
+    when (icon) {
+        FlowIcon.ENGINE -> {
+            drawRoundRect(tint, Offset(center.x - size * 0.34f, center.y - size * 0.10f), Size(size * 0.68f, size * 0.34f), CornerRadius(size * 0.05f), style = stroke)
+            drawLine(tint, Offset(center.x - size * 0.16f, center.y - size * 0.10f), Offset(center.x - size * 0.16f, center.y - size * 0.30f), strokeWidth = size * 0.09f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(center.x + size * 0.16f, center.y - size * 0.10f), Offset(center.x + size * 0.16f, center.y - size * 0.30f), strokeWidth = size * 0.09f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(center.x - size * 0.46f, center.y + size * 0.06f), Offset(center.x - size * 0.34f, center.y + size * 0.06f), strokeWidth = size * 0.09f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(center.x + size * 0.34f, center.y + size * 0.06f), Offset(center.x + size * 0.46f, center.y + size * 0.06f), strokeWidth = size * 0.09f, cap = StrokeCap.Round)
+        }
+        FlowIcon.MG -> {
+            drawCircle(tint, radius = size * 0.30f, center = center, style = stroke)
+            drawLine(tint, Offset(center.x - size * 0.12f, center.y + size * 0.12f), Offset(center.x - size * 0.12f, center.y - size * 0.12f), strokeWidth = size * 0.08f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(center.x - size * 0.12f, center.y - size * 0.12f), Offset(center.x, center.y + size * 0.04f), strokeWidth = size * 0.08f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(center.x, center.y + size * 0.04f), Offset(center.x + size * 0.12f, center.y - size * 0.12f), strokeWidth = size * 0.08f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(center.x + size * 0.12f, center.y - size * 0.12f), Offset(center.x + size * 0.12f, center.y + size * 0.12f), strokeWidth = size * 0.08f, cap = StrokeCap.Round)
+        }
+        FlowIcon.BATTERY -> {
+            drawRoundRect(tint, Offset(center.x - size * 0.30f, center.y - size * 0.16f), Size(size * 0.52f, size * 0.34f), CornerRadius(size * 0.04f), style = stroke)
+            drawRect(tint, Offset(center.x + size * 0.22f, center.y - size * 0.07f), Size(size * 0.08f, size * 0.14f))
+            drawLine(tint, Offset(center.x - size * 0.16f, center.y), Offset(center.x - size * 0.04f, center.y), strokeWidth = size * 0.07f)
+            drawLine(tint, Offset(center.x - size * 0.10f, center.y - size * 0.07f), Offset(center.x - size * 0.10f, center.y + size * 0.07f), strokeWidth = size * 0.07f)
+            drawLine(tint, Offset(center.x + size * 0.04f, center.y), Offset(center.x + size * 0.14f, center.y), strokeWidth = size * 0.07f)
+        }
+        FlowIcon.WHEEL -> {
+            drawCircle(tint, radius = size * 0.32f, center = center, style = stroke)
+            drawCircle(tint, radius = size * 0.08f, center = center)
+            drawLine(tint, Offset(center.x, center.y - size * 0.28f), Offset(center.x, center.y + size * 0.28f), strokeWidth = size * 0.06f)
+            drawLine(tint, Offset(center.x - size * 0.28f, center.y), Offset(center.x + size * 0.28f, center.y), strokeWidth = size * 0.06f)
+        }
+    }
+}
+
+private fun alertColor(severity: String): Color = when (severity) {
+    "HIGH" -> Color(0xFFE0A090)
+    "WATCH" -> Amber
+    else -> Muted
+}
+
 @Composable
-private fun InfoCard(title: String, value: String, detail: String, modifier: Modifier) {
-    Column(modifier.background(Color(0xFF10161C)).padding(10.dp)) {
-        Text(title, color = Muted, fontSize = 11.sp)
-        Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-        Text(detail, color = Caption, fontSize = 12.sp)
+private fun InfoCard(title: String, value: String, detail: String, modifier: Modifier, compact: Boolean = false) {
+    Column(modifier.background(Color(0xFF10161C)).padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp)) {
+        Text(title, color = Muted, fontSize = 12.sp, maxLines = 1)
+        Text(value, color = Color.White, fontSize = if (compact) 18.sp else 22.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(detail, color = Caption, fontSize = 13.sp, maxLines = 1)
     }
 }
 
@@ -797,14 +909,14 @@ private fun MenuPanel(
     Box(modifier.background(Color(0xF2080B10))) {
         if (landscape) {
             Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1.05f).fillMaxHeight()) { list() }
-                Column(Modifier.weight(0.95f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                Box(Modifier.width(188.dp).fillMaxHeight()) { list() }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     MenuBody(reading, menu, onClassic)
                 }
             }
         } else {
             Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { list() }
+                Box(Modifier.width(168.dp).fillMaxHeight()) { list() }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     MenuBody(reading, menu, onClassic)
                 }
@@ -839,13 +951,13 @@ private fun MenuBody(reading: ClusterReading, menu: ClusterMenu, onClassic: (() 
                 Info("ADVICE", reading.audioAdvice)
             }
             ClusterMenu.ALERTS -> reading.alerts.forEach { alert ->
-                val color = when (alert.severity) {
-                    "HIGH" -> RedDeep
-                    "WATCH" -> Amber
-                    else -> Color(0xFF7DFFB3)
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(alert.severity, color = alertColor(alert.severity), fontSize = 15.sp, modifier = Modifier.width(58.dp), maxLines = 1)
+                    Column(Modifier.weight(1f)) {
+                        Text(keepUnits(alert.title), color = Color.White, fontSize = 16.sp, maxLines = 2)
+                        Text(keepUnits(alert.detail), color = Muted, fontSize = 14.sp, maxLines = 2)
+                    }
                 }
-                Text("${alert.severity}  ${alert.title}", color = color, fontSize = 16.sp)
-                Text(alert.detail, color = Muted, fontSize = 15.sp)
             }
             ClusterMenu.TRIP -> {
                 Info("DISTANCE", "${reading.tripKm?.let { "%.1f".format(it) } ?: "—"} km")
@@ -856,7 +968,8 @@ private fun MenuBody(reading: ClusterReading, menu: ClusterMenu, onClassic: (() 
             }
             ClusterMenu.SETTINGS -> {
                 Info("THEME", "LFA cluster")
-                Info("SCALE", "0–8 ×1000 · redline 6,000")
+                Info("SCALE", "0–8 ×1000")
+                Info("REDLINE", "6,000")
                 if (onClassic != null) {
                     Text(
                         "Switch to classic UI",
@@ -872,9 +985,37 @@ private fun MenuBody(reading: ClusterReading, menu: ClusterMenu, onClassic: (() 
 
 @Composable
 private fun Info(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Color(0xFF9AA3AD), fontSize = 15.sp)
-        Text(value, color = Color.White, fontSize = 16.sp)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelStyle = TextStyle(color = Muted, fontSize = 15.sp)
+    val valueStyle = TextStyle(color = Color.White, fontSize = 16.sp)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        val gapPx = with(density) { 16.dp.toPx() }
+        val labelW = measurer.measure(label, labelStyle, maxLines = 1).size.width
+        val valueW = measurer.measure(value, valueStyle, maxLines = 1, softWrap = false).size.width
+        val fits = labelW + gapPx + valueW <= constraints.maxWidth
+        if (!fits) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(label, color = Muted, fontSize = 14.sp, maxLines = 1)
+                Text(value, color = Color.White, fontSize = 16.sp, maxLines = 1, softWrap = false)
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, color = Muted, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(
+                    value,
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
     }
 }
 
@@ -915,3 +1056,8 @@ private fun RtaMini(reading: ClusterReading) {
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t.coerceIn(0f, 1.2f)
 
 private fun fmt(v: Float?) = v?.let { "%.2f".format(it) } ?: "—"
+
+private fun keepUnits(text: String): String = text
+    .replace(" °C", "\u00A0°C")
+    .replace(" V", "\u00A0V")
+    .replace(" %", "\u00A0%")

@@ -38,4 +38,5 @@ tasks.register<JavaExec>("renderLfaCluster") {
     outputs.dir(outDir)
     args(outDir.get().asFile.absolutePath)
     if (project.hasProperty("stills")) args("stills")
+    if (project.hasProperty("motion")) args("motion")
 }
