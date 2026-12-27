@@ -1,9 +1,8 @@
 package dev.is300h.obd.audio
 
 import kotlin.math.PI
-import kotlin.math.ln
-import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 enum class ChannelMode { BOTH, LEFT, RIGHT }
@@ -27,28 +26,7 @@ object SignalGen {
             b2 = 0.57000 * b2 + white * 1.0526913
             val pink = (b0 + b1 + b2 + white * 0.1848) * 0.12
             val sample = (pink.coerceIn(-1.0, 1.0) * 24000).toInt().toShort()
-            out[i * 2] = if (channels == ChannelMode.RIGHT) 0 else sample
-            out[i * 2 + 1] = if (channels == ChannelMode.LEFT) 0 else sample
-        }
-        return out
-    }
-
-    fun logSweep(
-        frames: Int,
-        sampleRate: Int,
-        startHz: Double = 20.0,
-        endHz: Double = 16_000.0,
-        channels: ChannelMode = ChannelMode.BOTH,
-    ): ShortArray {
-        val out = ShortArray(frames * 2)
-        val duration = frames.toDouble() / sampleRate
-        val k = ln(endHz / startHz)
-        for (i in 0 until frames) {
-            val t = i.toDouble() / sampleRate
-            val phase = 2.0 * PI * startHz * duration / k * (kotlin.math.exp(t / duration * k) - 1.0)
-            val sample = (sin(phase) * 18000).toInt().toShort()
-            out[i * 2] = if (channels == ChannelMode.RIGHT) 0 else sample
-            out[i * 2 + 1] = if (channels == ChannelMode.LEFT) 0 else sample
+            out.putFrame(i, sample, channels)
         }
         return out
     }
@@ -64,8 +42,7 @@ object SignalGen {
         val peak = (amplitude.coerceIn(0.0, 0.8) * 32767).toInt()
         for (i in 0 until frames) {
             val sample = (sin(2.0 * PI * hz * i / sampleRate) * peak).toInt().toShort()
-            out[i * 2] = if (channels == ChannelMode.RIGHT) 0 else sample
-            out[i * 2 + 1] = if (channels == ChannelMode.LEFT) 0 else sample
+            out.putFrame(i, sample, channels)
         }
         return out
     }
@@ -91,17 +68,20 @@ object SignalGen {
         return out
     }
 
+    private fun ShortArray.putFrame(frame: Int, sample: Short, channels: ChannelMode) {
+        this[frame * 2] = if (channels == ChannelMode.RIGHT) 0 else sample
+        this[frame * 2 + 1] = if (channels == ChannelMode.LEFT) 0 else sample
+    }
+
     fun rms(samples: ShortArray, channel: Int = 0): Double {
         if (samples.isEmpty()) return 0.0
         var sum = 0.0
         var n = 0
-        var i = channel
-        while (i < samples.size) {
+        for (i in channel until samples.size step 2) {
             val v = samples[i] / 32768.0
             sum += v * v
             n++
-            i += 2
         }
-        return if (n == 0) 0.0 else kotlin.math.sqrt(sum / n)
+        return if (n == 0) 0.0 else sqrt(sum / n)
     }
 }

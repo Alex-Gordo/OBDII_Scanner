@@ -47,16 +47,11 @@ object Mode01Decoder {
         if (Hex.u8(payload[0]) != 0x41 || Hex.u8(payload[1]) != pid) return null
         val data = payload.copyOfRange(2, payload.size)
         return when (pid) {
-            0x04 -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
-            0x05 -> data.getOrNull(0)?.let { Hex.u8(it) - 40.0 }
+            0x04, 0x11, 0x2F, 0x5B, PEDAL_PID -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
+            0x05, 0x0F -> data.getOrNull(0)?.let { Hex.u8(it) - 40.0 }
             0x0C -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 4.0 else null
             0x0D -> data.getOrNull(0)?.let { Hex.u8(it).toDouble() }
-            0x0F -> data.getOrNull(0)?.let { Hex.u8(it) - 40.0 }
-            0x11 -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
-            0x2F -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
             0x42 -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 1000.0 else null
-            PEDAL_PID -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
-            0x5B -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
             // MAF g/s, fuel rate L/h, distance since codes cleared km — SAE J1979.
             0x10 -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 100.0 else null
             0x5E -> if (data.size >= 2) Hex.u16(data[0], data[1]) * 0.05 else null

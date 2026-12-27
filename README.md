@@ -99,7 +99,7 @@ BLE serial characteristics are **detected**, not hardcoded: FFF0/FFF1/FFF2, FFE0
 ## Add a PID or profile
 
 1. Add a decoder in `shared/src/commonMain/kotlin/dev/is300h/obd/pid/`.
-2. Append a `HybridQuery` (header, request, decoder) to a `VehicleProfile` in `VehicleProfiles.kt`.
+2. Append a `HybridQuery` (header, request, decoder) to a `VehicleProfile` (`LexusIs300h.kt`, `LexusEs300h.kt`, or a new one listed in `VehicleProfiles.kt`), and handle its decoder kind in `HybridQueryDecoder.kt`.
 3. Teach `MockObdTransport` a canned reply if you want the demo to show it.
 4. Add a `commonTest` case.
 
@@ -147,7 +147,7 @@ The dashboard shows a Mode 01 `0142` 12 V trend. That reading is relevant if a S
 
 ## Safety
 
-`SafetyFilter` is a read allowlist. Anything not on it is rejected, including services that were only on older denylists.
+`SafetyFilter` is a read allowlist; the list itself is in `SafetyRules.kt`. Anything not on it is rejected, including services that were only on older denylists.
 
 Allowed reads: Mode `01`, `02`, `03`, `05`, `06`, `07`, `09`, `0A`, Toyota `13`, Toyota `21`, and UDS `22`.
 

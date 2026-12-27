@@ -68,9 +68,9 @@ class ToyotaHybridDecoderTest {
             data[21] = raw.toByte()
             return byteArrayOf(0x61, 0x01) + data
         }
-        assertEquals(null, ToyotaHybridDecoder.decode2101Soc(payload(0x00)))
-        assertEquals(null, ToyotaHybridDecoder.decode2101Soc(payload(0xFF)))
-        assertEquals(128 * 20.0 / 51.0, ToyotaHybridDecoder.decode2101Soc(payload(128))!!, 0.01)
+        assertEquals(null, ToyotaPackDecoder.decode2101Soc(payload(0x00)))
+        assertEquals(null, ToyotaPackDecoder.decode2101Soc(payload(0xFF)))
+        assertEquals(128 * 20.0 / 51.0, ToyotaPackDecoder.decode2101Soc(payload(128))!!, 0.01)
     }
 
     @Test
@@ -78,7 +78,7 @@ class ToyotaHybridDecoderTest {
         // raw chosen so c ≈ 28 C: (28+50)*65535/255.9
         val raw = ((28.0 + 50.0) * 65535.0 / 255.9).toInt()
         val payload = byteArrayOf(0x61, 0x87.toByte(), (raw shr 8).toByte(), (raw and 0xFF).toByte())
-        val temps = ToyotaHybridDecoder.decode2187(payload)
+        val temps = ToyotaPackDecoder.decode2187(payload)
         assertEquals(1, temps.size)
         assertEquals(28.0, temps[0].celsius, 0.05)
     }
@@ -86,7 +86,7 @@ class ToyotaHybridDecoderTest {
     @Test
     fun mode22Soc() {
         val payload = byteArrayOf(0x62, 0x1F, 0x5B, 0x80.toByte())
-        val soc = ToyotaHybridDecoder.decode221F5B(payload)
+        val soc = ToyotaMode22Decoder.decode221F5B(payload)
         assertEquals(128 * 100.0 / 255.0, soc!!, 0.01)
     }
 }
