@@ -36,6 +36,29 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
+[bundles]
+androidx-app = [
+    "androidx-core-ktx",
+    "androidx-activity-compose",
+    "androidx-lifecycle-runtime-ktx",
+    "androidx-lifecycle-runtime-compose",
+    "androidx-lifecycle-viewmodel-compose",
+]
+app-unit-test = [
+    "junit",
+    "kotlinx-coroutines-test",
+    "robolectric",
+    "androidx-test-core",
+    "androidx-compose-ui-test-junit4",
+]
+app-device-test = [
+    "androidx-test-core",
+    "androidx-test-ext-junit",
+    "androidx-test-runner",
+    "androidx-test-espresso-core",
+    "androidx-compose-ui-test-junit4",
+]
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradlePlugin" }
