@@ -9,18 +9,21 @@ import dev.is300h.obd.elm.Fmt
  * rest/load deltas, and a disclaimer. No proprietary layout or assets.
  */
 object HealthCertificate {
-    /** @return null when the test has no score. Such a report must not look like a result. */
-    fun text(report: BatteryHealthReport, profileName: String): String? {
+    /**
+     * @param time when the test ran, on the phone's clock
+     * @return null when the test has no score. Such a report must not look like a result.
+     */
+    fun text(report: BatteryHealthReport, profileName: String, time: String): String? {
         val score = report.score ?: return null
-        return build(report, score, profileName)
+        return build(report, score, profileName, time)
     }
 
-    private fun build(report: BatteryHealthReport, score: Int, profileName: String): String = buildString {
+    private fun build(report: BatteryHealthReport, score: Int, profileName: String, time: String): String = buildString {
         appendLine("Lexus Hybrid OBD — battery test certificate")
         if (report.demo) appendLine("DEMO. Simulated data, not a real car.")
         appendLine("Profile: $profileName (${report.profileId})")
         appendLine("Report: ${report.id}")
-        appendLine("Time (epoch ms): ${report.timestampMs}")
+        appendLine("Time: $time")
         appendLine("Score: $score / 100")
         appendLine("Rest min/max/delta: ${v(report.restMinV)} / ${v(report.restMaxV)} / ${v(report.restDeltaV)}")
         appendLine("Load min/max/delta: ${v(report.loadMinV)} / ${v(report.loadMaxV)} / ${v(report.loadDeltaV)}")

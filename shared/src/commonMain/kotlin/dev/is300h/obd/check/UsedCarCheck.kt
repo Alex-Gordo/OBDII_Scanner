@@ -21,11 +21,12 @@ data class UsedCarReport(
     val incompleteDtcs: Set<DtcDecoder.Kind> = emptySet(),
     val demo: Boolean = false,
 ) {
-    fun toText(): String = buildString {
+    /** @param time when the check ran, on the phone's clock */
+    fun toText(time: String): String = buildString {
         appendLine("Used-car check")
         if (demo) appendLine("DEMO. Simulated data, not a real car.")
         appendLine("Profile: $profileId")
-        appendLine("Time (epoch ms): $timestampMs")
+        appendLine("Time: $time")
         appendLine("MIL: ${milOn?.let { if (it) "ON" else "off" } ?: "no response"}")
         appendLine("Distance since codes cleared: ${distanceSinceClearKm?.let { "$it km" } ?: "no response"}")
         appendLine("Stored DTCs: ${fmt(storedDtcs, DtcDecoder.Kind.STORED)}")

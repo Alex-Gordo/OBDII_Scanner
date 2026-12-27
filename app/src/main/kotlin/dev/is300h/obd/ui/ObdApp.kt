@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.audio.AudioCompare
 import dev.is300h.obd.audio.AudioStage
 import dev.is300h.obd.audio.AudioSystemPresets
@@ -58,13 +59,14 @@ import dev.is300h.obd.audio.PolarityTestKind
 import dev.is300h.obd.audio.RtaBand
 import dev.is300h.obd.audio.TargetCurve
 import dev.is300h.obd.audio.TargetCurveKind
-import dev.is300h.obd.pid.VoltageTrendSnapshot
-import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.connection.TransportKind
+import dev.is300h.obd.elm.NumberInput
 import dev.is300h.obd.fuel.FuelSettings
 import dev.is300h.obd.health.HealthPhase
 import dev.is300h.obd.pid.PowerFlow
 import dev.is300h.obd.pid.VoltageDiff
+import dev.is300h.obd.pid.VoltageTrendSnapshot
+import dev.is300h.obd.report.reportTime
 import dev.is300h.obd.service.ObdForegroundService
 import dev.is300h.obd.vehicle.VehicleProfiles
 
@@ -133,6 +135,8 @@ fun ObdApp(viewModel: ObdViewModel) {
                     }
                     if (state.connectedName != null) {
                         TextButton(onClick = viewModel::disconnect) { Text("Disconnect") }
+                    } else if (state.connecting || (state.linkLost && state.autoStart)) {
+                        TextButton(onClick = viewModel::disconnect) { Text("Cancel") }
                     }
                 },
             )
@@ -582,7 +586,7 @@ private fun HealthScreen(state: ObdUiState, viewModel: ObdViewModel) {
         }
         Text("Saved reports", style = MaterialTheme.typography.titleSmall)
         state.healthReports.reversed().forEach { r ->
-            Text("${r.profileId} score ${r.score ?: "—"} restΔ ${fmt(r.restDeltaV)} loadΔ ${fmt(r.loadDeltaV)}")
+            Text("${reportTime(r.timestampMs)} ${r.profileId} score ${r.score ?: "—"} restΔ ${fmt(r.restDeltaV)} loadΔ ${fmt(r.loadDeltaV)}")
         }
         if (state.healthReports.size >= 2) {
             val a = state.healthReports[state.healthReports.lastIndex - 1]
@@ -606,7 +610,7 @@ private fun UsedCarScreen(state: ObdUiState, viewModel: ObdViewModel) {
         Text("Reads stored/pending/permanent DTCs, readiness, MIL, distance since clear, and a hybrid snapshot. Codes are never cleared.")
         Button(onClick = viewModel::runUsedCarCheck, enabled = state.connectedName != null) { Text("Run check") }
         state.usedCar?.let { report ->
-            Text(report.toText())
+            Text(report.toText(reportTime(report.timestampMs)))
             state.usedCarFile?.let { file ->
                 Button(onClick = {
                     val mime = if (file.extension == "pdf") "application/pdf" else "text/plain"
@@ -664,18 +668,18 @@ private fun AlertsScreen(state: ObdUiState, viewModel: ObdViewModel) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Alerts", style = MaterialTheme.typography.titleMedium)
         Text("New DTCs are reported, never cleared. Hybrid thresholds use community PIDs.")
-        OutlinedTextField(hv, { hv = it }, label = { Text("HV temp °C") })
-        OutlinedTextField(v12, { v12 = it }, label = { Text("12 V low") })
-        OutlinedTextField(delta, { delta = it }, label = { Text("Block delta V") })
-        Button(onClick = {
-            viewModel.saveAlerts(
-                AlertSettings(
-                    hvTempC = hv.toDoubleOrNull() ?: 45.0,
-                    twelveVoltLow = v12.toDoubleOrNull() ?: 12.0,
-                    blockDeltaV = delta.toDoubleOrNull() ?: 0.30,
-                ),
-            )
-        }) { Text("Save thresholds") }
+        NumberField(hv, { hv = it }, "HV temp °C")
+        NumberField(v12, { v12 = it }, "12 V low")
+        NumberField(delta, { delta = it }, "Block delta V")
+        val hvTempC = NumberInput.positive(hv)
+        val twelveVoltLow = NumberInput.positive(v12)
+        val blockDeltaV = NumberInput.positive(delta)
+        val settings = if (hvTempC != null && twelveVoltLow != null && blockDeltaV != null) {
+            AlertSettings(hvTempC = hvTempC, twelveVoltLow = twelveVoltLow, blockDeltaV = blockDeltaV)
+        } else {
+            null
+        }
+        Button(onClick = { settings?.let(viewModel::saveAlerts) }, enabled = settings != null) { Text("Save thresholds") }
         Text("Last DTCs: ${state.lastDtcs.joinToString { it.code }.ifBlank { "none / not read yet" }}")
         if (state.dtcsIncomplete) {
             Text("The last code reply was incomplete. Codes may be missing.", color = MaterialTheme.colorScheme.error)
@@ -701,8 +705,9 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
         if (state.fuelSettings.priceIsPlaceholder) {
             Text("Current value is still the editable placeholder, not a live official 95-octane price.")
         }
-        OutlinedTextField(price, { price = it }, label = { Text("Fuel price ₪ / L") })
-        Button(onClick = { price.toDoubleOrNull()?.let(viewModel::saveFuelPrice) }) { Text("Save price") }
+        NumberField(price, { price = it }, "Fuel price ₪ / L")
+        val newPrice = NumberInput.positive(price)
+        Button(onClick = { newPrice?.let(viewModel::saveFuelPrice) }, enabled = newPrice != null) { Text("Save price") }
         Text("Auto-start uses a connectedDevice foreground service and a notification while a trip is logged.")
         Text("Reverse-beep and cooling-fan force are write/customization commands on some Torque lists. This app stays read-only and does not send them.")
     }
@@ -858,7 +863,7 @@ private fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
         Text("Saved sessions", style = MaterialTheme.typography.titleSmall)
         val sessions = state.audioSessions.filter { it.profileId == state.profile.id }
         sessions.reversed().forEach { session ->
-            Text("${session.label} · ${session.timestampMs}")
+            Text("${session.label} · ${reportTime(session.timestampMs)}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { viewModel.selectAudioCompare(0, session.id) }) { Text("Compare A") }
                 TextButton(onClick = { viewModel.selectAudioCompare(1, session.id) }) { Text("Compare B") }

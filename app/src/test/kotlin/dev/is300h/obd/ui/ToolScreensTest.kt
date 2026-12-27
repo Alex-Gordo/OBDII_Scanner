@@ -48,4 +48,16 @@ class ToolScreensTest : AppUiTest() {
         compose.waitForIdle()
         assertEquals(0.25, state.alertSettings.blockDeltaV, 0.0)
     }
+
+    @Test
+    fun aThresholdThatIsNotANumberCannotBeSaved() {
+        open(AppScreen.ALERTS)
+        val before = state.alertSettings
+        compose.onNodeWithText("0.3").performTextReplacement("0.2.5")
+        compose.onNodeWithText("Save thresholds").assertIsNotEnabled()
+        compose.onNodeWithText("0.2.5").performTextReplacement("0,25")
+        compose.onNodeWithText("Save thresholds").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(before.copy(blockDeltaV = 0.25), state.alertSettings)
+    }
 }

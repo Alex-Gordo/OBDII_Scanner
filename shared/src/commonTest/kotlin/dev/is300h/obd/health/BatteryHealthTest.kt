@@ -43,7 +43,7 @@ class BatteryHealthTest {
         val decoded = HealthReportCodec.decode(HealthReportCodec.encode(report))
         assertEquals(report.score, decoded!!.score)
         assertEquals("is300h_2019", decoded.profileId)
-        val cert = HealthCertificate.text(report, "Lexus IS 300h (2019)")!!
+        val cert = HealthCertificate.text(report, "Lexus IS 300h (2019)", "2026-12-28 07:05")!!
         assertTrue(cert.contains("battery test certificate"))
         assertTrue(cert.contains("Score:"))
     }
@@ -68,7 +68,7 @@ class BatteryHealthTest {
         for (report in listOf(report(silent, silent), report(rest, silent), report(silent, load))) {
             assertNull(report.score)
             assertTrue(HealthScore.NOT_ENOUGH_DATA in report.notes)
-            assertNull(HealthCertificate.text(report, "IS 300h"))
+            assertNull(HealthCertificate.text(report, "IS 300h", "2026-12-28 07:05"))
             assertTrue(HealthReportCodec.compare(report, report).contains("Score delta: —"))
         }
         assertNotNull(report(rest, load).score)
@@ -82,8 +82,8 @@ class BatteryHealthTest {
 
     @Test
     fun demoCertificateSaysSo() {
-        assertTrue(HealthCertificate.text(report(rest, load, demo = true), "IS 300h")!!.contains("DEMO"))
-        assertFalse(HealthCertificate.text(report(rest, load), "IS 300h")!!.contains("DEMO"))
+        assertTrue(HealthCertificate.text(report(rest, load, demo = true), "IS 300h", "2026-12-28 07:05")!!.contains("DEMO"))
+        assertFalse(HealthCertificate.text(report(rest, load), "IS 300h", "2026-12-28 07:05")!!.contains("DEMO"))
     }
 
     @Test
