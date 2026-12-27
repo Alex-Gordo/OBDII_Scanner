@@ -30,6 +30,7 @@ internal class FakeAdapter(
     override val linkDrops: Flow<Unit> = drops
     var closed = false
         private set
+    val sent = mutableListOf<String>()
 
     override suspend fun connect() {
         delay(connectMs)
@@ -40,6 +41,11 @@ internal class FakeAdapter(
     override suspend fun disconnect() {
         closed = true
         car.disconnect()
+    }
+
+    override suspend fun write(data: ByteArray) {
+        sent += data.decodeToString().trim()
+        car.write(data)
     }
 
     fun dropLink() {

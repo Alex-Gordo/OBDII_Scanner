@@ -464,7 +464,7 @@ class ObdRuntime(
                 val screen = _state.value.screen
                 try {
                     val followDrive = followsDrive()
-                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }) { sample ->
+                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = engineForeground) { sample ->
                         _state.update { it.copy(live = sample) }
                     }
                     live = diag.pollTripPids(live)
@@ -522,7 +522,11 @@ class ObdRuntime(
                     trip?.add(TripTracker.sampleFrom(now(), Mode01Decoder.LiveSample(), HybridSnapshot()))
                 }
                 val pause = if (_state.value.profile.hasCentralGateway) 400L else 250L
-                if (followsDrive()) followDrive(drive, pause) else delay(pause)
+                when {
+                    followsDrive() -> followDrive(drive, pause)
+                    engineForeground -> followRpm(dash, pause)
+                    else -> delay(pause)
+                }
             }
         }
     }
@@ -542,6 +546,14 @@ class ObdRuntime(
             _state.update { it.copy(live = live) }
         }
         delay(pauseMs / (readings + 1))
+    }
+
+    /** One engine speed reading in the middle of the pause, so the tach keeps moving. */
+    private suspend fun followRpm(dash: DashboardPoller, pauseMs: Long) {
+        delay(pauseMs / 2)
+        val live = dash.pollRpm(_state.value.live)
+        _state.update { it.copy(live = live) }
+        delay(pauseMs / 2)
     }
 
     fun sendTerminal(command: String) {
