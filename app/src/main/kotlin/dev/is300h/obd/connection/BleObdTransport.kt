@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
 import java.util.UUID
 
 /**
@@ -151,7 +150,7 @@ class BleObdTransport(
             device.connectGatt(context, false, callback)
         }
         try {
-            withTimeout(15_000) { waiter.await() }
+            withIoTimeout(15_000, "BLE connect timed out for ${device.address}") { waiter.await() }
         } catch (t: Throwable) {
             disconnect()
             throw t
@@ -185,7 +184,7 @@ class BleObdTransport(
                 writeWait = waiter
                 val ok = writeChunk(g, characteristic, chunk)
                 if (!ok) error("GATT writeCharacteristic returned false")
-                withTimeout(3_000) { waiter.await() }
+                withIoTimeout(3_000, "BLE write timed out") { waiter.await() }
                 offset = end
             }
         }

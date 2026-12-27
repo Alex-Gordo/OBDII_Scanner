@@ -101,6 +101,13 @@ class V10SynthTest {
     }
 
     @Test
+    fun parkedOnlyStaysMutedWhenTheSpeedIsUnknown() {
+        assertFalse(EngineSoundPolicy.shouldPlay(true, null, parkedOnly = true, allowDriving = false, demoRev = false))
+        assertFalse(EngineSoundPolicy.shouldPlay(true, null, parkedOnly = true, allowDriving = false, demoRev = true))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, null, parkedOnly = false, allowDriving = true, demoRev = false))
+    }
+
+    @Test
     fun virtualEngineMapsSpeedOnlyWhenTheRealEngineIsOff() {
         assertEquals(0f, EngineSoundPolicy.synthRpm(0f, 40f, 12f, virtualEngine = false))
         assertEquals(2_400f, EngineSoundPolicy.synthRpm(2_400f, 40f, 12f, virtualEngine = true))

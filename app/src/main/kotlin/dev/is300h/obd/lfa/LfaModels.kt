@@ -1,5 +1,7 @@
 package dev.is300h.obd.lfa
 
+import kotlin.math.roundToInt
+
 enum class ClusterMenu(val title: String) {
     DASHBOARD("Dashboard"),
     HYBRID("Hybrid"),
@@ -19,6 +21,9 @@ data class ClusterAlert(
 data class ClusterReading(
     val rpm: Float = 0f,
     val speedKmh: Float = 0f,
+    /** False when the car did not answer. The cluster then shows "—" instead of 0. */
+    val rpmKnown: Boolean = true,
+    val speedKnown: Boolean = true,
     val coolantC: Float? = 89f,
     val volts: Float? = 12.42f,
     val soc: Float? = 58.5f,
@@ -62,7 +67,9 @@ data class ClusterReading(
         ClusterAlert("WATCH", "Used-car snapshot", "Delta 0.10 V · score 86"),
     ),
 ) {
-    val ev: Boolean get() = connected && dev.is300h.obd.cluster.LfaMath.isEv(rpm)
+    val speedText: String get() = if (speedKnown) speedKmh.roundToInt().toString() else "—"
+    val rpmText: String get() = if (rpmKnown) rpm.roundToInt().toString() else "—"
+    val ev: Boolean get() = connected && rpmKnown && dev.is300h.obd.cluster.LfaMath.isEv(rpm)
 }
 
 data class ClusterPose(

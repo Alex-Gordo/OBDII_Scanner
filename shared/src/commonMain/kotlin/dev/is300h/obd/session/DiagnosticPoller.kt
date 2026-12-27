@@ -24,8 +24,19 @@ class DiagnosticPoller(
         val stored = readKind("03", DtcDecoder.Kind.STORED, "mode03")
         val pending = readKind("07", DtcDecoder.Kind.PENDING, "mode07")
         val permanent = readKind("0A", DtcDecoder.Kind.PERMANENT, "mode0A")
-        val toyota = if (profile.hybridSupported) readToyotaEnhanced() else emptyList()
-        return DtcBundle(stored, pending, permanent, toyota)
+        val toyota = if (profile.hybridSupported) readToyotaEnhanced() else NO_CODES
+        return DtcBundle(
+            stored = stored.codes,
+            pending = pending.codes,
+            permanent = permanent.codes,
+            toyota = toyota.codes,
+            incomplete = buildSet {
+                if (!stored.complete) add(DtcDecoder.Kind.STORED)
+                if (!pending.complete) add(DtcDecoder.Kind.PENDING)
+                if (!permanent.complete) add(DtcDecoder.Kind.PERMANENT)
+                if (!toyota.complete) add(DtcDecoder.Kind.TOYOTA_ENHANCED)
+            },
+        )
     }
 
     suspend fun readReadiness(): ReadinessDecoder.Status? = session.withBus {
@@ -68,23 +79,26 @@ class DiagnosticPoller(
         return sample
     }
 
-    private suspend fun readKind(cmd: String, kind: DtcDecoder.Kind, source: String): List<DtcDecoder.Dtc> {
-        val raw = session.send(cmd, timeoutMs = 6_000)
-        if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) return emptyList()
-        return DtcDecoder.decodeFromRaw(raw, kind, source)
+    private suspend fun readKind(cmd: String, kind: DtcDecoder.Kind, source: String): DtcDecoder.Reading =
+        decode(session.send(cmd, timeoutMs = 6_000), kind, source, "7E8")
+
+    private fun decode(raw: String, kind: DtcDecoder.Kind, source: String, canId: String): DtcDecoder.Reading {
+        if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) return NO_CODES
+        val reading = DtcDecoder.decodeFromRaw(raw, kind, source, canId)
+        // No prompt means the session timed out while the reply was still arriving.
+        return if (raw.contains('>')) reading else reading.copy(complete = false)
     }
 
     /**
      * Toyota Mode 13 on the hybrid ECU is community-documented on some Prius /
      * Lexus lists. Unverified here; empty means no response, not "no faults".
      */
-    private suspend fun readToyotaEnhanced(): List<DtcDecoder.Dtc> {
+    private suspend fun readToyotaEnhanced(): DtcDecoder.Reading {
         return try {
             session.selectEcu("7E2", "7EA")
             val raw = session.send("13", timeoutMs = 5_000)
             session.restoreFunctional()
-            if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) emptyList()
-            else DtcDecoder.decodeFromRaw(raw, DtcDecoder.Kind.TOYOTA_ENHANCED, "toyota13", "7EA")
+            decode(raw, DtcDecoder.Kind.TOYOTA_ENHANCED, "toyota13", "7EA")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {
@@ -94,8 +108,12 @@ class DiagnosticPoller(
                 throw cancelled
             } catch (_: Throwable) {
             }
-            emptyList()
+            NO_CODES
         }
+    }
+
+    private companion object {
+        val NO_CODES = DtcDecoder.Reading(emptyList(), complete = true)
     }
 }
 
@@ -104,6 +122,15 @@ data class DtcBundle(
     val pending: List<DtcDecoder.Dtc>,
     val permanent: List<DtcDecoder.Dtc>,
     val toyota: List<DtcDecoder.Dtc>,
+    /** Kinds whose reply was cut short. Their lists may be missing codes. */
+    val incomplete: Set<DtcDecoder.Kind> = emptySet(),
 ) {
     val all: List<DtcDecoder.Dtc> get() = stored + pending + permanent + toyota
+
+    /**
+     * Codes known after this read. A cut reply cannot prove that a code went away,
+     * so earlier codes of that kind are kept instead of dropping and re-alerting.
+     */
+    fun knownCodes(previous: List<DtcDecoder.Dtc>): List<DtcDecoder.Dtc> =
+        (all + previous.filter { it.kind in incomplete }).distinctBy { it.code + it.kind }
 }

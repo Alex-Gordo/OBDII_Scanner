@@ -29,15 +29,18 @@ object IsoTpAssembler {
         val payload: ByteArray,
         /** False when a consecutive frame is missing, out of order, or the payload is short. */
         val complete: Boolean = true,
+        /** Length announced by the ECU. Larger than the payload when frames are missing. */
+        val declaredSize: Int = payload.size,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is AssembledMessage) return false
-            return canId == other.canId && complete == other.complete && payload.contentEquals(other.payload)
+            return canId == other.canId && complete == other.complete &&
+                declaredSize == other.declaredSize && payload.contentEquals(other.payload)
         }
 
         override fun hashCode(): Int =
-            31 * (31 * (canId?.hashCode() ?: 0) + payload.contentHashCode()) + complete.hashCode()
+            31 * (31 * (31 * (canId?.hashCode() ?: 0) + payload.contentHashCode()) + complete.hashCode()) + declaredSize
     }
 
     fun assemble(raw: String, echoCommand: String? = null): List<AssembledMessage> {
@@ -189,7 +192,7 @@ object IsoTpAssembler {
             val sequenceOk = cafFrames.isEmpty() || cafFrames.mapIndexed { index, frame -> frame.cafIndex == index }.all { it }
             val short = declared != null && joined.size < declared
             val payload = if (declared != null && declared <= joined.size) joined.copyOf(declared) else joined
-            return AssembledMessage(canId, payload, complete = sequenceOk && !short)
+            return AssembledMessage(canId, payload, complete = sequenceOk && !short, declaredSize = declared ?: payload.size)
         }
 
         val pciAware = dataFrames.any { frame ->
@@ -208,7 +211,7 @@ object IsoTpAssembler {
                 val len = pci0 and 0x0F
                 val available = (first.data.size - 1).coerceAtLeast(0)
                 val body = first.data.drop(1).take(len).toByteArray()
-                AssembledMessage(canId, body, complete = available >= len)
+                AssembledMessage(canId, body, complete = available >= len, declaredSize = len)
             }
             0x1 -> {
                 if (first.data.size < 2) return null
@@ -230,8 +233,10 @@ object IsoTpAssembler {
                     if (collected.size >= total) break
                 }
                 if (collected.size < total) complete = false
-                AssembledMessage(canId, collected.take(total).toByteArray(), complete = complete)
+                AssembledMessage(canId, collected.take(total).toByteArray(), complete = complete, declaredSize = total)
             }
+            // A consecutive frame with no first frame: the start of the reply was lost.
+            0x2 -> AssembledMessage(canId, first.data, complete = false)
             else -> AssembledMessage(canId, first.data)
         }
     }

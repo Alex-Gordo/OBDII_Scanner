@@ -42,4 +42,14 @@ class Mode01DecoderTest {
         val value = Mode01Decoder.decodeFromRaw(0x0C, "7E804410C1AF8>")
         assertEquals(1726.0, value)
     }
+
+    @Test
+    fun everyPidIsClearedWhenItStopsAnswering() {
+        val pids = Mode01Decoder.DASHBOARD_PIDS + Mode01Decoder.TRIP_PIDS + 0x5B
+        val full = pids.fold(Mode01Decoder.LiveSample()) { s, pid -> Mode01Decoder.apply(s, pid, 10.0) }
+        assertEquals(10.0, full.rpm)
+        val silent = pids.fold(full) { s, pid -> Mode01Decoder.apply(s, pid, null) }
+        assertEquals(Mode01Decoder.LiveSample(noResponse = pids.toSet()), silent)
+        assertEquals(emptySet(), Mode01Decoder.apply(silent, 0x0C, 10.0).noResponse - (pids.toSet() - 0x0C))
+    }
 }

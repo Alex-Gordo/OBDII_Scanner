@@ -39,6 +39,7 @@ data class ObdUiState(
     val alertSettings: AlertSettings = AlertSettings(),
     val alerts: List<AlertEvent> = emptyList(),
     val lastDtcs: List<DtcDecoder.Dtc> = emptyList(),
+    val dtcsIncomplete: Boolean = false,
     val fuelSettings: FuelSettings = FuelSettings(),
     val healthPhase: HealthPhase = HealthPhase.IDLE,
     val healthInstruction: String = "Park safely. Start the guided test when ready.",
@@ -93,7 +94,22 @@ data class ObdUiState(
     val rattleSummary: String = "",
     val stage2Summary: String = "",
     val voltageTrend: dev.is300h.obd.pid.VoltageTrendSnapshot = dev.is300h.obd.pid.VoltageTrendSnapshot(emptyList(), null, null, null, null),
-)
+) {
+    /** Drop readings that are only true while the adapter is answering. */
+    fun withoutLiveReadings(): ObdUiState = copy(
+        live = Mode01Decoder.LiveSample(),
+        hybrid = HybridSnapshot(),
+    )
+
+    /** Start a connection clean, so demo or previous-car data cannot carry over. */
+    fun forNewConnection(): ObdUiState = withoutLiveReadings().copy(
+        lastDtcs = emptyList(),
+        dtcsIncomplete = false,
+        alerts = emptyList(),
+        tripLive = null,
+        voltageTrend = dev.is300h.obd.pid.VoltageTrendSnapshot(emptyList(), null, null, null, null),
+    )
+}
 
 enum class AppScreen {
     CONNECT, DASHBOARD, OVERVIEW, HYBRID, TRIP, MORE,
@@ -138,7 +154,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun chooseEngineOutput(context: android.content.Context) = runtime.chooseEngineOutput(context)
     fun setEngineIndex(index: Int) = runtime.setEngineIndex(index)
     fun startEngineDemoRev() = runtime.startEngineDemoRev()
-    fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) =
+    fun updateEngineDrive(rpm: Float, speedKmh: Float?, load: Float, powerKw: Float) =
         runtime.updateEngineDrive(rpm, speedKmh, load, powerKw)
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
     fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)

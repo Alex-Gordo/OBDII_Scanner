@@ -28,15 +28,16 @@ object EngineSoundPolicy {
         return (abs(powerKw ?: 0f) / 40f).coerceIn(0f, 1f)
     }
 
+    /** A null [speedKmh] means the car is connected but its speed is unknown: treat it as moving. */
     fun shouldPlay(
         enabled: Boolean,
-        speedKmh: Float,
+        speedKmh: Float?,
         parkedOnly: Boolean,
         allowDriving: Boolean,
         demoRev: Boolean,
     ): Boolean {
         if (!enabled && !demoRev) return false
-        if (mutedWhileMoving(parkedOnly, allowDriving) && speedKmh > 0.5f) return false
+        if (mutedWhileMoving(parkedOnly, allowDriving) && (speedKmh == null || speedKmh > 0.5f)) return false
         return true
     }
 

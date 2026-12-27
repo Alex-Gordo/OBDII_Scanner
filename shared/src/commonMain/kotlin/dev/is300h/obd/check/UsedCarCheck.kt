@@ -17,6 +17,8 @@ data class UsedCarReport(
     val distanceSinceClearKm: Int?,
     val hybrid: HybridSnapshot,
     val notes: List<String>,
+    /** Code lists whose reply was cut short, so codes may be missing. */
+    val incompleteDtcs: Set<DtcDecoder.Kind> = emptySet(),
 ) {
     fun toText(): String = buildString {
         appendLine("Used-car check")
@@ -24,10 +26,10 @@ data class UsedCarReport(
         appendLine("Time (epoch ms): $timestampMs")
         appendLine("MIL: ${milOn?.let { if (it) "ON" else "off" } ?: "no response"}")
         appendLine("Distance since codes cleared: ${distanceSinceClearKm?.let { "$it km" } ?: "no response"}")
-        appendLine("Stored DTCs: ${fmt(storedDtcs)}")
-        appendLine("Pending DTCs: ${fmt(pendingDtcs)}")
-        appendLine("Permanent DTCs: ${fmt(permanentDtcs)}")
-        appendLine("Toyota enhanced DTCs (community, unverified): ${fmt(toyotaDtcs)}")
+        appendLine("Stored DTCs: ${fmt(storedDtcs, DtcDecoder.Kind.STORED)}")
+        appendLine("Pending DTCs: ${fmt(pendingDtcs, DtcDecoder.Kind.PENDING)}")
+        appendLine("Permanent DTCs: ${fmt(permanentDtcs, DtcDecoder.Kind.PERMANENT)}")
+        appendLine("Toyota enhanced DTCs (community, unverified): ${fmt(toyotaDtcs, DtcDecoder.Kind.TOYOTA_ENHANCED)}")
         readiness?.monitors?.forEach { m ->
             if (m.supported) {
                 appendLine("Monitor ${m.name}: ${if (m.complete) "complete" else "NOT READY"}")
@@ -41,8 +43,10 @@ data class UsedCarReport(
         appendLine("Read-only. Codes were not cleared.")
     }
 
-    private fun fmt(list: List<DtcDecoder.Dtc>): String =
-        if (list.isEmpty()) "none reported (a silent ECU also returns an empty list)" else list.joinToString { it.code }
+    private fun fmt(list: List<DtcDecoder.Dtc>, kind: DtcDecoder.Kind): String =
+        if (kind in incompleteDtcs) {
+            "INCOMPLETE reply, codes may be missing. Received: ${list.joinToString { it.code }.ifEmpty { "none" }}"
+        } else if (list.isEmpty()) "none reported (a silent ECU also returns an empty list)" else list.joinToString { it.code }
 }
 
 object UsedCarCheck {
@@ -56,6 +60,7 @@ object UsedCarCheck {
         toyota: List<DtcDecoder.Dtc>,
         distanceKm: Int?,
         hybrid: HybridSnapshot,
+        incompleteDtcs: Set<DtcDecoder.Kind> = emptySet(),
     ): UsedCarReport = UsedCarReport(
         timestampMs = nowMs,
         profileId = profile.id,
@@ -72,7 +77,11 @@ object UsedCarCheck {
             if (profile.hasCentralGateway) {
                 add("This profile may sit behind a Central Gateway. Missing items are 'no response', not a pass.")
             }
+            if (incompleteDtcs.isNotEmpty()) {
+                add("At least one code list is incomplete. Run the check again before relying on it.")
+            }
             if (profile.communitySourced) addAll(profile.notes)
         },
+        incompleteDtcs = incompleteDtcs,
     )
 }

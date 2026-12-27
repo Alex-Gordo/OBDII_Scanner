@@ -80,6 +80,32 @@ class Elm327SessionTest {
     }
 
     @Test
+    fun replyToAFailedWriteIsNotMatchedToTheNextCommand() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default)
+        // The adapter receives 010C and answers late, but the phone sees the write fail.
+        val transport = ScriptedTransport(failWriteOf = "010C") { command, emit ->
+            when (command) {
+                "010C" -> scope.launch {
+                    delay(150)
+                    emit("410C1AF8\r>")
+                }
+                "010D" -> {
+                    delay(300)
+                    emit("410D32\r>")
+                }
+                else -> emit("OK\r>")
+            }
+        }
+        val session = Elm327Session(transport, scope)
+        session.open()
+        assertFailsWith<IllegalStateException> { session.send("010C") }
+        val next = session.send("010D", timeoutMs = 1_000)
+        assertTrue(next.contains("410D32"), next)
+        assertTrue(!next.contains("410C1AF8"), next)
+        session.close()
+    }
+
+    @Test
     fun initializeRejectsASilentAdapter() = runBlocking {
         val transport = ScriptedTransport { _, _ -> }
         val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
@@ -90,6 +116,7 @@ class Elm327SessionTest {
 }
 
 private class ScriptedTransport(
+    private val failWriteOf: String? = null,
     private val respond: suspend (String, suspend (String) -> Unit) -> Unit,
 ) : ObdTransport {
     override val id: String = "scripted"
@@ -114,5 +141,6 @@ private class ScriptedTransport(
         scope.launch {
             respond(command) { chunk -> _incoming.emit(chunk.encodeToByteArray()) }
         }
+        check(command != failWriteOf) { "BLE write timed out" }
     }
 }

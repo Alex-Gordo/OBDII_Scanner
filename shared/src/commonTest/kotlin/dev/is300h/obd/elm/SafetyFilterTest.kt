@@ -38,7 +38,39 @@ class SafetyFilterTest {
         assertFalse(SafetyFilter.check("010C\r04").allowed)
         assertFalse(SafetyFilter.checkHeader("7E2\r04").allowed)
         assertTrue(SafetyFilter.checkHeader("7E2").allowed)
-        assertTrue(SafetyFilter.checkHeader("18DAF110").allowed)
+    }
+
+    @Test
+    fun blocksAdapterCommandsThatChangeWhatReachesTheCar() {
+        val blocked = listOf(
+            "ATCAF0", "at caf0", "AT CAF 0", // typed bytes become a raw CAN frame
+            "ATPP2CSV81", "ATPP 2C ON", "ATPPFFON", // permanent adapter settings
+            "ATFCSD0104", "ATFCSD300000FF", // custom flow-control bytes: 01 04 is a clear frame
+            "ATCEA04", "ATCEA", // extended address shifts the length byte
+            "ATAL", "ATPB8101", "ATSPB", "ATWM", "ATMA", "ATD", "AT", "AT?",
+        )
+        blocked.forEach { assertFalse(SafetyFilter.check(it).allowed, it) }
+    }
+
+    @Test
+    fun allowsEveryAdapterCommandTheAppSends() {
+        val needed = listOf(
+            "ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATAT1", "ATCAF1", "ATSP6",
+            "ATSH7E2", "ATCRA7EA", "ATFCSH7E2", "ATFCSD300000", "ATFCSM1",
+            "ATFCSM0", "ATAR", "ATSH7DF", "ATSH 747", "ati", "ATDPN",
+        )
+        needed.forEach { assertTrue(SafetyFilter.check(it).allowed, it) }
+    }
+
+    @Test
+    fun headersMustBeDiagnosticAddresses() {
+        listOf("7DF", "7E2", "7D2", "747", "750").forEach { assertTrue(SafetyFilter.checkHeader(it).allowed, it) }
+        listOf("025", "6FF", "800", "7E", "18DAF110", "GGG", "").forEach {
+            assertFalse(SafetyFilter.checkHeader(it).allowed, it)
+        }
+        assertFalse(SafetyFilter.check("ATSH025").allowed)
+        assertFalse(SafetyFilter.check("ATFCSH025").allowed)
+        assertFalse(SafetyFilter.check("ATSH").allowed)
     }
 
     @Test
