@@ -3,6 +3,7 @@ package dev.is300h.obd.lfa
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import kotlin.math.min
 
 internal val StripHeight = 34.dp
@@ -42,9 +43,11 @@ internal fun dialPlace(width: Float, height: Float, slide: Float, density: Densi
         )
     } else {
         val rest = min(width * 0.40f, h * 0.30f)
-        val open = min(width * 0.33f, h * 0.22f)
+        // The drawer takes two fifths of the screen on every page, so the dial stays large and still.
+        val drawer = max(h * 0.40f, 250.dp.toPx())
+        val open = min(rest, (h - drawer - 66.dp.toPx()) / 2.05f)
         val restY = (h - PodHeight.toPx()) * 0.50f
-        val openY = open * 1.02f + 54.dp.toPx()
+        val openY = h - drawer - open * 1.03f - 12.dp.toPx()
         // The drawer covers the overshoot, so the lift only bounces a little.
         DialPlace(Offset(width / 2f, mix(restY, openY, slide.coerceIn(-0.03f, 1.03f))), mix(rest, open, settled))
     }

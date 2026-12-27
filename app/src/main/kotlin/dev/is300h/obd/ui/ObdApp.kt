@@ -95,6 +95,11 @@ fun ObdApp(viewModel: ObdViewModel) {
                 returnOnConnect = false
                 visitingClassic = true
             },
+            onBatteryTest = {
+                viewModel.setScreen(AppScreen.HEALTH)
+                returnOnConnect = false
+                visitingClassic = true
+            },
         )
         return
     }

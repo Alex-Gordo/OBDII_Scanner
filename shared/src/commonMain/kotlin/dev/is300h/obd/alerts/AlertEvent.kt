@@ -15,4 +15,6 @@ data class AlertEvent(
     val title: String,
     val message: String,
     val timestampMs: Long,
+    /** The trouble code behind a [AlertKind.NEW_DTC] alert. */
+    val code: String? = null,
 )

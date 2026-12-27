@@ -80,9 +80,9 @@ class AppNavigationTest {
     @Test
     fun backClosesTheMenuFirst() {
         tap("Menu")
-        compose.onNodeWithText("Dashboard").assertExists()
+        compose.onNodeWithText("Dial").assertExists()
         back()
-        compose.onNodeWithText("Dashboard").assertDoesNotExist()
+        compose.onNodeWithText("Dial").assertDoesNotExist()
         compose.onNodeWithText("Demo").assertExists()
     }
 

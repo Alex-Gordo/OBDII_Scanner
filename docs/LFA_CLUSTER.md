@@ -20,7 +20,17 @@ The app does not ask the car for its gear. The box shows `D` while the car moves
 
 ## Menus
 
-One list: Dashboard, Hybrid, Battery, Audio, Alerts, Trip, Settings, and the connection. The chosen row opens in place. Swiping sideways steps through the list, and Back closes it. Landscape puts the menu on the left, portrait below the dial.
+**Portrait:** a slim row of tabs at the foot (Dial, Hybrid, Battery, Audio, Alerts, Trip, Settings) with one page above it. The menu takes two fifths of the screen, and the dial keeps nearly its full size. The connection is under Settings, and on the dashboard until a car is connected.
+
+**Landscape:** one list on the left. The chosen row opens in place.
+
+Swiping sideways steps through the pages, and Back closes the menu.
+
+## Explanations
+
+Tap an alert to see what it means and what to do. The first one starts open. Repeats of an alert become one line with the newest reading, the time, and the count. A warning lamp that is lit by a live value also gets a line, so a lit lamp always has a reason. The texts are in `shared/.../alerts/AlertGuide.kt`, and the meanings of common trouble codes in `DtcGuide.kt`. A code that is not in that short list is described only by its system, and the app says so.
+
+Tap the battery score to see its meaning, each reason it is below 100, and a link to the battery test. It shows the latest test of the chosen car model, also after a restart. The score is the app's own estimate.
 
 ## Warning lamps
 
@@ -44,10 +54,11 @@ To save power, the bezel and scale are painted once and reused. Only the two lay
 | --- | --- |
 | `app/.../ui/LfaHost.kt` | Feeds the dial and handles Back, swipes, and leaving for other screens |
 | `app/.../ui/ClusterReadings.kt`, `DemoReading.kt` | Live and demo values |
+| `app/.../ui/ClusterExplanations.kt` | Alerts and battery score with their explanations |
 | `app/.../ui/ClusterMotion.kt`, `NeedleMotion.kt` | Start-up, menu slide, needle and trail |
 | `app/.../lfa/LfaCluster.kt` | Puts the layers together |
 | `app/.../lfa/Dial*.kt` | Bezel, scale, trail, streak, needle, readouts, and position |
-| `app/.../lfa/Menu*.kt` | Menu list and what each row opens |
+| `app/.../lfa/Menu*.kt` | Landscape list, portrait tabs, and the pages they open |
 | `shared/.../cluster/Lfa*.kt` | Scale, start-up, slide, and light maths |
 
 The font is a subset of Saira (SIL Open Font License 1.1, text in `app/src/main/assets/licenses/Saira-OFL.txt`).
