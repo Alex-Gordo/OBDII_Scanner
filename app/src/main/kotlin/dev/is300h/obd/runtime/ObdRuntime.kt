@@ -70,6 +70,7 @@ import dev.is300h.obd.logging.AndroidCsvLogger
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
 import dev.is300h.obd.report.PdfReport
+import dev.is300h.obd.report.reportTime
 import dev.is300h.obd.session.DashboardPoller
 import dev.is300h.obd.session.DriveSampler
 import dev.is300h.obd.session.DiagnosticPoller
@@ -897,7 +898,7 @@ class ObdRuntime(
 
     fun exportHealthCertificate(): File? {
         val report = _state.value.lastHealth ?: _state.value.healthReports.lastOrNull() ?: return null
-        val text = HealthCertificate.text(report, VehicleProfiles.byId(report.profileId).displayName)
+        val text = HealthCertificate.text(report, VehicleProfiles.byId(report.profileId).displayName, reportTime(report.timestampMs))
         if (text == null) {
             _state.update { it.copy(status = HealthScore.NOT_ENOUGH_DATA) }
             return null
@@ -937,9 +938,10 @@ class ObdRuntime(
                 incompleteDtcs = dtcs.incomplete,
                 demo = demo,
             )
-            val textFile = store.writeExport("used_car_${now()}.txt", report.toText())
+            val text = report.toText(reportTime(report.timestampMs))
+            val textFile = store.writeExport("used_car_${now()}.txt", text)
             val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
-            PdfReport.write(pdfFile, "Used-car check", report.toText())
+            PdfReport.write(pdfFile, "Used-car check", text)
             _state.update {
                 it.copy(
                     usedCar = report,

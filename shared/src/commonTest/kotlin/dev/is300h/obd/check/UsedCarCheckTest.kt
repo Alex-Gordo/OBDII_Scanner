@@ -22,7 +22,7 @@ class UsedCarCheckTest {
             distanceKm = 120,
             hybrid = HybridSnapshot(blockVolts = listOf(14.4), minBlockV = 14.4, maxBlockV = 14.4, deltaBlockV = 0.0),
         )
-        val text = report.toText()
+        val text = report.toText("2026-12-28 07:05")
         assertTrue(text.contains("P0A80"))
         assertTrue(text.contains("120 km"))
         assertTrue(text.contains("not cleared"))
@@ -43,7 +43,7 @@ class UsedCarCheckTest {
             hybrid = HybridSnapshot(),
             incompleteDtcs = setOf(DtcDecoder.Kind.STORED, DtcDecoder.Kind.PENDING),
         )
-        val lines = report.toText().lines()
+        val lines = report.toText("2026-12-28 07:05").lines()
         assertTrue(lines.first { it.startsWith("Stored DTCs") }.contains("INCOMPLETE"))
         assertTrue(lines.first { it.startsWith("Stored DTCs") }.contains("P0A80"))
         assertTrue(lines.first { it.startsWith("Pending DTCs") }.contains("INCOMPLETE"))
@@ -55,7 +55,7 @@ class UsedCarCheckTest {
         val profile = VehicleProfiles.GENERIC
         val none = emptyList<DtcDecoder.Dtc>()
         fun text(demo: Boolean) =
-            UsedCarCheck.build(1, profile, null, none, none, none, none, null, HybridSnapshot(), demo = demo).toText()
+            UsedCarCheck.build(1, profile, null, none, none, none, none, null, HybridSnapshot(), demo = demo).toText("2026-12-28 07:05")
         assertTrue(text(true).contains("DEMO"))
         assertTrue(!text(false).contains("DEMO"))
     }
