@@ -74,6 +74,8 @@ int fo_default_engine(void) {
 
 int fo_output_rate(void) { return RATE; }
 
+void fo_flush_denormals(void) { flushDenormals(); }
+
 void* fo_create(int engineIndex) {
     flushDenormals();
     return new Core(engineIndex);
@@ -84,26 +86,43 @@ void fo_destroy(void* handle) { delete static_cast<Core*>(handle); }
 void fo_set_engine(void* handle, int engineIndex) {
     auto* core = static_cast<Core*>(handle);
     if (!core) return;
-    std::lock_guard<std::mutex> lock(core->mu);
-    if (clampEngine(engineIndex) == core->engineIndex && core->engine) return;
-    core->rebuild(engineIndex);
+    const int nextIndex = clampEngine(engineIndex);
+    {
+        std::lock_guard<std::mutex> lock(core->mu);
+        if (nextIndex == core->engineIndex && core->engine) return;
+    }
+    auto* next = new Engine(specs()[static_cast<size_t>(nextIndex)]);
+    next->warmStart();
+    Engine* previous = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(core->mu);
+        previous = core->engine;
+        core->engine = next;
+        core->engineIndex = nextIndex;
+        core->studio.forget();
+        core->slewedRpm = 0;
+    }
+    delete previous;
 }
 
 void fo_set_target(void* handle, float rpm, float load, float volume, int audible) {
     auto* core = static_cast<Core*>(handle);
     if (!core) return;
+    const float safeRpm = std::isfinite(rpm) ? std::min(12'000.f, std::max(0.f, rpm)) : 0.f;
+    const float safeLoad = std::isfinite(load) ? std::min(1.f, std::max(0.f, load)) : 0.f;
+    const float safeVolume = std::isfinite(volume) ? std::min(1.f, std::max(0.f, volume)) : 0.f;
     std::lock_guard<std::mutex> lock(core->mu);
-    core->rpm = std::max(0.f, rpm);
-    core->load = std::min(1.f, std::max(0.f, load));
-    core->volume = std::min(1.f, std::max(0.f, volume));
+    core->rpm = safeRpm;
+    core->load = safeLoad;
+    core->volume = safeVolume;
     core->audible = audible != 0;
 }
 
 void fo_render(void* handle, float* stereo, int frames) {
     auto* core = static_cast<Core*>(handle);
     if (!core || !stereo || frames <= 0) return;
-    std::lock_guard<std::mutex> lock(core->mu);
-    if (!core->engine) {
+    std::unique_lock<std::mutex> lock(core->mu, std::try_to_lock);
+    if (!lock.owns_lock() || !core->engine) {
         std::fill(stereo, stereo + frames * 2, 0.f);
         return;
     }

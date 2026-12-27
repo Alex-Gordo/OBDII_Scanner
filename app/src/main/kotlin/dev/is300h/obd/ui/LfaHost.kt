@@ -87,12 +87,23 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
     }
 
     val baseReading = if (demoDrive || state.connectedName == null) demoReading(demoTick) else liveReading(state)
-    val reading = state.engineDemoRpm?.let { baseReading.copy(rpm = it, speedKmh = 0f, gear = "P") } ?: baseReading
-    LaunchedEffect(reading.rpm, reading.speedKmh, reading.packKw, state.engineDemoRpm) {
+    val reading = state.engineDemoRpm?.let { baseReading.copy(rpm = it) } ?: baseReading
+    LaunchedEffect(
+        reading.rpm,
+        reading.speedKmh,
+        reading.packKw,
+        state.engineDemoRpm,
+        state.live.throttlePct,
+        state.live.engineLoadPct,
+    ) {
         viewModel.updateEngineDrive(
             rpm = reading.rpm,
             speedKmh = reading.speedKmh,
-            load = dev.is300h.obd.audio.EngineSoundPolicy.load(null, null, reading.packKw),
+            load = dev.is300h.obd.audio.EngineSoundPolicy.load(
+                state.live.throttlePct?.toFloat(),
+                state.live.engineLoadPct?.toFloat(),
+                reading.packKw,
+            ),
             powerKw = reading.packKw ?: 0f,
         )
     }

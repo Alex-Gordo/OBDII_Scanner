@@ -35,9 +35,13 @@ object EngineSoundPolicy {
         allowDriving: Boolean,
         demoRev: Boolean,
     ): Boolean {
-        if (demoRev) return true
-        if (!enabled) return false
-        if (parkedOnly && !allowDriving && speedKmh > 0.5f) return false
+        if (!enabled && !demoRev) return false
+        if (mutedWhileMoving(parkedOnly, allowDriving) && speedKmh > 0.5f) return false
         return true
+    }
+
+    fun mutedWhileMoving(parkedOnly: Boolean, allowDriving: Boolean): Boolean {
+        // Parked only and Play while driving stay inverses. Mute while moving unless driving is allowed.
+        return !allowDriving
     }
 }

@@ -36,6 +36,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.setEngineForeground(true)
+    }
+
+    override fun onStop() {
+        viewModel.setEngineForeground(false)
+        super.onStop()
+    }
+
     private fun requestPermissions() {
         val needed = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

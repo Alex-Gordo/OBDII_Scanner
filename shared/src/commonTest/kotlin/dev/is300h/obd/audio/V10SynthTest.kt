@@ -95,6 +95,9 @@ class V10SynthTest {
         assertFalse(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = false, demoRev = false))
         assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = true, demoRev = false))
         assertTrue(EngineSoundPolicy.shouldPlay(false, 0f, parkedOnly = true, allowDriving = false, demoRev = true))
+        assertFalse(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = false, demoRev = true))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = false, allowDriving = true, demoRev = false))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = true, demoRev = true))
     }
 
     @Test

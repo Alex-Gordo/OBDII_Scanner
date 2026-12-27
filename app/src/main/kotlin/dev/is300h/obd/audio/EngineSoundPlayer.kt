@@ -95,6 +95,7 @@ class EngineSoundPlayer(context: Context) {
                 duck = 1f
             }
         }
+        if (nativeActive) pushNative()
         publishRoute(liveTrack)
     }
 
@@ -115,7 +116,6 @@ class EngineSoundPlayer(context: Context) {
         synchronized(lock) {
             if (running) return
             running = true
-            audioManager.mode = AudioManager.MODE_NORMAL
             requestFocus()
             audioManager.registerAudioDeviceCallback(deviceCallback, main)
             publishRoute(null)
@@ -135,6 +135,9 @@ class EngineSoundPlayer(context: Context) {
             running = false
             if (nativeActive) NativeEngineSound.stop()
             nativeActive = false
+            worker?.interrupt()
+            runCatching { liveTrack?.pause() }
+            runCatching { liveTrack?.flush() }
             worker?.join(400)
             worker = null
             liveTrack = null
@@ -182,24 +185,28 @@ class EngineSoundPlayer(context: Context) {
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
         ).coerceAtLeast(sampleRate / 50)
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(mediaAttributes())
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setSampleRate(sampleRate)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build(),
-            )
-            .setBufferSizeInBytes(minBuf)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-            .build()
         val frames = (minBuf / 2).coerceIn(256, 1_024)
         val buf = ShortArray(frames)
         var stalls = 0
         var sinceRoute = 0
         writtenFrames = 0L
+        val track = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(mediaAttributes())
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(sampleRate)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build(),
+                )
+                .setBufferSizeInBytes(minBuf)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                .build()
+        } catch (_: Throwable) {
+            return
+        }
         liveTrack = track
         try {
             track.addOnRoutingChangedListener(routingListener, main)
@@ -240,7 +247,11 @@ class EngineSoundPlayer(context: Context) {
         val device = track?.routedDevice ?: preferredOutput(appContext)
         val bluetooth = isBluetoothOutput(device)
         val label = outputLabel(appContext, device, bluetooth)
-        val latency = if (track != null && running) measureLatency(track) else 0f
+        val latency = when {
+            nativeActive -> NativeEngineSound.latencyMs()
+            track != null && running -> measureLatency(track)
+            else -> 0f
+        }
         val next = EngineAudioRoute(
             label = label,
             bluetooth = bluetooth,

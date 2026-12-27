@@ -117,6 +117,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
     fun setLfaCluster(enabled: Boolean) = runtime.setLfaCluster(enabled)
     fun setEngineSound(enabled: Boolean) = runtime.setEngineSound(enabled)
+    fun setEngineForeground(foreground: Boolean) = runtime.setEngineForeground(foreground)
     fun setEngineVolume(volume: Float) = runtime.setEngineVolume(volume)
     fun setEngineParkedOnly(enabled: Boolean) = runtime.setEngineParkedOnly(enabled)
     fun setEngineAllowDriving(enabled: Boolean) = runtime.setEngineAllowDriving(enabled)
@@ -162,4 +163,9 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun runRattleSweep(demo: Boolean) = runtime.runRattleSweep(demo)
     fun markRattleHeard() = runtime.markRattleHeard()
     fun evaluateStage2() = runtime.evaluateStage2()
+
+    override fun onCleared() {
+        runtime.close()
+        super.onCleared()
+    }
 }

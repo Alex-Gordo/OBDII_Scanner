@@ -80,12 +80,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.concurrent.Executors
 import java.io.File
 import java.util.Calendar
 
@@ -95,6 +97,10 @@ import java.util.Calendar
  */
 class ObdRuntime(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val engineAudio = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "engine-sound-ctl")
+    }.asCoroutineDispatcher()
+    private val engineScope = CoroutineScope(SupervisorJob() + engineAudio)
     val store = AndroidStore(context)
     val scanner = DeviceScanner(context)
     private val logger = AndroidCsvLogger(context)
@@ -138,6 +144,10 @@ class ObdRuntime(private val context: Context) {
     private var engineDemoJob: Job? = null
     private var lastSoundRpm = 0f
     private var lastSoundRpmAtNs = 0L
+    private var lastLedRpm = 0f
+    @Volatile private var engineForeground = false
+    @Volatile private var engineClosed = false
+    @Volatile private var engineRouteRegistered = false
     private val engineRouteCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = refreshEngineRoute()
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refreshEngineRoute()
@@ -160,10 +170,52 @@ class ObdRuntime(private val context: Context) {
         }
         enginePlayer.setEngine(resolvedEngineIndex())
         enginePlayer.onRoute = { route -> applyEngineRoute(route) }
+        if (store.engineParkedOnly == store.engineAllowDriving) {
+            store.engineParkedOnly = !store.engineAllowDriving
+            _state.update {
+                it.copy(
+                    engineParkedOnly = store.engineParkedOnly,
+                    engineAllowDriving = store.engineAllowDriving,
+                )
+            }
+        }
+        registerEngineRouteCallback()
+        refreshEngineRoute()
+    }
+
+    fun setEngineForeground(foreground: Boolean) {
+        engineForeground = foreground
+        if (!foreground) {
+            engineScope.launch { enginePlayer.stop() }
+        } else {
+            engineClosed = false
+            registerEngineRouteCallback()
+            syncEngineSound()
+        }
+    }
+
+    fun close() {
+        engineClosed = true
+        engineForeground = false
+        engineDemoJob?.cancel()
+        engineScope.launch { enginePlayer.stop() }
+        unregisterEngineRouteCallback()
+    }
+
+    private fun registerEngineRouteCallback() {
+        if (engineRouteRegistered) return
         context.getSystemService(AudioManager::class.java)
             .registerAudioDeviceCallback(engineRouteCallback, Handler(Looper.getMainLooper()))
-        refreshEngineRoute()
-        if (store.engineSound) syncEngineSound()
+        engineRouteRegistered = true
+    }
+
+    private fun unregisterEngineRouteCallback() {
+        if (!engineRouteRegistered) return
+        runCatching {
+            context.getSystemService(AudioManager::class.java)
+                .unregisterAudioDeviceCallback(engineRouteCallback)
+        }
+        engineRouteRegistered = false
     }
 
     fun setProfile(id: String) {
@@ -381,13 +433,15 @@ class ObdRuntime(private val context: Context) {
 
     fun setEngineParkedOnly(enabled: Boolean) {
         store.engineParkedOnly = enabled
-        _state.update { it.copy(engineParkedOnly = enabled) }
+        store.engineAllowDriving = !enabled
+        _state.update { it.copy(engineParkedOnly = enabled, engineAllowDriving = !enabled) }
         syncEngineSound()
     }
 
     fun setEngineAllowDriving(enabled: Boolean) {
         store.engineAllowDriving = enabled
-        _state.update { it.copy(engineAllowDriving = enabled) }
+        store.engineParkedOnly = !enabled
+        _state.update { it.copy(engineAllowDriving = enabled, engineParkedOnly = !enabled) }
         syncEngineSound()
     }
 
@@ -474,7 +528,7 @@ class ObdRuntime(private val context: Context) {
     private fun syncEngineSound() {
         val state = _state.value
         val demo = state.engineDemoRpm != null
-        val speed = if (demo) 0f else driveSpeed
+        val speed = driveSpeed
         val play = EngineSoundPolicy.shouldPlay(
             enabled = state.engineSound,
             speedKmh = speed,
@@ -490,20 +544,30 @@ class ObdRuntime(private val context: Context) {
         )
         val load = if (demo) 0.35f + (rpm / 8_000f) * 0.6f else driveLoad
         val now = System.nanoTime()
-        val dt = if (lastSoundRpmAtNs == 0L) 0f else (now - lastSoundRpmAtNs) / 1_000_000_000f
         val latency = EngineSoundSync.effectiveLatencyMs(
             auto = state.engineSyncAuto,
             measuredMs = state.engineLatencyMs,
             bluetooth = state.engineOutputBluetooth,
             manualMs = state.engineSyncMs,
         )
-        val ledRpm = EngineSoundSync.leadRpm(rpm, lastSoundRpm, dt, latency)
-        lastSoundRpm = rpm
-        lastSoundRpmAtNs = now
+        val ledRpm = if (rpm != lastSoundRpm || lastSoundRpmAtNs == 0L) {
+            val dt = if (lastSoundRpmAtNs == 0L) 0f else (now - lastSoundRpmAtNs) / 1_000_000_000f
+            EngineSoundSync.leadRpm(rpm, lastSoundRpm, dt, latency).also {
+                lastSoundRpm = rpm
+                lastSoundRpmAtNs = now
+                lastLedRpm = it
+            }
+        } else {
+            lastLedRpm
+        }
         enginePlayer.update(ledRpm, load, state.engineVolume, play)
-        if (state.engineSound || demo) enginePlayer.start() else enginePlayer.stop()
-        val mutedMoving = state.engineSound && !demo && state.engineParkedOnly &&
-            !state.engineAllowDriving && driveSpeed > 0.5f
+        val wantPlay = engineForeground && !engineClosed && (state.engineSound || demo)
+        engineScope.launch {
+            if (wantPlay) enginePlayer.start() else enginePlayer.stop()
+        }
+        val mutedMoving = state.engineSound && !demo &&
+            EngineSoundPolicy.mutedWhileMoving(state.engineParkedOnly, state.engineAllowDriving) &&
+            driveSpeed > 0.5f
         if (state.engineSoundMutedMoving != mutedMoving) {
             _state.update { it.copy(engineSoundMutedMoving = mutedMoving) }
         }

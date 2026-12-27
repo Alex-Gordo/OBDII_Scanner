@@ -121,13 +121,13 @@ fun EngineSoundPanel(
         }
         ToggleRow("Parked only", state.engineParkedOnly, label, viewModel::setEngineParkedOnly)
         Text(
-            "Parked only mutes the sound whenever speed is above zero, so it does not distract while driving.",
+            "Parked only mutes the sound whenever speed is above zero. Turning this off also turns on Play while driving.",
             color = muted,
             style = MaterialTheme.typography.bodySmall,
         )
         ToggleRow("Play while driving", state.engineAllowDriving, label, viewModel::setEngineAllowDriving)
         Text(
-            "Opt in only if a passenger is not relying on you to watch the road. Parked only still wins unless this is on.",
+            "Play while driving keeps the sound audible while moving and turns Parked only off. Leave both at the default mute-while-moving pair unless a passenger is not relying on you to watch the road.",
             color = muted,
             style = MaterialTheme.typography.bodySmall,
         )

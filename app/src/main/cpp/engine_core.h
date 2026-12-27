@@ -22,6 +22,9 @@ void fo_set_target(void* handle, float rpm, float load, float volume, int audibl
 // Writes interleaved stereo floats at fo_output_rate(). frames is the frame count.
 void fo_render(void* handle, float* stereo, int frames);
 
+// FTZ/DAZ is per-thread. Call this once on the audio callback thread.
+void fo_flush_denormals(void);
+
 #ifdef __cplusplus
 }
 #endif
