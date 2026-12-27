@@ -48,6 +48,9 @@ data class ClusterReading(
     val gear: String = "D",
     val connected: Boolean = true,
     val demo: Boolean = true,
+    val warnBattery: Boolean = false,
+    val warnCheckEngine: Boolean = false,
+    val warnCoolant: Boolean = false,
     val profile: String = "IS 300h",
     val audioAdvice: String = "Bass -1 · Mid 0 · Treble +1",
     val rtaDb: List<Float> = listOf(1.2f, 2.6f, 1.4f, 0.2f, -0.3f, 0.4f, 1.1f, -1.6f, -2.1f),
@@ -70,4 +73,6 @@ data class ClusterPose(
     val blur: Float = 0f,
     /** Smoothed needle rpm. Null means use the reading directly, for settled stills. */
     val needleRpm: Float? = null,
+    /** Sport lights the white LFA ring and the live rev-band. Normal keeps the dark metal dial. */
+    val sport: Boolean = false,
 )

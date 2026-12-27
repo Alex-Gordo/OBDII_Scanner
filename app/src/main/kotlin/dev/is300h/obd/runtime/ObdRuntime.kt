@@ -95,6 +95,7 @@ class ObdRuntime(private val context: Context) {
             profile = VehicleProfiles.byId(store.profileId),
             autoStart = store.autoStart,
             lfaCluster = store.lfaCluster,
+            lfaSport = store.lfaSport,
             alertSettings = store.alertSettings(),
             fuelSettings = store.fuelSettings(),
             healthReports = store.loadHealth(),
@@ -324,6 +325,11 @@ class ObdRuntime(private val context: Context) {
     fun setLfaCluster(enabled: Boolean) {
         store.lfaCluster = enabled
         _state.update { it.copy(lfaCluster = enabled) }
+    }
+
+    fun setLfaSport(enabled: Boolean) {
+        store.lfaSport = enabled
+        _state.update { it.copy(lfaSport = enabled) }
     }
 
     fun saveAlerts(settings: AlertSettings) {
