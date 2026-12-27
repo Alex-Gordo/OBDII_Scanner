@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Bluetooth LE transport for ELM327 adapters that expose a serial GATT service.
@@ -19,7 +20,8 @@ import kotlinx.coroutines.sync.withLock
  *  2. discoverServices
  *  3. [BleSerialProfile.find] RX notify + TX write
  *  4. enable notifications via CCCD
- *  5. optional MTU request so ELM replies are less likely to fragment
+ *  5. optional MTU request so ELM replies are less likely to fragment.
+ *     [connect] waits for the answer, so it cannot overlap the first write
  *
  * Caller must hold BLUETOOTH_CONNECT (API 31+) before [connect].
  */
@@ -50,15 +52,16 @@ class BleObdTransport(
     @SuppressLint("MissingPermission")
     override suspend fun connect() {
         disconnect()
-        link.closing = false
-        val waiter = CompletableDeferred<Unit>()
-        link.connectWait = waiter
+        val waiter = link.prepare()
         val manager = context.getSystemService(BluetoothManager::class.java)
         val adapter = manager?.adapter ?: error("Bluetooth adapter unavailable")
         if (!adapter.isEnabled) error("Bluetooth is off")
         gatt = device.connectGatt(context, false, link, BluetoothDevice.TRANSPORT_LE)
         try {
             withIoTimeout(15_000, "BLE connect timed out for ${device.address}") { waiter.await() }
+            // Some adapters never answer. The default size still works, so go on without it.
+            withTimeoutOrNull(2_000) { link.mtuWait.await() }
+            check(isConnected) { "BLE disconnected while connecting" }
         } catch (t: Throwable) {
             disconnect()
             throw t
@@ -69,10 +72,9 @@ class BleObdTransport(
     override suspend fun disconnect() {
         link.closing = true
         link.isConnected = false
-        try {
+        runCatching {
             gatt?.disconnect()
             gatt?.close()
-        } catch (_: Exception) {
         }
         gatt = null
         link.tx = null
@@ -87,10 +89,9 @@ class BleObdTransport(
             var offset = 0
             while (offset < data.size) {
                 val end = (offset + chunkSize).coerceAtMost(data.size)
-                val chunk = data.copyOfRange(offset, end)
                 val waiter = CompletableDeferred<Unit>()
                 link.writeWait = waiter
-                if (!g.writeChunk(characteristic, chunk, link.writeType)) error("GATT writeCharacteristic returned false")
+                if (!g.writeChunk(characteristic, data.copyOfRange(offset, end), link.writeType)) error("GATT writeCharacteristic returned false")
                 withIoTimeout(3_000, "BLE write timed out") { waiter.await() }
                 offset = end
             }

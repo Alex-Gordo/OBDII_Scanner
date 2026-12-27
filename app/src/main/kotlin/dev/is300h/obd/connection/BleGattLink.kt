@@ -24,8 +24,20 @@ internal class BleGattLink(
         private set
     var mtu: Int = 23
         private set
+
+    // Android runs one GATT request at a time. Each waiter ends when its answer arrives or the link is lost.
     var connectWait: CompletableDeferred<Unit>? = null
     var writeWait: CompletableDeferred<Unit>? = null
+    var mtuWait = CompletableDeferred<Unit>()
+        private set
+
+    /** Forget the previous connection. Returns the waiter for the new one. */
+    fun prepare(): CompletableDeferred<Unit> {
+        closing = false
+        mtu = 23
+        mtuWait = CompletableDeferred()
+        return CompletableDeferred<Unit>().also { connectWait = it }
+    }
 
     override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
         if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
@@ -34,6 +46,8 @@ internal class BleGattLink(
             val established = isConnected
             isConnected = false
             failConnect("BLE disconnected (status=$status)")
+            writeWait?.completeExceptionally(IllegalStateException("BLE disconnected (status=$status)"))
+            mtuWait.complete(Unit)
             if (established && !closing) onDrop()
         }
     }
@@ -43,47 +57,34 @@ internal class BleGattLink(
     }
 
     override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-        if (status != BluetoothGatt.GATT_SUCCESS) {
-            failConnect("Service discovery failed: $status")
-            return
-        }
+        if (status != BluetoothGatt.GATT_SUCCESS) return failConnect("Service discovery failed: $status")
         val channel = BleSerialProfile.find(g)
-        if (channel == null) {
-            failConnect("No serial notify+write characteristics found on $address")
-            return
-        }
+            ?: return failConnect("No serial notify+write characteristics found on $address")
         tx = channel.tx
         writeType = if (channel.tx.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
             BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         } else {
             BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         }
-        if (!g.enableNotifications(channel.rx)) {
-            failConnect("RX characteristic has no CCCD descriptor")
-        }
+        if (!g.enableNotifications(channel.rx)) failConnect("RX characteristic has no CCCD descriptor")
     }
 
     override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-        if (descriptor.uuid == BleSerialProfile.CCCD) {
-            if (status == BluetoothGatt.GATT_SUCCESS) {
-                // Ask for a larger MTU; connect even if the MTU callback never arrives.
-                isConnected = true
-                connectWait?.complete(Unit)
-                g.requestMtu(185)
-            } else {
-                failConnect("Failed to enable notifications")
-            }
-        }
+        if (descriptor.uuid != BleSerialProfile.CCCD) return
+        if (status != BluetoothGatt.GATT_SUCCESS) return failConnect("Failed to enable notifications")
+        isConnected = true
+        if (!g.requestMtu(185)) mtuWait.complete(Unit)
+        connectWait?.complete(Unit)
     }
 
     override fun onMtuChanged(g: BluetoothGatt, newMtu: Int, status: Int) {
         if (status == BluetoothGatt.GATT_SUCCESS) mtu = newMtu
+        mtuWait.complete(Unit)
     }
 
     @Deprecated("Deprecated in API 33")
     override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
-        val value = characteristic.value ?: return
-        onBytes(value.copyOf())
+        characteristic.value?.let { onBytes(it.copyOf()) }
     }
 
     override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
