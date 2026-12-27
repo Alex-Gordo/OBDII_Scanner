@@ -40,7 +40,7 @@ data class ClusterReading(
     val tripKm: Float? = 18.4f,
     val tripMin: Int? = 22,
     val consumption: Float? = 6.1f,
-    val odometerKm: Float = 18_420f,
+    val odometerKm: Float? = 18_420f,
     val fuelPct: Float? = 62f,
     val outsideC: Float? = 22f,
     val inverterC: Float? = 41f,
