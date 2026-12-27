@@ -22,10 +22,10 @@ The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Si
 - Light throttle shifts early. Heavy throttle holds the gear, and flooring it drops one. Braking shifts down with a throttle blip.
 - An upshift cuts the spark for 130 ms and plays the library's gear-engage sound.
 - Between readings, speed carries on along its recent trend for up to 0.5 s. The Bluetooth sync delay is added to that.
-- Load follows accelerator pedal PID `0149`. The sensor rests above zero, so `PedalScale` learns the resting point. A car that does not answer it three times in a row is not asked again on that connection, and the pedal is estimated from acceleration and pack power.
+- Load follows accelerator pedal PID `0149`. The sensor rests above zero, so `PedalScale` learns the resting point. A car that answers speed but refuses the pedal three times in a row is not asked again on that connection, and the pedal is estimated from acceleration and pack power.
 - No road speed means no sound.
 
-While this is playing, `DriveSampler` reads speed and pedal after every slower PID, and the hybrid queries run every fourth cycle instead of every cycle. Logging and the health test keep them at every cycle. Both PIDs are read-only Mode 01 requests. Pedal support and the real update rate are not yet verified on a Lexus.
+While this is playing, `DriveSampler` reads speed and pedal after every slower PID, and the hybrid queries run every fourth cycle instead of every cycle. Logging and the health test keep them at every cycle, and a screen change runs them straight away. The trip regen estimate skips repeated pack readings. Both PIDs are read-only Mode 01 requests. Pedal support and the real update rate are not yet verified on a Lexus.
 
 Demo rev runs a 17 second pull through four gears and brakes back to a stop. With simulated gears off it is the older rev up to 6,400 r/min.
 
@@ -68,6 +68,7 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/PedalScale.kt` | Pedal sensor to 0..1 |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineDemoRun.kt` | Demo rev speed and pedal |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/session/DriveSampler.kt` | Quick speed and pedal readings |
+| `shared/src/commonMain/kotlin/dev/is300h/obd/session/HybridSchedule.kt` | When the slower hybrid queries run |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineSoundSync.kt` | Latency lead |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/V10Synth.kt` | Kotlin fallback |
 

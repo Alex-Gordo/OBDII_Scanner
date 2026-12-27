@@ -187,4 +187,30 @@ class MockSessionTest {
         assertNull(sampler.poll(live).acceleratorPedalPct)
         session.close()
     }
+
+    @Test
+    fun aShortStallDoesNotTurnThePedalOffForTheRestOfTheConnection() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        val sampler = DriveSampler(session)
+        // Nothing answers, so this says nothing about the pedal.
+        transport.silentPids = setOf(0x0D, Mode01Decoder.PEDAL_PID)
+        var live = Mode01Decoder.LiveSample()
+        repeat(4) { live = sampler.poll(live) }
+        assertNull(live.acceleratorPedalPct)
+        transport.silentPids = emptySet()
+        assertTrue(sampler.poll(live).acceleratorPedalPct != null)
+        session.close()
+    }
+
+    @Test
+    fun onlyACompleteReplyCountsAsAnAnswer() {
+        assertTrue(DriveSampler.isCompleteReply("NO DATA\r\r>"))
+        assertTrue(DriveSampler.isCompleteReply("7E8 03 41 49 2A\r\r>"))
+        assertFalse(DriveSampler.isCompleteReply("TIMEOUT"))
+        assertFalse(DriveSampler.isCompleteReply("7E8 03 41"))
+        assertFalse(DriveSampler.isCompleteReply("UNABLE TO CONNECT\r\r>"))
+    }
 }

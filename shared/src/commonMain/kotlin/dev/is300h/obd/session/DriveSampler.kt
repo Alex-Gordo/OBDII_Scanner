@@ -17,14 +17,20 @@ class DriveSampler(private val session: Elm327Session) {
 
     /** For a caller that already holds the bus with functional addressing. */
     internal suspend fun sampleLocked(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
-        val sample = Mode01Decoder.apply(previous, SPEED, read(SPEED))
+        val sample = Mode01Decoder.apply(previous, SPEED, request(SPEED)?.let { decode(SPEED, it) })
         if (pedalMisses >= MAX_PEDAL_MISSES) return sample
-        val pedal = read(Mode01Decoder.PEDAL_PID)
-        pedalMisses = if (pedal == null) pedalMisses + 1 else 0
+        val reply = request(Mode01Decoder.PEDAL_PID)
+        val pedal = reply?.let { decode(Mode01Decoder.PEDAL_PID, it) }
+        when {
+            pedal != null -> pedalMisses = 0
+            // Only a car that is answering can show that it has no pedal reading.
+            reply != null && sample.speedKmh != null -> pedalMisses++
+        }
         return sample.copy(acceleratorPedalPct = pedal)
     }
 
-    private suspend fun read(pid: Int): Double? {
+    /** The full reply, or null when the adapter or the bus stalled. */
+    private suspend fun request(pid: Int): String? {
         val raw = try {
             session.send("01${dev.is300h.obd.elm.Fmt.hexByte(pid)}")
         } catch (cancelled: CancellationException) {
@@ -32,13 +38,20 @@ class DriveSampler(private val session: Elm327Session) {
         } catch (_: Throwable) {
             return null
         }
-        if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) return null
-        return Mode01Decoder.decodeFromRaw(pid, raw)
+        return raw.takeIf(::isCompleteReply)
     }
 
-    private companion object {
-        const val SPEED = 0x0D
-        /** After this many misses in a row the car is taken not to report the pedal. */
-        const val MAX_PEDAL_MISSES = 3
+    private fun decode(pid: Int, raw: String): Double? =
+        if (ElmText.isNoData(raw)) null else Mode01Decoder.decodeFromRaw(pid, raw)
+
+    internal companion object {
+        private const val SPEED = 0x0D
+
+        /** After this many refusals in a row the car is taken not to report the pedal. */
+        private const val MAX_PEDAL_MISSES = 3
+
+        /** Without the prompt the session timed out, and UNABLE TO CONNECT means the bus is down. */
+        fun isCompleteReply(raw: String): Boolean =
+            raw.contains('>') && !raw.uppercase().contains("UNABLE TO CONNECT")
     }
 }
