@@ -1,0 +1,36 @@
+package dev.is300h.obd.lfa
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+
+/** What the dashboard shows around the dial while no menu is open. */
+@Composable
+internal fun BoxScope.DashboardControls(
+    reading: ClusterReading,
+    landscape: Boolean,
+    alpha: Float,
+    podAlpha: Float,
+    actions: ClusterActions,
+) {
+    val fade = Modifier.graphicsLayer { this.alpha = alpha }
+    MenuButton(reading.activeAlerts.size, fade.padding(start = 12.dp, top = 6.dp)) { actions.onMenu?.invoke(ClusterMenu.HYBRID) }
+    if (reading.demo || !reading.connected) {
+        val spot = if (landscape) {
+            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = StripHeight + 4.dp)
+        } else {
+            Modifier.align(Alignment.BottomCenter).padding(bottom = StripHeight + PodHeight + 8.dp)
+        }
+        ConnectButton(if (reading.demo) "Demo" else "Not connected", spot.then(fade)) { actions.onConnect?.invoke() }
+    }
+    if (!landscape) {
+        val pod = Modifier.align(Alignment.BottomCenter).padding(bottom = StripHeight).fillMaxWidth().height(PodHeight)
+        PowerPod(reading, pod.graphicsLayer { this.alpha = podAlpha })
+    }
+}

@@ -1,12 +1,12 @@
 # Design directions
 
-## LFA Cluster 1.2
+## The dial (shipping)
 
-The owner chose the F-Sport / LFA direction. The classic dashboard stays the default. Settings has an **LFA cluster theme** switch.
+The owner chose the F-Sport / LFA direction, then confirmed the pictures and video in `docs/Mockups` as the look to build. The dial is now the screen the app opens on, and the classic screens remain one menu away. Details are in [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
 
-Cluster 1.2 is the optional theme now on `main`. It has Normal and Sport faces, sliding menus, side-arc gauges, and independent warning lamps. Portrait and landscape are both supported. Details are in [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
+Differences from the mockups, on purpose: missing values read `—`, the gear is not invented at a standstill, and odometer and outdoor temperature are left out on a real car, which does not report them.
 
-The launcher icon uses the same language: a machined chrome ring, a white inner band, a red redline segment, and a short white needle on deep black. It is an adaptive icon with a monochrome layer and a round variant. It does not use a Lexus emblem.
+The launcher icon follows `docs/Mockups/icon.jpeg`: a machined ring, white ticks, blue and red arcs, and a white needle on black. It is an adaptive icon with a monochrome layer, and the notification icon uses the same shape. `designshots/make_icon.py` draws all three. It does not use a Lexus emblem.
 
 The earlier exploration directions below are historical. They are not the shipping UI.
 

@@ -29,6 +29,8 @@ data class ObdUiState(
     val connectedName: String? = null,
     /** The link dropped and is not back yet. Readings are unknown, which is not the same as demo. */
     val linkLost: Boolean = false,
+    /** An adapter has connected since the app started. The demo drive then never returns. */
+    val hadCar: Boolean = false,
     val status: String = "Pick a vehicle profile and an adapter.",
     val live: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample(),
     val hybrid: HybridSnapshot = HybridSnapshot(),
@@ -67,7 +69,7 @@ data class ObdUiState(
     val audioCompareB: String? = null,
     val audioDspText: String = "",
     val audioDspMode: Boolean = false,
-    val lfaCluster: Boolean = false,
+    val lfaCluster: Boolean = true,
     val lfaSport: Boolean = false,
     val engineSound: Boolean = false,
     val engineVolume: Float = 0.55f,

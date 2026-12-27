@@ -3,11 +3,13 @@ package dev.is300h.obd.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,10 +73,32 @@ import dev.is300h.obd.vehicle.VehicleProfiles
 fun ObdApp(viewModel: ObdViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    if (state.lfaCluster) {
-        LfaHost(state, viewModel)
+    // The app opens on the dial. The classic screens are a visit: Back or "Dial" returns.
+    var visitingClassic by rememberSaveable { mutableStateOf(false) }
+    var returnOnConnect by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(state.connectedName) {
+        if (state.connectedName != null && returnOnConnect) {
+            returnOnConnect = false
+            visitingClassic = false
+        }
+    }
+    if (state.lfaCluster && !visitingClassic) {
+        LfaHost(
+            state,
+            viewModel,
+            onConnect = {
+                viewModel.setScreen(AppScreen.CONNECT)
+                returnOnConnect = state.connectedName == null
+                visitingClassic = true
+            },
+            onClassic = {
+                returnOnConnect = false
+                visitingClassic = true
+            },
+        )
         return
     }
+    BackHandler(enabled = state.lfaCluster) { visitingClassic = false }
     androidx.compose.runtime.LaunchedEffect(
         state.connectedName,
         state.linkLost,
@@ -103,6 +128,9 @@ fun ObdApp(viewModel: ObdViewModel) {
             TopAppBar(
                 title = { Text("OBDII Scanner") },
                 actions = {
+                    if (state.lfaCluster) {
+                        TextButton(onClick = { visitingClassic = false }) { Text("Dial") }
+                    }
                     if (state.connectedName != null) {
                         TextButton(onClick = viewModel::disconnect) { Text("Disconnect") }
                     }
@@ -163,7 +191,7 @@ fun ObdApp(viewModel: ObdViewModel) {
 private fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnectedHint: () -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Vehicle profile", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VehicleProfiles.ALL.forEach { profile ->
                 FilterChip(
                     selected = state.profile.id == profile.id,
@@ -188,7 +216,7 @@ private fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnecte
             })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("LFA cluster theme")
+            Text("Open on the dial")
             Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -663,8 +691,8 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
         Text("Settings", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("LFA cluster theme")
-                Text("Moving-ring tach. Classic UI stays available.", style = MaterialTheme.typography.bodySmall)
+                Text("Open on the dial")
+                Text("Off opens the app on these classic screens.", style = MaterialTheme.typography.bodySmall)
             }
             Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
         }

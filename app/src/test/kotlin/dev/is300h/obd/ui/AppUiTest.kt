@@ -23,6 +23,11 @@ abstract class AppUiTest {
     protected val runtime = ApplicationProvider.getApplicationContext<LexusObdApp>().runtime
     protected val state get() = runtime.state.value
 
+    init {
+        // These tests are about the classic screens. The app opens on the dial otherwise.
+        runtime.setLfaCluster(false)
+    }
+
     protected fun tab(label: String) = compose.onNode(hasText(label) and hasClickAction()).performClick()
 
     protected fun open(screen: AppScreen) {

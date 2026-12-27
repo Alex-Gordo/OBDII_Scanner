@@ -352,6 +352,7 @@ class ObdRuntime(
                 it.copy(
                     connecting = false,
                     linkLost = false,
+                    hadCar = true,
                     connectedName = next.displayName,
                     status = "Connected. Polling live data.",
                     screen = if (_state.value.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD,

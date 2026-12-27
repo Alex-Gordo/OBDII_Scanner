@@ -4,10 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,8 +24,7 @@ fun EngineSoundPanel(
     Column(
         modifier
             .fillMaxWidth()
-            // The settings screen already scrolls. A second scroll inside it crashes the app.
-            .then(if (dark) Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()) else Modifier)
+            // Both hosts already scroll. A second scroll inside them crashes the app.
             .then(if (dark) Modifier.background(Color(0xE6080B10)).padding(12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

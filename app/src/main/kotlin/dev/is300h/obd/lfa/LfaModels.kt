@@ -76,10 +76,6 @@ data class ClusterPose(
     val startup: Float = 1f,
     val slide: Float = 0f,
     val menu: ClusterMenu = ClusterMenu.DASHBOARD,
-    val previousMenu: ClusterMenu = ClusterMenu.DASHBOARD,
-    val blur: Float = 0f,
-    /** Smoothed needle rpm. Null means use the reading directly, for settled stills. */
-    val needleRpm: Float? = null,
-    /** Sport lights the white LFA ring and the live rev-band. Normal keeps the dark metal dial. */
+    /** Sport heats the trail and the halo earlier. */
     val sport: Boolean = false,
 )
