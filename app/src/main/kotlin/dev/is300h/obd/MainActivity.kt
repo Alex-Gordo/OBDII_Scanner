@@ -12,12 +12,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.is300h.obd.ui.ObdApp
 import dev.is300h.obd.ui.ObdViewModel
 import dev.is300h.obd.ui.theme.IS300hOBDTheme
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: ObdViewModel by viewModels()
+    private val viewModel: ObdViewModel by viewModels {
+        // The default factory keeps the first Application it sees, which breaks tests that start a new one.
+        viewModelFactory { initializer { ObdViewModel(application) } }
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),

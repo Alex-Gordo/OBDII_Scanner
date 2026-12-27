@@ -27,8 +27,8 @@ fun EngineSoundPanel(
     Column(
         modifier
             .fillMaxWidth()
-            .then(if (dark) Modifier.heightIn(max = 280.dp) else Modifier)
-            .verticalScroll(rememberScrollState())
+            // The settings screen already scrolls. A second scroll inside it crashes the app.
+            .then(if (dark) Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()) else Modifier)
             .then(if (dark) Modifier.background(Color(0xE6080B10)).padding(12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

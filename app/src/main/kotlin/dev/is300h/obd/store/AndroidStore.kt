@@ -1,6 +1,7 @@
 package dev.is300h.obd.store
 
 import android.content.Context
+import android.content.SharedPreferences
 import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.AudioSessionCodec
 import dev.is300h.obd.alerts.AlertSettings
@@ -81,9 +82,9 @@ class AndroidStore(context: Context) {
         set(value) { prefs.edit().putString("adapter_name", value).apply() }
 
     fun alertSettings(): AlertSettings = AlertSettings(
-        hvTempC = prefs.getFloat("alert_hv", 45f).toDouble(),
-        twelveVoltLow = prefs.getFloat("alert_12v", 12.0f).toDouble(),
-        blockDeltaV = prefs.getFloat("alert_delta", 0.30f).toDouble(),
+        hvTempC = prefs.getDecimal("alert_hv", 45f),
+        twelveVoltLow = prefs.getDecimal("alert_12v", 12.0f),
+        blockDeltaV = prefs.getDecimal("alert_delta", 0.30f),
         notifyNewDtcs = prefs.getBoolean("alert_dtc", true),
     )
 
@@ -97,7 +98,7 @@ class AndroidStore(context: Context) {
     }
 
     fun fuelSettings(): FuelSettings = FuelSettings(
-        pricePerLiterIls = prefs.getFloat("fuel_price", FuelSettings.PLACEHOLDER_PRICE_ILS.toFloat()).toDouble(),
+        pricePerLiterIls = prefs.getDecimal("fuel_price", FuelSettings.PLACEHOLDER_PRICE_ILS.toFloat()),
         priceIsPlaceholder = prefs.getBoolean("fuel_placeholder", true),
     )
 
@@ -157,3 +158,7 @@ class AndroidStore(context: Context) {
         return File(dir, name).also { it.writeText(body) }
     }
 }
+
+/** Float to Double through text: 0.3f.toDouble() is 0.30000001192092896, which users saw in the text fields. */
+private fun SharedPreferences.getDecimal(key: String, default: Float): Double =
+    getFloat(key, default).toString().toDouble()
