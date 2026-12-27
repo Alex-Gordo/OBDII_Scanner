@@ -158,7 +158,7 @@ class ObdRuntime(private val context: Context) {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refreshEngineRoute()
     }
     private var driveRpm = 0f
-    private var driveSpeed = 0f
+    private var driveSpeed: Float? = 0f
     private var driveLoad = 0.15f
     private var drivePower = 0f
     private var alertEngine = AlertEngine(store.alertSettings())
@@ -298,7 +298,11 @@ class ObdRuntime(private val context: Context) {
 
     private suspend fun connectNow(next: ObdTransport, persist: Boolean): Boolean = connectMutex.withLock {
         disconnectInternal(saveTrip = true)
-        _state.update { it.copy(connecting = true, status = "Connecting to ${next.displayName}…") }
+        voltageTrend.clear()
+        dtcTick = 0
+        _state.update {
+            it.forNewConnection().copy(connecting = true, status = "Connecting to ${next.displayName}…")
+        }
         var opened: Elm327Session? = null
         try {
             val session = Elm327Session(next, scope)
@@ -406,7 +410,9 @@ class ObdRuntime(private val context: Context) {
         session = null
         transport = null
         logger.stop()
-        _state.update { it.copy(connectedName = null, logging = false, status = "Disconnected") }
+        _state.update {
+            it.withoutLiveReadings().copy(connectedName = null, logging = false, status = "Disconnected")
+        }
     }
 
     private fun startPolling() {
@@ -430,9 +436,9 @@ class ObdRuntime(private val context: Context) {
                     val hybrid = if (needHybrid) {
                         HybridPoller(session, _state.value.profile).poll(includePowertrain)
                     } else {
-                        _state.value.hybrid
+                        HybridSnapshot()
                     }
-                    if (needHybrid) _state.update { it.copy(hybrid = hybrid) }
+                    _state.update { it.copy(hybrid = hybrid) }
                     if (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE) {
                         healthSession.record(System.currentTimeMillis(), hybrid)
                         _state.update {
@@ -448,8 +454,13 @@ class ObdRuntime(private val context: Context) {
                         logger.append(_state.value.profile.id, live, hybrid)
                     }
                     dtcTick++
-                    val dtcs = if (dtcTick % 8 == 0) diag.readDtcs(_state.value.profile).all else _state.value.lastDtcs
-                    if (dtcTick % 8 == 0) _state.update { it.copy(lastDtcs = dtcs) }
+                    if (dtcTick % 8 == 0) {
+                        val read = diag.readDtcs(_state.value.profile)
+                        _state.update {
+                            it.copy(lastDtcs = read.knownCodes(it.lastDtcs), dtcsIncomplete = read.incomplete.isNotEmpty())
+                        }
+                    }
+                    val dtcs = _state.value.lastDtcs
                     val events = alertEngine.evaluate(System.currentTimeMillis(), live, hybrid, dtcs)
                     events.forEach { notifications.notifyAlert(it) }
                     if (events.isNotEmpty()) {
@@ -458,7 +469,9 @@ class ObdRuntime(private val context: Context) {
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (t: Throwable) {
-                    _state.update { it.copy(status = "Poll error: ${t.message}") }
+                    _state.update { it.withoutLiveReadings().copy(status = "Poll error: ${t.message}") }
+                    // Count the gap as "no data" instead of filling it in from the next reading.
+                    trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), Mode01Decoder.LiveSample(), HybridSnapshot()))
                 }
                 delay(if (_state.value.profile.hasCentralGateway) 400 else 250)
             }
@@ -466,11 +479,14 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun sendTerminal(command: String) {
-        scope.launch {
-            val session = session ?: return@launch
+        scope.launchReporting(onError = { reportFailure("Terminal command failed", it) }) {
+            val session = session ?: return@launchReporting
             session.withBus { session.send(command, timeoutMs = 8_000) }
         }
     }
+
+    private fun reportFailure(what: String, error: Throwable) =
+        _state.update { it.copy(status = "$what: ${error.message}") }
 
     fun startLogging() {
         val file = logger.start(_state.value.profile.id)
@@ -588,7 +604,7 @@ class ObdRuntime(private val context: Context) {
         return names[index.coerceIn(0, names.lastIndex)]
     }
 
-    fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) {
+    fun updateEngineDrive(rpm: Float, speedKmh: Float?, load: Float, powerKw: Float) {
         driveRpm = rpm
         driveSpeed = speedKmh
         driveLoad = load
@@ -635,7 +651,7 @@ class ObdRuntime(private val context: Context) {
         )
         val rpm = state.engineDemoRpm ?: EngineSoundPolicy.synthRpm(
             actualRpm = driveRpm,
-            speedKmh = driveSpeed,
+            speedKmh = driveSpeed ?: 0f,
             powerKw = drivePower,
             virtualEngine = state.engineVirtual,
         )
@@ -675,7 +691,7 @@ class ObdRuntime(private val context: Context) {
         }
         val mutedMoving = state.engineSound && !demo &&
             EngineSoundPolicy.mutedWhileMoving(state.engineParkedOnly, state.engineAllowDriving) &&
-            driveSpeed > 0.5f
+            (speed ?: 0f) > 0.5f
         if (state.engineSoundMutedMoving != mutedMoving) {
             _state.update { it.copy(engineSoundMutedMoving = mutedMoving) }
         }
@@ -759,8 +775,8 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun runUsedCarCheck() {
-        scope.launch {
-            val session = session ?: return@launch
+        scope.launchReporting(onError = { reportFailure("Used-car check failed", it) }) {
+            val session = session ?: return@launchReporting
             _state.update { it.copy(status = "Running used-car check…") }
             val diag = DiagnosticPoller(session)
             val readiness = diag.readReadiness()
@@ -781,6 +797,7 @@ class ObdRuntime(private val context: Context) {
                 toyota = dtcs.toyota,
                 distanceKm = distance,
                 hybrid = hybrid,
+                incompleteDtcs = dtcs.incomplete,
             )
             val textFile = store.writeExport("used_car_${System.currentTimeMillis()}.txt", report.toText())
             val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
@@ -824,8 +841,13 @@ class ObdRuntime(private val context: Context) {
             listOf(compact)
         }
         explorer.clear()
-        explorerJob = scope.launch {
-            val session = session ?: return@launch
+        explorerJob = scope.launchReporting(
+            onError = { error ->
+                reportFailure("Explorer stopped", error)
+                _state.update { it.copy(explorerMessage = "Explorer stopped: ${error.message}") }
+            },
+        ) {
+            val session = session ?: return@launchReporting
             _state.update { it.copy(explorerMessage = "Polling ${requests.size} request(s) on $header", explorerRunning = true) }
             try {
                 while (isActive) {
@@ -833,7 +855,7 @@ class ObdRuntime(private val context: Context) {
                         val gate = SafetyFilter.checkExplorer(req)
                         if (!gate.allowed) {
                             _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
-                            return@launch
+                            return@launchReporting
                         }
                         // One request at a time so dashboard, hybrid, and alert polls can run between explorer reads.
                         val raw = session.withBus {

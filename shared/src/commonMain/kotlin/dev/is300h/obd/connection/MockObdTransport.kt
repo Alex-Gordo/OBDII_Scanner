@@ -18,11 +18,19 @@ import kotlin.math.sin
  *  - ES 300h: 11 mixed 16/32 V blocks on 2181, plus Mode 22 fallbacks on 7D2/747
  *  - Generic: Mode 01 only
  *
+ * It also models two adapter behaviours that decide what reaches the car:
+ *  - ATCAF0: typed bytes are sent as a raw CAN frame, so the first byte is the
+ *    length and "0104" clears the stored codes.
+ *  - Custom flow control (ATFCSM1): a multi-frame reply stops after its first
+ *    frame unless ATFCSH points at the ECU that is answering.
+ *
  * After a short warm-up the demo cycles EV → assist → charge → regen so the
  * overview and power-flow screens move without a real car.
  */
 class MockObdTransport(
     private val profile: VehicleProfile = VehicleProfiles.IS_300H_2019,
+    /** Stored trouble codes as raw two-byte values, for example 0x0A80 for P0A80. */
+    storedCodes: List<Int> = emptyList(),
 ) : ObdTransport {
     override val id: String = "mock:${profile.id}"
     override val displayName: String = "Demo adapter (${profile.displayName})"
@@ -34,10 +42,21 @@ class MockObdTransport(
     override var isConnected: Boolean = false
         private set
 
+    /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
+    var silentPids: Set<Int> = emptySet()
+
     private var echo = true
     private var headers = true
     private var spaces = true
     private var header = "7DF"
+    private var autoFormat = true
+    private var userFlowControl = false
+    private var flowHeader: String? = null
+    private var flowData: String? = null
+
+    /** What the simulated engine ECU still holds. Empty after a clear request gets through. */
+    var storedCodes: List<Int> = storedCodes
+        private set
     private var tick = 0
 
     override suspend fun connect() {
@@ -69,9 +88,25 @@ class MockObdTransport(
     private fun respond(command: String): String {
         val cmd = command.replace(" ", "").uppercase()
         if (cmd.startsWith("AT")) return at(cmd)
+        return if (autoFormat) service(cmd) else rawFrame(cmd)
+    }
+
+    /** ATCAF0: the first byte is the ISO-TP length, the service follows it. */
+    private fun rawFrame(cmd: String): String {
+        val bytes = Hex.parseBytes(cmd)
+        val length = bytes.firstOrNull()?.let { Hex.u8(it) } ?: return "?"
+        if (length !in 1..7 || length > bytes.size - 1) return "NO DATA"
+        return service(Hex.toHex(bytes.copyOfRange(1, 1 + length), spaced = false))
+    }
+
+    private fun service(cmd: String): String {
         return when {
             cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
-            cmd == "03" -> frame("7E8", byteArrayOf(0x43, 0x00, 0x00))
+            cmd == "03" -> storedCodesReply()
+            cmd == "04" -> {
+                storedCodes = emptyList()
+                frame("7E8", byteArrayOf(0x44))
+            }
             cmd == "07" -> frame("7E8", byteArrayOf(0x47, 0x00, 0x00))
             cmd == "0A" -> frame("7E8", byteArrayOf(0x4A, 0x00, 0x00))
             cmd == "13" -> toyotaMode13()
@@ -111,6 +146,11 @@ class MockObdTransport(
             echo = true
             headers = false
             spaces = true
+            header = "7DF"
+            autoFormat = true
+            userFlowControl = false
+            flowHeader = null
+            flowData = null
             "ELM327 v2.2"
         }
         cmd == "ATE0" -> {
@@ -141,15 +181,42 @@ class MockObdTransport(
             header = cmd.removePrefix("ATSH")
             "OK"
         }
-        cmd.startsWith("ATCRA") || cmd.startsWith("ATFCSH") || cmd.startsWith("ATFCSD") ||
-            cmd == "ATFCSM1" || cmd == "ATAR" || cmd == "ATL0" || cmd == "ATAT1" ||
-            cmd == "ATCAF1" || cmd == "ATSP6" || cmd == "ATL1" -> "OK"
+        cmd == "ATCAF0" || cmd == "ATCAF1" -> {
+            autoFormat = cmd == "ATCAF1"
+            "OK"
+        }
+        cmd.startsWith("ATFCSH") -> {
+            flowHeader = cmd.removePrefix("ATFCSH")
+            "OK"
+        }
+        cmd.startsWith("ATFCSD") -> {
+            flowData = cmd.removePrefix("ATFCSD")
+            "OK"
+        }
+        cmd == "ATFCSM0" -> {
+            userFlowControl = false
+            "OK"
+        }
+        cmd == "ATFCSM1" -> if (flowHeader == null || flowData == null) {
+            "?"
+        } else {
+            userFlowControl = true
+            "OK"
+        }
         cmd == "ATI" -> "ELM327 v2.2"
         cmd == "ATRV" -> "14.2V"
         else -> "OK"
     }
 
+    /** CAN Mode 03 reply: SID, number of codes, then two bytes per code. */
+    private fun storedCodesReply(): String {
+        val payload = byteArrayOf(0x43, storedCodes.size.toByte()) +
+            storedCodes.flatMap { listOf((it shr 8).toByte(), it.toByte()) }
+        return frame("7E8", payload)
+    }
+
     private fun mode01(pid: Int): String {
+        if (pid in silentPids) return "NO DATA"
         val d = drive()
         val wobble = sin(tick / 8.0)
         val payload = when (pid) {
@@ -469,7 +536,8 @@ class MockObdTransport(
         if (!headers) {
             return Hex.toHex(payload, spaced = spaces)
         }
-        val encoded = IsoTpAssembler.encodeAth1(canId, payload)
+        val all = IsoTpAssembler.encodeAth1(canId, payload)
+        val encoded = if (continues(canId)) all else all.substringBefore('\r')
         return if (spaces) {
             encoded.split('\r').joinToString("\r") { line ->
                 val id = line.take(3)
@@ -479,6 +547,13 @@ class MockObdTransport(
         } else {
             encoded
         }
+    }
+
+    /** True when the answering ECU gets a "continue" and sends the rest of a long reply. */
+    private fun continues(canId: String): Boolean {
+        if (!userFlowControl) return true
+        val requestId = canId.toInt(16) - 8
+        return flowHeader?.toIntOrNull(16) == requestId && flowData?.startsWith("30") == true
     }
 
     private enum class DemoPhase { EV, ASSIST, CHARGE, REGEN }

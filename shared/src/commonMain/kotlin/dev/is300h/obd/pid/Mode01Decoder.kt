@@ -71,23 +71,25 @@ object Mode01Decoder {
         return payload?.let { decode(pid, it) }
     }
 
+    /** Store one reading. A null [value] clears the field, so an old number is never shown as live. */
     fun apply(sample: LiveSample, pid: Int, value: Double?): LiveSample {
-        if (value == null) return sample.copy(noResponse = sample.noResponse + pid)
-        val cleared = sample.copy(noResponse = sample.noResponse - pid)
+        val next = sample.copy(
+            noResponse = if (value == null) sample.noResponse + pid else sample.noResponse - pid,
+        )
         return when (pid) {
-            0x0C -> cleared.copy(rpm = value)
-            0x0D -> cleared.copy(speedKmh = value.toInt())
-            0x05 -> cleared.copy(coolantC = value.toInt())
-            0x0F -> cleared.copy(intakeAirC = value.toInt())
-            0x04 -> cleared.copy(engineLoadPct = value)
-            0x11 -> cleared.copy(throttlePct = value)
-            0x42 -> cleared.copy(controlModuleVoltage = value)
-            0x2F -> cleared.copy(fuelLevelPct = value)
-            0x5B -> cleared.copy(hybridSocPct = value)
-            0x10 -> cleared.copy(mafGps = value)
-            0x5E -> cleared.copy(fuelRateLph = value)
-            0x31 -> cleared.copy(distanceSinceClearKm = value.toInt())
-            else -> cleared
+            0x0C -> next.copy(rpm = value)
+            0x0D -> next.copy(speedKmh = value?.toInt())
+            0x05 -> next.copy(coolantC = value?.toInt())
+            0x0F -> next.copy(intakeAirC = value?.toInt())
+            0x04 -> next.copy(engineLoadPct = value)
+            0x11 -> next.copy(throttlePct = value)
+            0x42 -> next.copy(controlModuleVoltage = value)
+            0x2F -> next.copy(fuelLevelPct = value)
+            0x5B -> next.copy(hybridSocPct = value)
+            0x10 -> next.copy(mafGps = value)
+            0x5E -> next.copy(fuelRateLph = value)
+            0x31 -> next.copy(distanceSinceClearKm = value?.toInt())
+            else -> next
         }
     }
 }

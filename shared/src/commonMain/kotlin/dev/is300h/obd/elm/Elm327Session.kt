@@ -124,7 +124,14 @@ class Elm327Session(
             promptWait = waiter
         }
         _traffic.emit(TrafficLine(Direction.TX, trimmed))
-        transport.write((trimmed + "\r").encodeToByteArray())
+        try {
+            transport.write((trimmed + "\r").encodeToByteArray())
+        } catch (t: Throwable) {
+            // The adapter may still have received the command and answer it late.
+            promptWait = null
+            needsResync = true
+            throw t
+        }
         val raw = try {
             withTimeout(timeoutMs) { waiter.await() }
         } catch (timeout: TimeoutCancellationException) {
@@ -164,8 +171,13 @@ class Elm327Session(
         send("ATFCSM1")
     }
 
-    /** Restore functional addressing used by Mode 01. */
+    /**
+     * Restore functional addressing used by Mode 01. ATFCSM0 returns flow control
+     * to automatic; otherwise multi-frame replies from other ECUs stop after the
+     * first frame, because the "continue" still goes to the last selected ECU.
+     */
     suspend fun restoreFunctional() {
+        send("ATFCSM0")
         send("ATAR")
         send("ATSH7DF")
     }
@@ -203,12 +215,11 @@ class Elm327Session(
                 transport.write("\r".encodeToByteArray())
                 withTimeoutOrNull(1_500) { waiter.await() }
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
+            // Only here: after a failed write or a cancel, the next send must try again.
+            needsResync = false
         } finally {
             resyncWait = null
             rxMutex.withLock { rx.clear() }
-            needsResync = false
         }
     }
 }

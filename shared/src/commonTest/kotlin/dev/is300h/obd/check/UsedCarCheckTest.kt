@@ -5,6 +5,7 @@ import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.ReadinessDecoder
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class UsedCarCheckTest {
@@ -25,5 +26,27 @@ class UsedCarCheckTest {
         assertTrue(text.contains("P0A80"))
         assertTrue(text.contains("120 km"))
         assertTrue(text.contains("not cleared"))
+        assertFalse(text.contains("INCOMPLETE"))
+    }
+
+    @Test
+    fun textReportMarksACutCodeListAsIncomplete() {
+        val report = UsedCarCheck.build(
+            nowMs = 1,
+            profile = VehicleProfiles.IS_300H_2019,
+            readiness = null,
+            stored = listOf(DtcDecoder.Dtc("P0A80", DtcDecoder.Kind.STORED, "mode03")),
+            pending = emptyList(),
+            permanent = emptyList(),
+            toyota = emptyList(),
+            distanceKm = null,
+            hybrid = HybridSnapshot(),
+            incompleteDtcs = setOf(DtcDecoder.Kind.STORED, DtcDecoder.Kind.PENDING),
+        )
+        val lines = report.toText().lines()
+        assertTrue(lines.first { it.startsWith("Stored DTCs") }.contains("INCOMPLETE"))
+        assertTrue(lines.first { it.startsWith("Stored DTCs") }.contains("P0A80"))
+        assertTrue(lines.first { it.startsWith("Pending DTCs") }.contains("INCOMPLETE"))
+        assertFalse(lines.first { it.startsWith("Permanent DTCs") }.contains("INCOMPLETE"))
     }
 }

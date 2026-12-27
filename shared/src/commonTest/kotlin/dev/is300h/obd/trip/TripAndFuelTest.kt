@@ -2,6 +2,8 @@ package dev.is300h.obd.trip
 
 import dev.is300h.obd.fuel.FuelCost
 import dev.is300h.obd.fuel.FuelSettings
+import dev.is300h.obd.pid.HybridSnapshot
+import dev.is300h.obd.pid.Mode01Decoder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,5 +31,22 @@ class TripAndFuelTest {
         val csv = FuelCost.yearlyCsv(listOf(summary), 2026, FuelSettings.PLACEHOLDER_PRICE_ILS)
         assertTrue(csv.contains("TOTAL"))
         assertTrue(csv.contains("Placeholder"))
+    }
+
+    @Test
+    fun tripStopsAddingWhenReadingsStop() {
+        val hour = 3_600_000L
+        val trip = TripTracker("t3", "generic", 0)
+        val pids = listOf(0x0C to 1200.0, 0x0D to 50.0, 0x5E to 2.0, 0x10 to 5.0)
+        val live = pids.fold(Mode01Decoder.LiveSample()) { s, (pid, v) -> Mode01Decoder.apply(s, pid, v) }
+        trip.add(TripTracker.sampleFrom(hour, live, HybridSnapshot()))
+        val before = trip.snapshot(hour, 7.0)
+        assertEquals(50.0, before.distanceKm, 0.01)
+
+        val silent = pids.fold(live) { s, (pid, _) -> Mode01Decoder.apply(s, pid, null) }
+        trip.add(TripTracker.sampleFrom(2 * hour, silent, HybridSnapshot()))
+        val after = trip.snapshot(2 * hour, 7.0)
+        assertEquals(before.distanceKm, after.distanceKm, 0.0)
+        assertEquals(before.fuelLiters, after.fuelLiters, 0.0)
     }
 }

@@ -161,7 +161,7 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
     ) {
         viewModel.updateEngineDrive(
             rpm = reading.rpm,
-            speedKmh = if (offlineDemo) 0f else (state.live.speedKmh?.toFloat() ?: 0f),
+            speedKmh = if (offlineDemo) 0f else state.live.speedKmh?.toFloat(),
             load = dev.is300h.obd.audio.EngineSoundPolicy.load(
                 state.live.throttlePct?.toFloat(),
                 state.live.engineLoadPct?.toFloat(),
@@ -270,6 +270,8 @@ private fun liveReading(state: ObdUiState, clock: String): ClusterReading {
     return ClusterReading(
         rpm = rpm,
         speedKmh = speed,
+        rpmKnown = live.rpm != null,
+        speedKnown = live.speedKmh != null,
         coolantC = live.coolantC?.toFloat(),
         volts = live.controlModuleVoltage?.toFloat() ?: hybrid.auxBatteryV?.toFloat(),
         soc = hybrid.socPercent?.toFloat() ?: live.hybridSocPct?.toFloat(),
@@ -295,7 +297,7 @@ private fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         outsideC = null,
         inverterC = hybrid.inverterCoolantC?.toFloat(),
         clock = clock,
-        gear = if (speed < 1f) "P" else "D",
+        gear = if (live.speedKmh == null) "—" else if (speed < 1f) "P" else "D",
         connected = true,
         demo = false,
         profile = state.profile.displayName,

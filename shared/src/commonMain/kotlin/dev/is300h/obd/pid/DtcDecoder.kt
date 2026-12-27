@@ -21,6 +21,12 @@ object DtcDecoder {
         val communitySourced: Boolean = false,
     )
 
+    /**
+     * Codes from one request. When [complete] is false the reply was cut short:
+     * [codes] holds only what arrived, so it must not be shown as the full list.
+     */
+    data class Reading(val codes: List<Dtc>, val complete: Boolean)
+
     fun decodePair(a: Int, b: Int): String? {
         val raw = ((a and 0xFF) shl 8) or (b and 0xFF)
         if (raw == 0) return null
@@ -37,7 +43,13 @@ object DtcDecoder {
         return "$family$d1${d2.toString(16).uppercase()}${d3.toString(16).uppercase()}${d4.toString(16).uppercase()}"
     }
 
-    fun decodePayload(payload: ByteArray, kind: Kind, source: String): List<Dtc> {
+    /** [declaredSize] is the full length announced by the ECU, when the payload was cut short. */
+    fun decodePayload(
+        payload: ByteArray,
+        kind: Kind,
+        source: String,
+        declaredSize: Int = payload.size,
+    ): List<Dtc> {
         if (payload.isEmpty()) return emptyList()
         val sid = Hex.u8(payload[0])
         val expected = when (kind) {
@@ -48,8 +60,9 @@ object DtcDecoder {
         }
         if (kind != Kind.TOYOTA_ENHANCED && sid != expected) return emptyList()
         var data = payload.copyOfRange(1, payload.size)
-        // Some ECUs prefix a count byte. If the remaining length is odd, drop it.
-        if (data.size % 2 == 1) data = data.copyOfRange(1, data.size)
+        // Some ECUs prefix a count byte. If the full length after the SID is odd, drop it.
+        // Judge by the announced length: a cut reply can have either parity.
+        if (data.isNotEmpty() && (declaredSize - 1) % 2 == 1) data = data.copyOfRange(1, data.size)
         val out = mutableListOf<Dtc>()
         var i = 0
         while (i + 1 < data.size) {
@@ -62,7 +75,7 @@ object DtcDecoder {
         return out
     }
 
-    fun decodeFromRaw(raw: String, kind: Kind, source: String, preferCanId: String? = "7E8"): List<Dtc> {
+    fun decodeFromRaw(raw: String, kind: Kind, source: String, preferCanId: String? = "7E8"): Reading {
         val sid = when (kind) {
             Kind.STORED -> 0x43
             Kind.PENDING -> 0x47
@@ -75,12 +88,22 @@ object DtcDecoder {
         } else {
             messages
         }
-        return ordered.flatMap { msg ->
-            if (msg.payload.isNotEmpty() && Hex.u8(msg.payload[0]) == sid) {
-                decodePayload(msg.payload, kind, source + (msg.canId?.let { "/$it" } ?: ""))
+        val codes = ordered.flatMap { msg ->
+            // Without CAN IDs a lost line cannot be located, so later bytes may be misaligned.
+            if (!msg.complete && msg.canId == null) {
+                emptyList()
+            } else if (msg.payload.isNotEmpty() && Hex.u8(msg.payload[0]) == sid) {
+                decodePayload(msg.payload, kind, source + (msg.canId?.let { "/$it" } ?: ""), msg.declaredSize)
             } else {
                 emptyList()
             }
         }.distinctBy { it.code + it.kind }
+        return Reading(codes, complete = messages.all { it.complete } && !wasInterrupted(raw))
+    }
+
+    /** Adapter messages that mean some of the reply was dropped. */
+    private fun wasInterrupted(raw: String): Boolean {
+        val u = raw.uppercase()
+        return u.contains("ERROR") || u.contains("BUFFER FULL") || u.contains("STOPPED")
     }
 }

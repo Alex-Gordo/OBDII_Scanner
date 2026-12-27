@@ -75,6 +75,7 @@ fun ObdApp(viewModel: ObdViewModel) {
         return
     }
     androidx.compose.runtime.LaunchedEffect(
+        state.connectedName,
         state.live.rpm,
         state.live.speedKmh,
         state.live.throttlePct,
@@ -84,7 +85,8 @@ fun ObdApp(viewModel: ObdViewModel) {
     ) {
         viewModel.updateEngineDrive(
             rpm = state.live.rpm?.toFloat() ?: 0f,
-            speedKmh = state.live.speedKmh?.toFloat() ?: 0f,
+            // Connected without a speed reading stays null, so "Parked only" keeps the sound muted.
+            speedKmh = state.live.speedKmh?.toFloat() ?: if (state.connectedName == null) 0f else null,
             load = dev.is300h.obd.audio.EngineSoundPolicy.load(
                 state.live.throttlePct?.toFloat(),
                 state.live.engineLoadPct?.toFloat(),
@@ -647,6 +649,9 @@ private fun AlertsScreen(state: ObdUiState, viewModel: ObdViewModel) {
             )
         }) { Text("Save thresholds") }
         Text("Last DTCs: ${state.lastDtcs.joinToString { it.code }.ifBlank { "none / not read yet" }}")
+        if (state.dtcsIncomplete) {
+            Text("The last code reply was incomplete. Codes may be missing.", color = MaterialTheme.colorScheme.error)
+        }
         state.alerts.forEach { Text("${it.title}: ${it.message}") }
     }
 }

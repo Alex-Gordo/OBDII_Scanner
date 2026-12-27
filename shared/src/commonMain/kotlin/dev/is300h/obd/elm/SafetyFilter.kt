@@ -8,8 +8,12 @@ package dev.is300h.obd.elm
  * reads. It must not send write / actuation services. The raw terminal uses the
  * same gate so a mistyped command cannot actuate the car.
  *
- * AT commands configure the adapter, not the vehicle. They are allowed only
- * when the command is a single line of AT plus letters, digits, or '?'.
+ * AT commands configure the adapter, but some of them decide what reaches the
+ * car. After ATCAF0 the typed bytes become a raw CAN frame, so "0104" is no
+ * longer an engine-load read: it means "length 1, service 04", clear DTCs.
+ * ATFCSD (custom flow-control bytes) and ATCEA (extended address) can build the
+ * same frame, and ATPP changes the adapter permanently. Only the commands in
+ * [ALLOWED_AT] and a diagnostic-range ATSH / ATCRA / ATFCSH are sent.
  * Embedded CR/LF would end the ELM command and let a second request follow.
  *
  * Mode 22 (ReadDataByIdentifier) is allowed because it is a read. Mode 2E
@@ -33,6 +37,25 @@ object SafetyFilter {
     )
 
     private val EXPLORER_SERVICES = setOf(0x01, 0x03, 0x07, 0x09, 0x0A, 0x13, 0x21, 0x22)
+
+    /** Adapter setup this app needs, plus harmless identification reads. */
+    private val ALLOWED_AT = setOf(
+        "ATZ", "ATE0", "ATL0", "ATS0", "ATH1", "ATAT1", "ATCAF1", "ATSP6", // init
+        "ATAR", "ATFCSM0", "ATFCSM1", "ATFCSD300000", // ECU selection; 30 00 00 = continue, no delay
+        "ATI", "ATRV", "ATDP", "ATDPN", // identity, supply voltage, protocol
+    )
+
+    private val ALLOWED_AT_WITH_HEADER = listOf("ATSH", "ATCRA", "ATFCSH")
+
+    /** 11-bit IDs used for diagnostics. Lower IDs carry the car's own control traffic. */
+    private val DIAGNOSTIC_IDS = 0x700..0x7FF
+
+    /**
+     * Toyota shares 750 between several ECUs and reads the first byte as the ECU
+     * number. The adapter puts the length there, so "0104" (sent as 02 01 04)
+     * would mean "ECU 2, length 1, service 04", clear DTCs.
+     */
+    private const val SHARED_TOYOTA_ID = 0x750
 
     data class Decision(val allowed: Boolean, val reason: String? = null)
 
@@ -84,15 +107,25 @@ object SafetyFilter {
         return Decision(true)
     }
 
-    /** CAN header interpolated into ATSH / ATCRA. 11-bit (3 hex) or 29-bit (8 hex). */
+    /**
+     * CAN header interpolated into ATSH / ATCRA / ATFCSH. Only 11-bit diagnostic
+     * IDs: the session always runs ATSP6, where an adapter would cut a 29-bit
+     * header down to its low 11 bits and address something else.
+     */
     fun checkHeader(header: String): Decision {
         controlReason(header)?.let { return Decision(false, it) }
         val hex = header.trim().replace(" ", "").uppercase()
-        if (hex.length != 3 && hex.length != 8) {
-            return Decision(false, "CAN header must be 3 or 8 hex digits")
+        if (hex.length != 3) {
+            return Decision(false, "CAN header must be 3 hex digits")
         }
         if (hex.any { it !in "0123456789ABCDEF" }) {
             return Decision(false, "CAN header must be hex")
+        }
+        if (hex.toInt(16) !in DIAGNOSTIC_IDS) {
+            return Decision(false, "CAN header must be a diagnostic address, 700 to 7FF")
+        }
+        if (hex.toInt(16) == SHARED_TOYOTA_ID) {
+            return Decision(false, "CAN header 750 is blocked: it can turn a read into a clear-codes request")
         }
         return Decision(true)
     }
@@ -102,10 +135,10 @@ object SafetyFilter {
         if (!compact.startsWith("AT") || compact.length < 3) {
             return Decision(false, "AT command is incomplete")
         }
-        if (compact.any { it !in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?" }) {
-            return Decision(false, "AT command contains characters that are not allowed")
-        }
-        return Decision(true)
+        if (compact in ALLOWED_AT) return Decision(true)
+        val prefix = ALLOWED_AT_WITH_HEADER.firstOrNull { compact.startsWith(it) }
+        if (prefix != null) return checkHeader(compact.removePrefix(prefix))
+        return Decision(false, "Blocked $compact. Only the adapter commands this app needs are allowed.")
     }
 
     private fun controlReason(command: String): String? {

@@ -512,7 +512,7 @@ internal fun readoutPlates(
 ): List<ReadoutPlate> {
     val speedH = radiusPx * 0.215f
     val speed = measurer.measure(
-        reading.speedKmh.roundToInt().toString(),
+        reading.speedText,
         TextStyle(
             fontSize = with(density) { (speedH * 1.28f).toSp() },
             fontWeight = FontWeight.Light,
@@ -653,7 +653,7 @@ private fun DrawScope.drawCenterStack(
     }
 
     paint(
-        reading.speedKmh.roundToInt().toString(),
+        reading.speedText,
         TextStyle(
             color = Color.White,
             fontSize = with(density) { (speedH * 1.28f).toSp() },
@@ -1133,11 +1133,11 @@ private fun PowerFlowStrip(reading: ClusterReading, compact: Boolean = false) {
         label = "flow-phase",
     )
     val nodes = listOf(
-        FlowNode("ENG", if (reading.ev) "OFF" else "${reading.rpm.roundToInt()} r/min", FlowIcon.ENGINE, !reading.ev && reading.rpm > 400f),
+        FlowNode("ENG", if (reading.ev) "OFF" else "${reading.rpmText} r/min", FlowIcon.ENGINE, !reading.ev && reading.rpm > 400f),
         FlowNode("MG1", reading.mg1Rpm?.let { "${it.roundToInt()} r/min" } ?: "—", FlowIcon.MG, (reading.mg1Rpm ?: 0f) > 50f),
         FlowNode("BATT", reading.packKw?.let { "%.1f kW".format(it) } ?: "—", FlowIcon.BATTERY, (reading.packKw ?: 0f) != 0f),
         FlowNode("MG2", reading.mg2Rpm?.let { "${it.roundToInt()} r/min" } ?: "—", FlowIcon.MG, (reading.mg2Rpm ?: 0f) > 50f),
-        FlowNode("WHL", "${reading.speedKmh.roundToInt()} km/h", FlowIcon.WHEEL, reading.speedKmh > 1f),
+        FlowNode("WHL", "${reading.speedText} km/h", FlowIcon.WHEEL, reading.speedKmh > 1f),
     )
     Canvas(Modifier.fillMaxWidth().height(if (compact) 70.dp else 112.dp)) {
         val n = nodes.size
@@ -1326,12 +1326,12 @@ private fun MenuBody(
         when (menu) {
             ClusterMenu.DASHBOARD -> Unit
             ClusterMenu.HYBRID -> {
-                Info("ENGINE", if (reading.ev) "OFF · EV" else "${reading.rpm.roundToInt()} r/min")
+                Info("ENGINE", if (reading.ev) "OFF · EV" else "${reading.rpmText} r/min")
                 Info("MG1", reading.mg1Rpm?.let { "${it.roundToInt()} r/min" } ?: "—")
                 Info("MG2", "${reading.mg2Rpm?.roundToInt() ?: "—"} r/min")
                 Info("SOC", "${reading.soc?.let { "%.1f".format(it) } ?: "—"} %")
                 Info("PACK", "${reading.packKw?.let { "%.1f".format(it) } ?: "—"} kW")
-                Info("WHEELS", "${reading.speedKmh.roundToInt()} km/h")
+                Info("WHEELS", "${reading.speedText} km/h")
             }
             ClusterMenu.BATTERY -> {
                 Info("SCORE", "${reading.healthScore ?: "—"} / 100")

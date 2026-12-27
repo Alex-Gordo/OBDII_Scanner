@@ -89,7 +89,7 @@ Compose UI / Foreground service
    parsers / profiles / trip / health / alerts / explorer   ← shared commonMain
 ```
 
-ELM init: `ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATH1`, `ATAT1`, `ATCAF1`, `ATSP6`. One command at a time, wait for `>`. Hybrid queries set `ATSH` / `ATCRA` / flow control, then restore functional `7DF`.
+ELM init: `ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATH1`, `ATAT1`, `ATCAF1`, `ATSP6`. One command at a time, wait for `>`. Hybrid queries set `ATSH` / `ATCRA` / flow control, then restore automatic flow control (`ATFCSM0`) and functional `7DF`.
 
 BLE serial characteristics are **detected**, not hardcoded: FFF0/FFF1/FFF2, FFE0/FFE1, 18F0, then any notify+write pair.
 
@@ -148,7 +148,9 @@ The dashboard shows a Mode 01 `0142` 12 V trend. That reading is relevant if a S
 
 Allowed reads: Mode `01`, `02`, `03`, `05`, `06`, `07`, `09`, `0A`, Toyota `13`, Toyota `21`, and UDS `22`.
 
-AT commands are allowed only as a single line of `AT` plus letters, digits, or `?`. A line break is rejected so a second request cannot follow.
+AT commands are a short allowlist too: the init and ECU-selection commands above, plus `ATI`, `ATRV`, `ATDP`, and `ATDPN`. Everything else is rejected, because some adapter settings change what reaches the car. After `ATCAF0`, for example, the engine-load request `0104` becomes a clear-codes frame. `ATPP` (permanent adapter settings) is blocked as well. A line break is rejected so a second request cannot follow.
+
+CAN headers must be 11-bit diagnostic addresses, `700` to `7FF`, in the explorer and in `ATSH` / `ATCRA` / `ATFCSH`. `750` is blocked: Toyota reads the first byte there as an ECU number, so a read could arrive as a clear-codes request.
 
 Explorer, used-car, and health tools may send only `01` / `03` / `07` / `09` / `0A` / `13` / `21` / `22`. They do not send AT commands.
 

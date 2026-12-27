@@ -2,6 +2,7 @@ package dev.is300h.obd.session
 
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.elm.Elm327Session
+import dev.is300h.obd.pid.DtcDecoder
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,7 +11,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private val FOUR_CODES = listOf(0x0A80, 0x0420, 0x0301, 0x0171)
 
 class MockSessionTest {
     @Test
@@ -41,6 +46,74 @@ class MockSessionTest {
         assertTrue(hybrid.blockVolts.size >= 11)
         assertTrue(hybrid.mixedBlockWidths || hybrid.blockVolts.any { it > 28.0 })
         assertTrue(hybrid.deltaBlockV != null && hybrid.deltaBlockV < 1.0)
+        session.close()
+    }
+
+    @Test
+    fun codesSurviveAHybridQuery() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019, storedCodes = FOUR_CODES)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        HybridPoller(session, VehicleProfiles.IS_300H_2019).poll(includePowertrain = false)
+        val read = DiagnosticPoller(session).readDtcs(VehicleProfiles.IS_300H_2019)
+        assertEquals(listOf("P0A80", "P0420", "P0301", "P0171"), read.stored.map { it.code })
+        assertTrue(read.incomplete.isEmpty())
+        session.close()
+    }
+
+    @Test
+    fun wrongFlowControlCutsTheReplyAndIsReported() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019, storedCodes = FOUR_CODES)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        session.selectEcu("7E2", "7EA")
+        val read = DtcDecoder.decodeFromRaw(session.send("03"), DtcDecoder.Kind.STORED, "test")
+        assertEquals(2, read.codes.size)
+        assertFalse(read.complete)
+        session.close()
+    }
+
+    @Test
+    fun incompleteReadKeepsEarlierCodesOfThatKind() {
+        val stored = DtcDecoder.Dtc("P0171", DtcDecoder.Kind.STORED, "test")
+        val pending = DtcDecoder.Dtc("P0420", DtcDecoder.Kind.PENDING, "test")
+        val cut = DtcBundle(emptyList(), emptyList(), emptyList(), emptyList(), setOf(DtcDecoder.Kind.STORED))
+        assertEquals(listOf(stored), cut.knownCodes(listOf(stored, pending)))
+    }
+
+    @Test
+    fun rawCanModeWouldClearCodesAndTheFilterStopsIt() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019, storedCodes = FOUR_CODES)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        session.send("ATCAF0")
+        session.send("0104")
+        assertEquals(FOUR_CODES, transport.storedCodes)
+
+        // Without the filter the same two commands clear the codes.
+        session.send("ATCAF0", allowUnsafe = true)
+        session.send("0104")
+        assertTrue(transport.storedCodes.isEmpty())
+        session.close()
+    }
+
+    @Test
+    fun aPidThatStopsAnsweringEndsAsNull() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        val poller = DashboardPoller(session)
+        val before = poller.poll()
+        assertTrue(before.rpm != null && before.speedKmh != null)
+        transport.silentPids = setOf(0x0C)
+        val after = poller.poll(before)
+        assertNull(after.rpm)
+        assertTrue(0x0C in after.noResponse)
+        assertTrue(after.speedKmh != null)
         session.close()
     }
 
