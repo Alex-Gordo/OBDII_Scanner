@@ -165,6 +165,7 @@ class V10Synth(
 
     companion object {
         const val CYLINDERS = 10
+        const val IDLE_RPM = 900f
         private const val RPM_TAU = 0.045
 
         /** 4-stroke V10: five combustion events per crank revolution. */

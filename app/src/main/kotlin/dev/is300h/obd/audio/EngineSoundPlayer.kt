@@ -31,6 +31,14 @@ data class EngineAudioRoute(
 )
 
 /**
+ * One reading for the simulated gearbox. Make a new one per reading, because the
+ * player compares by identity. [pedal] is 0..1, or null when the car does not report it.
+ */
+class EngineDrive(val speedKmh: Float, val pedal: Float?, val powerKw: Float) {
+    val timeSec: Double = System.nanoTime() / 1e9
+}
+
+/**
  * Cabin engine sound. The firing-order core plays through Oboe when the native
  * library loads. The Kotlin [V10Synth] is only the fallback.
  *
@@ -51,6 +59,18 @@ class EngineSoundPlayer(context: Context) {
     @Volatile private var load = 0.2f
     @Volatile private var volume = 0.55f
     @Volatile private var audible = false
+    @Volatile private var drive: EngineDrive? = null
+    @Volatile private var leadSec = 0f
+
+    // The gearbox belongs to the worker thread.
+    private var gearbox: VirtualGearbox? = null
+    private var gearboxEngine = -1
+    private var seenDrive: EngineDrive? = null
+    private var steppedAt = 0.0
+
+    /** RPM of the simulated gearbox, for the Demo rev needle. */
+    @Volatile var gearboxRpm = 0f
+        private set
     @Volatile private var engineIndex = NativeEngineSound.defaultEngine
     @Volatile private var nativeActive = false
     @Volatile private var duck = 1f
@@ -95,16 +115,17 @@ class EngineSoundPlayer(context: Context) {
                 duck = 1f
             }
         }
-        if (nativeActive) pushNative()
         publishRoute(liveTrack)
     }
 
-    fun update(rpm: Float, load: Float, volume: Float, audible: Boolean) {
+    /** Follow [rpm] directly, or simulated gears when [drive] is set. */
+    fun update(rpm: Float, load: Float, volume: Float, audible: Boolean, drive: EngineDrive?, leadSec: Float) {
         this.rpm = rpm
         this.load = load
         this.volume = volume
         this.audible = audible
-        if (nativeActive) pushNative()
+        this.leadSec = leadSec
+        this.drive = drive
     }
 
     fun setEngine(index: Int) {
@@ -116,13 +137,13 @@ class EngineSoundPlayer(context: Context) {
         synchronized(lock) {
             if (running) return
             running = true
+            gearbox = null
             requestFocus()
             audioManager.registerAudioDeviceCallback(deviceCallback, main)
             publishRoute(null)
             nativeActive = NativeEngineSound.start(engineIndex)
             if (nativeActive) {
-                pushNative()
-                worker = thread(name = "engine-sound-route", isDaemon = true) { monitorNative() }
+                worker = thread(name = "engine-sound-drive", isDaemon = true) { driveNative() }
             } else {
                 worker = thread(name = "v10-engine-sound", isDaemon = true) { loop() }
             }
@@ -150,28 +171,56 @@ class EngineSoundPlayer(context: Context) {
         }
     }
 
-    private fun pushNative() {
-        val gain = if (pausedByFocus) 0f else volume * duck
-        NativeEngineSound.setTarget(rpm, load, gain, audible && !pausedByFocus)
+    /** Advance the gearbox to now. Null when the sound follows the real RPM. Worker thread only. */
+    private fun stepGearbox(): VirtualGearbox.Output? {
+        val current = drive
+        if (current == null) {
+            gearbox = null
+            return null
+        }
+        val engine = if (nativeActive) engineIndex else FALLBACK_ENGINE
+        val box = gearbox?.takeIf { gearboxEngine == engine } ?: run {
+            val fresh = if (nativeActive) {
+                VirtualGearbox(NativeEngineSound.redlineRpm(engine), NativeEngineSound.idleRpm(engine))
+            } else {
+                VirtualGearbox(EngineSoundPolicy.REDLINE, V10Synth.IDLE_RPM)
+            }
+            gearbox = fresh
+            gearboxEngine = engine
+            seenDrive = null
+            steppedAt = System.nanoTime() / 1e9
+            fresh
+        }
+        if (current !== seenDrive) {
+            box.drive(current.timeSec, current.speedKmh, current.pedal, current.powerKw)
+            seenDrive = current
+        }
+        val now = System.nanoTime() / 1e9
+        val dt = (now - steppedAt).toFloat().coerceIn(0.001f, 0.1f)
+        steppedAt = now
+        return box.step(now, dt, leadSec).also { gearboxRpm = it.rpm }
     }
 
-    private fun monitorNative() {
+    private fun pushNative() {
+        val gain = if (pausedByFocus) 0f else volume * duck
+        val play = audible && !pausedByFocus
+        val geared = stepGearbox()
+        if (geared == null) {
+            NativeEngineSound.setTarget(rpm, load, gain, play, sparkCut = false, slewMs = TACH_SLEW_MS)
+            return
+        }
+        NativeEngineSound.setTarget(geared.rpm, geared.load, gain, play, geared.sparkCut, GEARBOX_SLEW_MS)
+        if (geared.gearIn) NativeEngineSound.gearIn()
+    }
+
+    private fun driveNative() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+        var ticks = 0
         while (running && nativeActive) {
             pushNative()
-            val latency = NativeEngineSound.latencyMs()
-            val device = preferredOutput(appContext)
-            val bluetooth = isBluetoothOutput(device)
-            val next = EngineAudioRoute(
-                label = outputLabel(appContext, device, bluetooth),
-                bluetooth = bluetooth,
-                latencyMs = latency,
-                paused = pausedByFocus,
-                ducked = duckedByFocus,
-            )
-            route = next
-            main.post { onRoute?.invoke(next) }
+            if (ticks++ % ROUTE_EVERY_TICKS == 0) publishRoute(null)
             try {
-                Thread.sleep(250)
+                Thread.sleep(DRIVE_TICK_MS)
             } catch (_: InterruptedException) {
                 return
             }
@@ -214,7 +263,8 @@ class EngineSoundPlayer(context: Context) {
             publishRoute(track)
             while (running) {
                 val gain = if (pausedByFocus) 0f else volume * duck
-                synth.setTarget(rpm, load, gain, audible && !pausedByFocus)
+                val geared = stepGearbox()
+                synth.setTarget(geared?.rpm ?: rpm, geared?.load ?: load, gain, audible && !pausedByFocus)
                 synth.renderInto(buf, frames)
                 var offset = 0
                 while (offset < frames && running) {
@@ -296,6 +346,14 @@ class EngineSoundPlayer(context: Context) {
     }
 
     companion object {
+        private const val FALLBACK_ENGINE = -2
+        private const val DRIVE_TICK_MS = 10L
+        private const val ROUTE_EVERY_TICKS = 25
+
+        /** Tach readings arrive in steps, so they are smoothed more than the gearbox, which moves every tick. */
+        private const val TACH_SLEW_MS = 40f
+        private const val GEARBOX_SLEW_MS = 12f
+
         fun snapshotOutput(context: Context): EngineAudioRoute {
             val device = preferredOutput(context)
             val bluetooth = isBluetoothOutput(device)

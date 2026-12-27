@@ -4,6 +4,7 @@ import dev.is300h.obd.connection.ObdTransport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -44,7 +45,8 @@ class Elm327Session(
 
     suspend fun open() {
         collector?.cancel()
-        collector = scope.launch {
+        // UNDISPATCHED: listen before connect() returns, or the first bytes can be lost.
+        collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             transport.incoming.collect { bytes ->
                 val chunk = bytes.decodeToString()
                 var snapshot: String? = null

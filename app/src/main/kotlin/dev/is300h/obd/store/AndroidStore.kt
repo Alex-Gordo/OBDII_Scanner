@@ -48,9 +48,9 @@ class AndroidStore(context: Context) {
         get() = prefs.getBoolean("engine_allow_driving", false)
         set(value) { prefs.edit().putBoolean("engine_allow_driving", value).apply() }
 
-    var engineVirtual: Boolean
-        get() = prefs.getBoolean("engine_virtual", false)
-        set(value) { prefs.edit().putBoolean("engine_virtual", value).apply() }
+    var engineGears: Boolean
+        get() = prefs.getBoolean("engine_gears", true)
+        set(value) { prefs.edit().putBoolean("engine_gears", value).apply() }
 
     var engineSyncAuto: Boolean
         get() = prefs.getBoolean("engine_sync_auto", true)

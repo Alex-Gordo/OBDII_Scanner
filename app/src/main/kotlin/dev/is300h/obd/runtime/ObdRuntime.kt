@@ -16,9 +16,12 @@ import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.CabinAudioEngine
 import dev.is300h.obd.audio.EngineAudioRoute
 import dev.is300h.obd.audio.NativeEngineSound
+import dev.is300h.obd.audio.EngineDemoRun
+import dev.is300h.obd.audio.EngineDrive
 import dev.is300h.obd.audio.EngineSoundPlayer
 import dev.is300h.obd.audio.EngineSoundPolicy
 import dev.is300h.obd.audio.EngineSoundSync
+import dev.is300h.obd.audio.PedalScale
 import dev.is300h.obd.audio.ChannelMode
 import dev.is300h.obd.audio.CleanVolumeFinder
 import dev.is300h.obd.audio.DemoMeasurement
@@ -68,6 +71,7 @@ import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
 import dev.is300h.obd.report.PdfReport
 import dev.is300h.obd.session.DashboardPoller
+import dev.is300h.obd.session.DriveSampler
 import dev.is300h.obd.session.DiagnosticPoller
 import dev.is300h.obd.session.HybridPoller
 import dev.is300h.obd.store.AndroidStore
@@ -95,6 +99,9 @@ import java.util.concurrent.Executors
 import java.io.File
 import java.util.Calendar
 
+/** How often the hybrid queries run while the engine sound follows the car. */
+private const val HYBRID_EVERY_CYCLES = 4
+
 /**
  * Process-wide OBD session so the UI and the foreground trip service share one
  * connection. Business logic stays in :shared; this class is Android glue.
@@ -120,7 +127,7 @@ class ObdRuntime(private val context: Context) {
             engineVolume = store.engineVolume,
             engineParkedOnly = store.engineParkedOnly,
             engineAllowDriving = store.engineAllowDriving,
-            engineVirtual = store.engineVirtual,
+            engineGears = store.engineGears,
             engineSyncAuto = store.engineSyncAuto,
             engineSyncMs = store.engineSyncMs,
             engineIndex = resolvedEngineIndex(),
@@ -161,7 +168,9 @@ class ObdRuntime(private val context: Context) {
     private var driveRpm = 0f
     private var driveSpeed: Float? = 0f
     private var driveLoad = 0.15f
-    private var drivePower = 0f
+    private var engineDrive: EngineDrive? = null
+    private var engineDemoDrive: EngineDrive? = null
+    private val pedalScale = PedalScale()
     private var alertEngine = AlertEngine(store.alertSettings())
     val healthSession = BatteryHealthSession()
     val explorer = PidExplorer()
@@ -301,6 +310,7 @@ class ObdRuntime(private val context: Context) {
         disconnectInternal(saveTrip = true)
         voltageTrend.clear()
         dtcTick = 0
+        pedalScale.reset()
         _state.update {
             it.forNewConnection().copy(connecting = true, status = "Connecting to ${next.displayName}…")
         }
@@ -421,11 +431,16 @@ class ObdRuntime(private val context: Context) {
         pollJob = scope.launch {
             val session = session ?: return@launch
             val dash = DashboardPoller(session)
+            val drive = DriveSampler(session)
+            var cycle = 0
             val diag = DiagnosticPoller(session)
             while (isActive) {
                 val screen = _state.value.screen
                 try {
-                    var live = dash.poll(_state.value.live)
+                    val followDrive = followsDrive()
+                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }) { sample ->
+                        _state.update { it.copy(live = sample) }
+                    }
                     live = diag.pollTripPids(live)
                     voltageTrend.add(System.currentTimeMillis(), live.controlModuleVoltage)
                     _state.update { it.copy(live = live, voltageTrend = voltageTrend.snapshot()) }
@@ -434,7 +449,13 @@ class ObdRuntime(private val context: Context) {
                             screen == AppScreen.HEALTH || screen == AppScreen.ALERTS ||
                             logger.isLogging || trip != null)
                     val includePowertrain = screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID
-                    val hybrid = if (needHybrid) {
+                    // The hybrid queries take the bus for a while. While the engine sound follows the
+                    // car they run less often, unless a test or a log needs every reading.
+                    val everyCycle = !followDrive || logger.isLogging ||
+                        (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE)
+                    val hybrid = if (needHybrid && !everyCycle && cycle++ % HYBRID_EVERY_CYCLES != 0) {
+                        _state.value.hybrid
+                    } else if (needHybrid) {
                         HybridPoller(session, _state.value.profile).poll(includePowertrain)
                     } else {
                         HybridSnapshot()
@@ -474,9 +495,27 @@ class ObdRuntime(private val context: Context) {
                     // Count the gap as "no data" instead of filling it in from the next reading.
                     trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), Mode01Decoder.LiveSample(), HybridSnapshot()))
                 }
-                delay(if (_state.value.profile.hasCentralGateway) 400 else 250)
+                val pause = if (_state.value.profile.hasCentralGateway) 400L else 250L
+                if (followsDrive()) followDrive(drive, pause) else delay(pause)
             }
         }
+    }
+
+    /** True while the simulated gears are playing and need quick speed and pedal readings. */
+    private fun followsDrive(): Boolean {
+        val state = _state.value
+        return state.engineSound && state.engineGears && !state.engineSoundMutedMoving && engineForeground && !engineClosed
+    }
+
+    /** Spend the pause between poll cycles on speed and pedal. A gateway car gets one reading, not two. */
+    private suspend fun followDrive(drive: DriveSampler, pauseMs: Long) {
+        val readings = if (_state.value.profile.hasCentralGateway) 1 else 2
+        repeat(readings) {
+            delay(pauseMs / (readings + 1))
+            val live = drive.poll(_state.value.live)
+            _state.update { it.copy(live = live) }
+        }
+        delay(pauseMs / (readings + 1))
     }
 
     fun sendTerminal(command: String) {
@@ -557,9 +596,9 @@ class ObdRuntime(private val context: Context) {
         syncEngineSound()
     }
 
-    fun setEngineVirtual(enabled: Boolean) {
-        store.engineVirtual = enabled
-        _state.update { it.copy(engineVirtual = enabled) }
+    fun setEngineGears(enabled: Boolean) {
+        store.engineGears = enabled
+        _state.update { it.copy(engineGears = enabled) }
         syncEngineSound()
     }
 
@@ -605,11 +644,16 @@ class ObdRuntime(private val context: Context) {
         return names[index.coerceIn(0, names.lastIndex)]
     }
 
-    fun updateEngineDrive(rpm: Float, speedKmh: Float?, load: Float, powerKw: Float) {
+    /**
+     * [speedKmh] decides whether the sound may play. [roadSpeedKmh] drives the
+     * simulated gears and differs only in the offline demo, which counts as parked.
+     */
+    fun updateEngineDrive(rpm: Float, speedKmh: Float?, roadSpeedKmh: Float?, load: Float, powerKw: Float) {
         driveRpm = rpm
         driveSpeed = speedKmh
         driveLoad = load
-        drivePower = powerKw
+        val pedal = _state.value.live.acceleratorPedalPct?.let { pedalScale.fraction(it.toFloat()) }
+        engineDrive = roadSpeedKmh?.let { EngineDrive(it, pedal, powerKw) }
         syncEngineSound()
     }
 
@@ -619,15 +663,26 @@ class ObdRuntime(private val context: Context) {
             val started = System.nanoTime()
             while (isActive) {
                 val t = (System.nanoTime() - started) / 1_000_000_000f
-                val rpm = demoRevRpm(t) ?: break
+                val gears = _state.value.engineGears
+                val rpm = if (gears) demoGearsRpm(t) else demoRevRpm(t)
+                if (rpm == null) break
+                engineDemoDrive = if (gears) EngineDrive(EngineDemoRun.speedKmh(t), EngineDemoRun.pedal(t), 0f) else null
                 _state.update { it.copy(engineDemoRpm = rpm) }
                 syncEngineSound()
                 delay(16)
             }
+            engineDemoDrive = null
             _state.update { it.copy(engineDemoRpm = null) }
             syncEngineSound()
         }
         syncEngineSound()
+    }
+
+    /** The needle follows the simulated gearbox during the demo, so the shifts are visible. */
+    private fun demoGearsRpm(t: Float): Float? = when {
+        t >= EngineDemoRun.SECONDS -> null
+        t < 0.3f -> 900f
+        else -> enginePlayer.gearboxRpm.coerceAtMost(9_000f)
     }
 
     private fun demoRevRpm(t: Float): Float? = when {
@@ -650,12 +705,8 @@ class ObdRuntime(private val context: Context) {
             allowDriving = state.engineAllowDriving,
             demoRev = demo,
         )
-        val rpm = state.engineDemoRpm ?: EngineSoundPolicy.synthRpm(
-            actualRpm = driveRpm,
-            speedKmh = driveSpeed ?: 0f,
-            powerKw = drivePower,
-            virtualEngine = state.engineVirtual,
-        )
+        val gears = if (!state.engineGears) null else if (demo) engineDemoDrive else engineDrive
+        val rpm = state.engineDemoRpm ?: driveRpm.coerceAtLeast(0f)
         val load = if (demo) 0.35f + (rpm / 8_000f) * 0.6f else driveLoad
         val now = System.nanoTime()
         val latency = EngineSoundSync.effectiveLatencyMs(
@@ -675,9 +726,11 @@ class ObdRuntime(private val context: Context) {
             if (now - lastSoundRpmAtNs > 400_000_000L) lastLedRpm = rpm
             lastLedRpm
         }
-        enginePlayer.update(ledRpm, load, state.engineVolume, play)
+        // With gears on and no road speed there is nothing to simulate, so stay silent.
+        val audible = play && (gears != null || !state.engineGears)
+        enginePlayer.update(ledRpm, load, state.engineVolume, audible, gears, latency / 1000f)
         val wantPlay = engineForeground && !engineClosed && (state.engineSound || demo)
-        if (wantPlay && kotlin.math.abs(ledRpm - rpm) > 1f) {
+        if (wantPlay && gears == null && kotlin.math.abs(ledRpm - rpm) > 1f) {
             leadSettleJob?.cancel()
             leadSettleJob = engineScope.launch {
                 delay(420L)

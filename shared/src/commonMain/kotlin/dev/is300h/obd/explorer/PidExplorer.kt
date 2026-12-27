@@ -49,8 +49,9 @@ class PidExplorer(private val maxSamples: Int = MAX_SAMPLES) {
         val request = header.trim().replace(" ", "").uppercase()
         if (request == FUNCTIONAL_HEADER) return ExplorerTarget.Everyone
         val response = Fmt.hex(request.toInt(16) + 8, 3)
-        if (!SafetyFilter.checkHeader(response).allowed) {
-            return ExplorerTarget.Rejected("CAN header $request has no reply address. Use 700 to 7F7.")
+        val reply = SafetyFilter.checkHeader(response)
+        if (!reply.allowed) {
+            return ExplorerTarget.Rejected("CAN header $request cannot be used: its reply address is $response. ${reply.reason}")
         }
         return ExplorerTarget.Ecu(request, response)
     }

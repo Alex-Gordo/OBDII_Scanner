@@ -79,6 +79,7 @@ fun ObdApp(viewModel: ObdViewModel) {
         state.live.rpm,
         state.live.speedKmh,
         state.live.throttlePct,
+        state.live.acceleratorPedalPct,
         state.live.engineLoadPct,
         state.hybrid.packPowerKw,
         state.engineDemoRpm,
@@ -87,6 +88,7 @@ fun ObdApp(viewModel: ObdViewModel) {
             rpm = state.live.rpm?.toFloat() ?: 0f,
             // Connected without a speed reading stays null, so "Parked only" keeps the sound muted.
             speedKmh = state.live.speedKmh?.toFloat() ?: if (state.connectedName == null) 0f else null,
+            roadSpeedKmh = state.live.speedKmh?.toFloat(),
             load = dev.is300h.obd.audio.EngineSoundPolicy.load(
                 state.live.throttlePct?.toFloat(),
                 state.live.engineLoadPct?.toFloat(),

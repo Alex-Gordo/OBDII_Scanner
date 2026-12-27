@@ -80,6 +80,7 @@ std::atomic<float> gRpm{0.f};
 std::atomic<float> gLoad{0.2f};
 std::atomic<float> gVolume{0.55f};
 std::atomic<int> gAudible{0};
+std::atomic<float> gSlewMs{40.f};
 std::atomic<bool> gWantedRunning{false};
 std::atomic<int64_t> gLastRestartNs{0};
 
@@ -144,7 +145,7 @@ bool oboe_start(int engineIndex) {
         gWantedRunning.store(false);
         return false;
     }
-    fo_set_target(core, gRpm.load(), gLoad.load(), gVolume.load(), gAudible.load());
+    fo_set_target(core, gRpm.load(), gLoad.load(), gVolume.load(), gAudible.load(), 0, gSlewMs.load());
     gCallback.core_.store(core);
     if (!openStreamLocked()) {
         gCallback.core_.store(nullptr);
@@ -175,14 +176,15 @@ void oboe_set_engine(int engineIndex) {
     if (core) fo_set_engine(core, engineIndex);
 }
 
-void oboe_set_target(float rpm, float load, float volume, int audible) {
+void oboe_set_target(float rpm, float load, float volume, int audible, int cut, float slewMs) {
     gRpm.store(rpm);
     gLoad.store(load);
     gVolume.store(volume);
     gAudible.store(audible);
+    gSlewMs.store(slewMs);
     std::lock_guard<std::mutex> lock(gLock);
     void* core = gCallback.core_.load();
-    if (core) fo_set_target(core, rpm, load, volume, audible);
+    if (core) fo_set_target(core, rpm, load, volume, audible, cut, slewMs);
     if (!gWantedRunning.load() || !gCallback.restart_.load()) return;
     const int64_t now = nowNs();
     const int64_t last = gLastRestartNs.load();
@@ -196,6 +198,11 @@ void oboe_set_target(float rpm, float load, float volume, int audible) {
     }
     if (!gWantedRunning.load()) return;
     if (!openStreamLocked()) gCallback.restart_.store(true);
+}
+
+void oboe_gear_in() {
+    std::lock_guard<std::mutex> lock(gLock);
+    fo_gear_in(gCallback.core_.load());
 }
 
 float oboe_latency_ms() {

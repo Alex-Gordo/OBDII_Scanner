@@ -70,5 +70,6 @@ class PidExplorerTest {
         for (header in listOf("7F8", "7FF", "750", "748", "123", "18DB33F1")) {
             assertTrue(explorer.target(header) is ExplorerTarget.Rejected, header)
         }
+        assertTrue((explorer.target("748") as ExplorerTarget.Rejected).reason.contains("750"))
     }
 }

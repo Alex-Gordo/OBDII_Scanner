@@ -56,6 +56,7 @@ This file records **publicly documented** diagnostic requests used by the starte
 | `012F` | Fuel level | `A*100/255` % | SAE |
 | `0131` | Distance since codes cleared | `256A+B` km | SAE |
 | `0142` | Control-module voltage | `(256A+B)/1000` V | SAE |
+| `0149` | Accelerator pedal position D | `A*100/255` %, rests above zero. Engine sound only. Not verified on the Lexus. | SAE |
 | `015E` | Engine fuel rate | `(256A+B)*0.05` L/h | SAE |
 | `015B` on `7E2` | Hybrid pack remaining charge | `A*100/255` % (same ratio as community `A*20/51`) | SAE / High |
 | `019A` on `7E2` | HEV battery voltage / current | 6 data bytes: A support, C/D `raw/64` V, E/F signed `/10` A | SAE; Pelican marks support on some IS/ES years |
