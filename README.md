@@ -150,7 +150,7 @@ Allowed reads: Mode `01`, `02`, `03`, `05`, `06`, `07`, `09`, `0A`, Toyota `13`,
 
 AT commands are a short allowlist too: the init and ECU-selection commands above, plus `ATI`, `ATRV`, `ATDP`, and `ATDPN`. Everything else is rejected, because some adapter settings change what reaches the car. After `ATCAF0`, for example, the engine-load request `0104` becomes a clear-codes frame. `ATPP` (permanent adapter settings) is blocked as well. A line break is rejected so a second request cannot follow.
 
-CAN headers must be 11-bit diagnostic addresses, `700` to `7FF`, in the explorer and in `ATSH` / `ATCRA` / `ATFCSH`.
+CAN headers must be 11-bit diagnostic addresses, `700` to `7FF`, in the explorer and in `ATSH` / `ATCRA` / `ATFCSH`. `750` is blocked: Toyota reads the first byte there as an ECU number, so a read could arrive as a clear-codes request.
 
 Explorer, used-car, and health tools may send only `01` / `03` / `07` / `09` / `0A` / `13` / `21` / `22`. They do not send AT commands.
 

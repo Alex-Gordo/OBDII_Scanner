@@ -479,11 +479,14 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun sendTerminal(command: String) {
-        scope.launch {
-            val session = session ?: return@launch
+        scope.launchReporting(onError = { reportFailure("Terminal command failed", it) }) {
+            val session = session ?: return@launchReporting
             session.withBus { session.send(command, timeoutMs = 8_000) }
         }
     }
+
+    private fun reportFailure(what: String, error: Throwable) =
+        _state.update { it.copy(status = "$what: ${error.message}") }
 
     fun startLogging() {
         val file = logger.start(_state.value.profile.id)
@@ -772,8 +775,8 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun runUsedCarCheck() {
-        scope.launch {
-            val session = session ?: return@launch
+        scope.launchReporting(onError = { reportFailure("Used-car check failed", it) }) {
+            val session = session ?: return@launchReporting
             _state.update { it.copy(status = "Running used-car check…") }
             val diag = DiagnosticPoller(session)
             val readiness = diag.readReadiness()
@@ -838,8 +841,13 @@ class ObdRuntime(private val context: Context) {
             listOf(compact)
         }
         explorer.clear()
-        explorerJob = scope.launch {
-            val session = session ?: return@launch
+        explorerJob = scope.launchReporting(
+            onError = { error ->
+                reportFailure("Explorer stopped", error)
+                _state.update { it.copy(explorerMessage = "Explorer stopped: ${error.message}") }
+            },
+        ) {
+            val session = session ?: return@launchReporting
             _state.update { it.copy(explorerMessage = "Polling ${requests.size} request(s) on $header", explorerRunning = true) }
             try {
                 while (isActive) {
@@ -847,7 +855,7 @@ class ObdRuntime(private val context: Context) {
                         val gate = SafetyFilter.checkExplorer(req)
                         if (!gate.allowed) {
                             _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
-                            return@launch
+                            return@launchReporting
                         }
                         // One request at a time so dashboard, hybrid, and alert polls can run between explorer reads.
                         val raw = session.withBus {

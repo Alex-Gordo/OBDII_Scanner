@@ -50,6 +50,13 @@ object SafetyFilter {
     /** 11-bit IDs used for diagnostics. Lower IDs carry the car's own control traffic. */
     private val DIAGNOSTIC_IDS = 0x700..0x7FF
 
+    /**
+     * Toyota shares 750 between several ECUs and reads the first byte as the ECU
+     * number. The adapter puts the length there, so "0104" (sent as 02 01 04)
+     * would mean "ECU 2, length 1, service 04", clear DTCs.
+     */
+    private const val SHARED_TOYOTA_ID = 0x750
+
     data class Decision(val allowed: Boolean, val reason: String? = null)
 
     fun check(command: String): Decision {
@@ -116,6 +123,9 @@ object SafetyFilter {
         }
         if (hex.toInt(16) !in DIAGNOSTIC_IDS) {
             return Decision(false, "CAN header must be a diagnostic address, 700 to 7FF")
+        }
+        if (hex.toInt(16) == SHARED_TOYOTA_ID) {
+            return Decision(false, "CAN header 750 is blocked: it can turn a read into a clear-codes request")
         }
         return Decision(true)
     }

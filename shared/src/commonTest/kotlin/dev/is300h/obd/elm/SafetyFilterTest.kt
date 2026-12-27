@@ -64,13 +64,22 @@ class SafetyFilterTest {
 
     @Test
     fun headersMustBeDiagnosticAddresses() {
-        listOf("7DF", "7E2", "7D2", "747", "750").forEach { assertTrue(SafetyFilter.checkHeader(it).allowed, it) }
+        listOf("7DF", "7E2", "7D2", "747", "74F", "751").forEach { assertTrue(SafetyFilter.checkHeader(it).allowed, it) }
         listOf("025", "6FF", "800", "7E", "18DAF110", "GGG", "").forEach {
             assertFalse(SafetyFilter.checkHeader(it).allowed, it)
         }
         assertFalse(SafetyFilter.check("ATSH025").allowed)
         assertFalse(SafetyFilter.check("ATFCSH025").allowed)
         assertFalse(SafetyFilter.check("ATSH").allowed)
+    }
+
+    /** 750 reads the first byte as an ECU number, so 0104 would arrive as "ECU 2, clear codes". */
+    @Test
+    fun blocksTheSharedToyotaAddress() {
+        listOf("750", " 7 50 ").forEach { assertFalse(SafetyFilter.checkHeader(it).allowed, it) }
+        listOf("ATSH750", "at sh 750", "ATFCSH750", "ATCRA750").forEach {
+            assertFalse(SafetyFilter.check(it).allowed, it)
+        }
     }
 
     @Test
