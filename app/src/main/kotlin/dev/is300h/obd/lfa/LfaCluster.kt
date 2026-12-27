@@ -101,10 +101,12 @@ fun LfaCluster(
         // Ring stays the same size in the menu state. Labels sit outside the side arcs.
         // Portrait dashboard shrinks ~28 dp so the cards and alerts can sit unclipped.
         // Portrait menu shrinks ~18 dp and leaves room for the warning-lamp row.
-        val diameter = when {
-            landscape -> h * 0.57f
-            menuOpen -> (w * 0.62f - with(density) { 18.dp.toPx() }).coerceAtLeast(w * 0.52f)
-            else -> (w * 0.62f - with(density) { 28.dp.toPx() }).coerceAtLeast(w * 0.52f)
+        val slideT = pose.slide.coerceIn(0f, 1f)
+        val portraitShrink = with(density) { (28.dp.toPx() + (18.dp.toPx() - 28.dp.toPx()) * slideT) }
+        val diameter = if (landscape) {
+            h * 0.57f
+        } else {
+            (w * 0.62f - portraitShrink).coerceAtLeast(w * 0.52f)
         }
         val radius = diameter / 2f
         val gaugeExtent = radius * 1.48f
@@ -235,7 +237,7 @@ private fun TachAssembly(
         target
     }
     val ev = reading.ev && pose.startup >= 0.98f
-    val measurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer(cacheSize = 32)
     Box(Modifier.offset(left, top).size(boxDp).graphicsLayer { this.alpha = alpha }) {
         Canvas(Modifier.fillMaxSize()) {
             // bezel -> black face -> band/ticks -> numerals -> redline rim -> needle -> plates -> text -> hub
@@ -564,7 +566,7 @@ internal fun readoutPlates(
     }
 
     val odo = measurer.measure(
-        "${reading.odometerKm.roundToInt()} km",
+        reading.odometerKm?.let { "${it.roundToInt()} km" } ?: "— km",
         TextStyle(fontSize = with(density) { (radiusPx * 0.042f).toSp() }),
     )
     val odoTop = 0.345f
@@ -719,7 +721,7 @@ private fun DrawScope.drawCenterStack(
         val t = ((LfaMath.powerFraction(reading.packKw) + 1f) * 0.5f).coerceIn(0f, 1f)
         drawCircle(Color.White, radius = meterH * 0.28f, center = Offset(left + meterW * t, y))
     }
-    val odoText = "${reading.odometerKm.roundToInt()} km"
+    val odoText = reading.odometerKm?.let { "${it.roundToInt()} km" } ?: "— km"
     val odoStyle = TextStyle(color = Color.White, fontSize = with(density) { (radius * 0.042f).toSp() })
     val odoLayout = measurer.measure(odoText, odoStyle)
     val odoTop = yOf(0.345f)
@@ -956,9 +958,9 @@ private fun DrawScope.drawWarningLamps(
     reading: ClusterReading,
     alpha: Float,
 ) {
-    val batteryOn = reading.warningLamps || (reading.volts ?: 12.4f) < 12.1f
-    val engineOn = reading.warningLamps
-    val coolantOn = reading.warningLamps || (reading.coolantC ?: 89f) >= 105f
+    val batteryOn = reading.warnBattery || (reading.volts != null && reading.volts < 12.1f)
+    val engineOn = reading.warnCheckEngine
+    val coolantOn = reading.warnCoolant || (reading.coolantC != null && reading.coolantC >= 105f)
     // Sit under the Fuel caption, clear of the 62% value and the arc ticks.
     val rowY = cy + radius * 1.58f
     val rowX = cx - radius * 1.18f
@@ -1335,7 +1337,11 @@ private fun MenuBody(
                 Info("SCORE", "${reading.healthScore ?: "—"} / 100")
                 Info("MIN / MAX", "${fmt(reading.blockMin)} / ${fmt(reading.blockMax)} V")
                 Info("DELTA", "${fmt(reading.blockDelta)} V")
-                BlockStrip(reading.blocks)
+                if (reading.blocks.isEmpty()) {
+                    Text("Waiting for HV block data", color = Muted, fontSize = 15.sp)
+                } else {
+                    BlockStrip(reading.blocks)
+                }
             }
             ClusterMenu.AUDIO -> {
                 Info("STAGE", "Stage 1 · head unit")
@@ -1343,12 +1349,19 @@ private fun MenuBody(
                 RtaMini(reading)
                 Info("ADVICE", reading.audioAdvice)
             }
-            ClusterMenu.ALERTS -> reading.alerts.forEach { alert ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(alert.severity, color = alertColor(alert.severity), fontSize = 15.sp, modifier = Modifier.width(58.dp), maxLines = 1)
-                    Column(Modifier.weight(1f)) {
-                        Text(keepUnits(alert.title), color = Color.White, fontSize = 16.sp, maxLines = 2)
-                        Text(keepUnits(alert.detail), color = Muted, fontSize = 14.sp, maxLines = 1)
+            ClusterMenu.ALERTS -> {
+                val active = reading.alerts.filter { it.severity != "OK" }
+                if (active.isEmpty()) {
+                    Text("No active alerts", color = Silver, fontSize = 16.sp)
+                } else {
+                    active.forEach { alert ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(alert.severity, color = alertColor(alert.severity), fontSize = 15.sp, modifier = Modifier.width(58.dp), maxLines = 1)
+                            Column(Modifier.weight(1f)) {
+                                Text(keepUnits(alert.title), color = Color.White, fontSize = 16.sp, maxLines = 2)
+                                Text(keepUnits(alert.detail), color = Muted, fontSize = 14.sp, maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
@@ -1400,7 +1413,7 @@ private fun FaceChoice(label: String, selected: Boolean, enabled: Boolean, onCli
 
 @Composable
 private fun Info(label: String, value: String) {
-    val measurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer(cacheSize = 32)
     val density = LocalDensity.current
     val labelStyle = TextStyle(color = Muted, fontSize = 15.sp)
     val valueStyle = TextStyle(color = Color.White, fontSize = 16.sp)
@@ -1438,13 +1451,19 @@ private fun Info(label: String, value: String) {
 private fun BlockStrip(blocks: List<Float>) {
     Canvas(Modifier.fillMaxWidth().height(34.dp)) {
         if (blocks.isEmpty()) return@Canvas
+        val minV = blocks.min()
+        val maxV = blocks.max()
+        val lo = minV - 0.1f
+        val hi = maxOf(maxV + 0.1f, lo + 0.4f)
+        val span = (hi - lo).coerceAtLeast(0.4f)
         val barW = size.width / blocks.size
+        val barWidth = (barW - 2f).coerceAtLeast(1f)
         blocks.forEachIndexed { index, v ->
-            val bh = ((v - 14.2f) / 0.4f * size.height).coerceIn(4f, size.height)
+            val bh = ((v - lo) / span * size.height).coerceIn(4f, size.height)
             drawRect(
-                if (v == blocks.min() || v == blocks.max()) Amber else Cyan,
+                if (v == minV || v == maxV) Amber else Cyan,
                 Offset(index * barW + 1f, size.height - bh),
-                Size(barW - 2f, bh),
+                Size(barWidth, bh),
             )
         }
     }
@@ -1457,6 +1476,7 @@ private fun RtaMini(reading: ClusterReading) {
         fun y(db: Float) = mid - db / 4f * mid * 0.8f
         val measured = Path()
         val target = Path()
+        if (reading.rtaDb.isEmpty()) return@Canvas
         reading.rtaDb.forEachIndexed { i, db ->
             val x = size.width * (i + 0.5f) / reading.rtaDb.size
             if (i == 0) measured.moveTo(x, y(db)) else measured.lineTo(x, y(db))

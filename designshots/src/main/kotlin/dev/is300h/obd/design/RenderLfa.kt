@@ -113,7 +113,9 @@ private fun warningReading() = ClusterReading(
     packKw = 12f,
     coolantC = 108f,
     volts = 11.7f,
-    warningLamps = true,
+    warnBattery = true,
+    warnCheckEngine = true,
+    warnCoolant = true,
     alerts = listOf(
         dev.is300h.obd.lfa.ClusterAlert("HIGH", "Coolant 108 °C", "Above 105 °C"),
         dev.is300h.obd.lfa.ClusterAlert("HIGH", "12 V system 11.70 V", "Below 12.1 V"),

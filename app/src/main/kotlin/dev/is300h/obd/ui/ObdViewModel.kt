@@ -101,6 +101,13 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
     fun setLfaCluster(enabled: Boolean) = runtime.setLfaCluster(enabled)
     fun setLfaSport(enabled: Boolean) = runtime.setLfaSport(enabled)
+
+    var lfaStartupPlayed: Boolean = false
+        private set
+
+    fun markLfaStartupPlayed() {
+        lfaStartupPlayed = true
+    }
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
     fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)
     fun startHealthTest() = runtime.startHealthTest()
