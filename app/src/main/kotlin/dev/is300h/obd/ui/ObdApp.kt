@@ -70,6 +70,10 @@ import dev.is300h.obd.vehicle.VehicleProfiles
 fun ObdApp(viewModel: ObdViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    if (state.lfaCluster) {
+        LfaHost(state, viewModel)
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -158,6 +162,10 @@ private fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnecte
                 viewModel.setAutoStart(it)
                 if (it) onConnectedHint()
             })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("LFA cluster theme")
+            Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = viewModel::startScan) { Text("Scan") }
@@ -629,6 +637,13 @@ private fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
     var price by remember { mutableStateOf(state.fuelSettings.pricePerLiterIls.toString()) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Settings", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("LFA cluster theme")
+                Text("Moving-ring tach. Classic UI stays available.", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
+        }
         Text(FuelSettings.PLACEHOLDER_LABEL)
         if (state.fuelSettings.priceIsPlaceholder) {
             Text("Current value is still the editable placeholder, not a live official 95-octane price.")

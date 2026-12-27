@@ -34,3 +34,4 @@ rootProject.name = "Lexus Hybrid OBD"
 
 include(":app")
 include(":shared")
+include(":designshots")

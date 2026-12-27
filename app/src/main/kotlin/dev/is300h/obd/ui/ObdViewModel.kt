@@ -64,6 +64,8 @@ data class ObdUiState(
     val audioCompareB: String? = null,
     val audioDspText: String = "",
     val audioDspMode: Boolean = false,
+    val lfaCluster: Boolean = false,
+    val lfaSport: Boolean = false,
     val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
     val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
     val polarityB: dev.is300h.obd.audio.PolarityCapture? = null,
@@ -98,6 +100,15 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun shareLogIntent() = runtime.shareLogIntent()
     fun shareFile(file: File, mime: String) = runtime.shareFile(file, mime)
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
+    fun setLfaCluster(enabled: Boolean) = runtime.setLfaCluster(enabled)
+    fun setLfaSport(enabled: Boolean) = runtime.setLfaSport(enabled)
+
+    var lfaStartupPlayed: Boolean = false
+        private set
+
+    fun markLfaStartupPlayed() {
+        lfaStartupPlayed = true
+    }
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
     fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)
     fun startHealthTest() = runtime.startHealthTest()
