@@ -17,6 +17,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -25,7 +27,7 @@ internal val RowHeight = 48.dp
 internal val Line = Color(0xFF262C33)
 
 @Composable
-internal fun MenuRow(icon: LfaIcon, title: String, value: String, open: Boolean, onClick: () -> Unit) {
+internal fun MenuRow(icon: LfaIcon, title: String, value: String, open: Boolean, inset: Dp = 20.dp, onClick: () -> Unit) {
     val tint = if (open) Color.White else Color(0xFFA3ABB3)
     Row(
         Modifier
@@ -37,11 +39,11 @@ internal fun MenuRow(icon: LfaIcon, title: String, value: String, open: Boolean,
                     drawRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFB9C0C7))), size = Size(4.dp.toPx(), size.height))
                 } else {
                     val y = size.height - 1f
-                    drawLine(Line, Offset(20.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), 1.dp.toPx())
+                    drawLine(Line, Offset(inset.toPx(), y), Offset(size.width - 12.dp.toPx(), y), 1.dp.toPx())
                 }
             }
             .clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 16.dp),
+            .padding(start = inset, end = 16.dp.coerceAtMost(inset)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LfaGlyph(icon, tint, size = 22.dp)

@@ -59,14 +59,22 @@ object HealthScore {
      * This is a local band, not a remaining-years prediction.
      */
     fun outlook(score: Int, restDeltaV: Double?, loadDeltaV: Double?): String {
+        return when (band(score, restDeltaV, loadDeltaV)) {
+            HealthBand.GOOD ->
+                "Outlook: typical community band (pair delta often near 0.1–0.2 V)."
+            HealthBand.WATCH ->
+                "Outlook: watch band. Recheck after a few trips; community notes treat ~0.3 V as a watch line."
+            HealthBand.CHECK ->
+                "Outlook: elevated delta or score. Have a hybrid shop inspect the pack; this app cannot certify remaining life."
+        }
+    }
+
+    fun band(score: Int, restDeltaV: Double?, loadDeltaV: Double?): HealthBand {
         val load = loadDeltaV ?: restDeltaV
         return when {
-            score >= 85 && (load == null || load <= 0.20) ->
-                "Outlook: typical community band (pair delta often near 0.1–0.2 V)."
-            score >= 70 && (load == null || load <= 0.30) ->
-                "Outlook: watch band. Recheck after a few trips; community notes treat ~0.3 V as a watch line."
-            else ->
-                "Outlook: elevated delta or score. Have a hybrid shop inspect the pack; this app cannot certify remaining life."
+            score >= 85 && (load == null || load <= 0.20) -> HealthBand.GOOD
+            score >= 70 && (load == null || load <= 0.30) -> HealthBand.WATCH
+            else -> HealthBand.CHECK
         }
     }
 

@@ -50,6 +50,7 @@ private fun stills(): List<Still> {
             Still("$side-startup", parked, ClusterPose(startup = 0.36f)),
             Still("$side-small", midReading(), small = true),
             Still("$side-small-battery", warningReading(), ClusterPose(slide = 1f, menu = ClusterMenu.BATTERY), small = true),
+            Still("$side-small-alerts", warningReading(), ClusterPose(slide = 1f, menu = ClusterMenu.ALERTS), small = true),
             Still("$side-system-bars", midReading(), systemBars = true),
         ) + ClusterMenu.entries.drop(1).map { menu ->
             val reading = if (menu == ClusterMenu.ALERTS) warningReading() else driveReading(7.2f)

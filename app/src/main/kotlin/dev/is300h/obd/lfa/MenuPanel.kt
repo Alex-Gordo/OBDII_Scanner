@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.min
@@ -27,17 +28,17 @@ class ClusterActions(
     val onMenu: ((ClusterMenu) -> Unit)? = null,
     val onConnect: (() -> Unit)? = null,
     val onClassic: (() -> Unit)? = null,
+    val onBatteryTest: (() -> Unit)? = null,
     val onSport: ((Boolean) -> Unit)? = null,
     /** Extra controls shown inside the open Settings row. */
     val settingsExtra: (@Composable () -> Unit)? = null,
 )
 
-/** One list. The chosen row opens in place; the other rows keep a live value on the right. */
+/** Landscape menu: one list. The chosen row opens in place; the other rows keep a live value on the right. */
 @Composable
 internal fun MenuPanel(
     reading: ClusterReading,
     menu: ClusterMenu,
-    landscape: Boolean,
     sport: Boolean,
     actions: ClusterActions,
     modifier: Modifier,
@@ -50,8 +51,8 @@ internal fun MenuPanel(
     }
     Column(
         modifier
-            .drawBehind { drawPanel(landscape) }
-            .padding(end = if (landscape) 26.dp else 0.dp),
+            .drawBehind { drawPanel(landscape = true) }
+            .padding(end = 26.dp),
     ) {
         Text(
             "Menu",
@@ -73,15 +74,19 @@ internal fun MenuPanel(
                     ) { MenuBody(reading, item, sport, actions) }
                 }
             }
-            MenuRow(
-                LfaIcon.LINK,
-                if (reading.demo || !reading.connected) "Connect a car" else "Connection",
-                if (reading.demo) "Demo" else if (!reading.connected) "Not connected" else reading.profile,
-                open = false,
-            ) { actions.onConnect?.invoke() }
+            ConnectionRow(reading, actions)
         }
     }
 }
+
+@Composable
+internal fun ConnectionRow(reading: ClusterReading, actions: ClusterActions, inset: Dp = 20.dp) = MenuRow(
+    LfaIcon.LINK,
+    if (reading.demo || !reading.connected) "Connect a car" else "Connection",
+    if (reading.demo) "Demo" else if (!reading.connected) "Not connected" else reading.profile,
+    open = false,
+    inset = inset,
+) { actions.onConnect?.invoke() }
 
 internal fun summary(item: ClusterMenu, reading: ClusterReading): String = when (item) {
     ClusterMenu.DASHBOARD, ClusterMenu.SETTINGS -> ""
