@@ -1,5 +1,6 @@
 package dev.is300h.obd.pid
 
+import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.elm.Hex
 import dev.is300h.obd.elm.IsoTpAssembler
 
@@ -36,29 +37,21 @@ object DtcDecoder {
             2 -> 'B'
             else -> 'U'
         }
-        val d1 = (raw shr 12) and 0x3
-        val d2 = (raw shr 8) and 0xF
-        val d3 = (raw shr 4) and 0xF
-        val d4 = raw and 0xF
-        return "$family$d1${d2.toString(16).uppercase()}${d3.toString(16).uppercase()}${d4.toString(16).uppercase()}"
+        return "$family${(raw shr 12) and 0x3}${Fmt.hex(raw and 0xFFF, 3)}"
+    }
+
+    private fun replySid(kind: Kind): Int = when (kind) {
+        Kind.STORED -> 0x43
+        Kind.PENDING -> 0x47
+        Kind.PERMANENT -> 0x4A
+        Kind.TOYOTA_ENHANCED -> 0x53 // Toyota Mode 13 positive response, community
     }
 
     /** [declaredSize] is the full length announced by the ECU, when the payload was cut short. */
-    fun decodePayload(
-        payload: ByteArray,
-        kind: Kind,
-        source: String,
-        declaredSize: Int = payload.size,
-    ): List<Dtc> {
+    fun decodePayload(payload: ByteArray, kind: Kind, source: String, declaredSize: Int = payload.size): List<Dtc> {
         if (payload.isEmpty()) return emptyList()
         val sid = Hex.u8(payload[0])
-        val expected = when (kind) {
-            Kind.STORED -> 0x43
-            Kind.PENDING -> 0x47
-            Kind.PERMANENT -> 0x4A
-            Kind.TOYOTA_ENHANCED -> sid
-        }
-        if (kind != Kind.TOYOTA_ENHANCED && sid != expected) return emptyList()
+        if (kind != Kind.TOYOTA_ENHANCED && sid != replySid(kind)) return emptyList()
         var data = payload.copyOfRange(1, payload.size)
         // Some ECUs prefix a count byte. If the full length after the SID is odd, drop it.
         // Judge by the announced length: a cut reply can have either parity.
@@ -76,12 +69,7 @@ object DtcDecoder {
     }
 
     fun decodeFromRaw(raw: String, kind: Kind, source: String, preferCanId: String? = "7E8"): Reading {
-        val sid = when (kind) {
-            Kind.STORED -> 0x43
-            Kind.PENDING -> 0x47
-            Kind.PERMANENT -> 0x4A
-            Kind.TOYOTA_ENHANCED -> 0x53 // Toyota Mode 13 positive response, community
-        }
+        val sid = replySid(kind)
         val messages = IsoTpAssembler.assemble(raw)
         val ordered = if (preferCanId != null) {
             messages.sortedBy { if (it.canId.equals(preferCanId, ignoreCase = true)) 0 else 1 }

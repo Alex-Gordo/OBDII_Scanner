@@ -1,0 +1,57 @@
+package dev.is300h.obd.connection
+
+import dev.is300h.obd.vehicle.VehicleProfile
+import dev.is300h.obd.vehicle.VehicleProfiles
+
+internal const val NO_DATA = "NO DATA"
+
+/** The simulated ECUs. Replies are in MockMode01, MockMode21, and MockMode22. */
+internal class MockCar(
+    val profile: VehicleProfile,
+    /** What the engine ECU still holds. Empty after a clear request gets through. */
+    var storedCodes: List<Int>,
+    private val adapter: MockAdapter,
+) {
+    var silentPids: Set<Int> = emptySet()
+    var tick = 0
+
+    val drive: DriveSample get() = mockDrive(tick, profile)
+    val isEs: Boolean get() = profile.id == VehicleProfiles.ES_300H_2019.id
+
+    /** The hybrid ECU hears its own header and the functional one. */
+    val onHybridEcu: Boolean
+        get() = profile.hybridSupported && (adapter.header == "7E2" || adapter.header == "7DF")
+
+    fun frame(canId: String, payload: ByteArray): String = adapter.frame(canId, payload)
+
+    fun blocks(): List<Double> = mockBlocks(profile, drive.blockSpreadV)
+
+    fun socByte(): Byte = (drive.soc * 255.0 / 100.0).toInt().toByte()
+
+    fun reply(cmd: String): String = when {
+        cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
+        cmd == "03" -> storedCodesReply()
+        cmd == "04" -> {
+            storedCodes = emptyList()
+            frame("7E8", byteArrayOf(0x44))
+        }
+        cmd == "07" -> frame("7E8", byteArrayOf(0x47, 0x00, 0x00))
+        cmd == "0A" -> frame("7E8", byteArrayOf(0x4A, 0x00, 0x00))
+        cmd == "13" -> if (onHybridEcu) frame("7EA", byteArrayOf(0x53, 0x00, 0x00)) else NO_DATA
+        cmd.startsWith("21") -> mode21(cmd)
+        cmd.startsWith("22") -> mode22(cmd)
+        else -> NO_DATA
+    }
+
+    /** CAN Mode 03 reply: SID, number of codes, then two bytes per code. */
+    private fun storedCodesReply(): String =
+        frame("7E8", byteArrayOf(0x43, storedCodes.size.toByte()) + words(storedCodes))
+}
+
+/** Big-endian 16-bit words, the way Toyota and SAE replies pack them. */
+internal fun words(values: List<Int>): ByteArray =
+    values.flatMap { listOf((it shr 8).toByte(), it.toByte()) }.toByteArray()
+
+internal fun words(vararg values: Int): ByteArray = words(values.toList())
+
+internal fun tempWord(celsius: Double): Int = ((celsius + 50.0) * 65535.0 / 255.9).toInt()

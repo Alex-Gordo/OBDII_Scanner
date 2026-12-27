@@ -10,10 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -32,17 +29,7 @@ class DeviceScanner(private val context: Context) {
     private val bleCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val device = result.device ?: return
-            upsert(
-                DiscoveredDevice(
-                    id = "ble:${device.address}",
-                    name = device.safeName(),
-                    kind = TransportKind.BLE,
-                    address = device.address,
-                    rssi = result.rssi,
-                    bonded = device.bondState == BluetoothDevice.BOND_BONDED,
-                    likelyObd = AdapterNames.looksLikeObdAdapter(device.safeName()),
-                ),
-            )
+            found(foundDevice(device, TransportKind.BLE, rssi = result.rssi))
         }
     }
 
@@ -55,37 +42,19 @@ class DeviceScanner(private val context: Context) {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
             } ?: return
-            upsert(
-                DiscoveredDevice(
-                    id = "spp:${device.address}",
-                    name = device.safeName(),
-                    kind = TransportKind.CLASSIC_SPP,
-                    address = device.address,
-                    bonded = device.bondState == BluetoothDevice.BOND_BONDED,
-                    likelyObd = AdapterNames.looksLikeObdAdapter(device.safeName()),
-                ),
-            )
+            found(foundDevice(device, TransportKind.CLASSIC_SPP))
         }
     }
 
     /** @return null when the scan started, otherwise a status the UI can show. */
     @SuppressLint("MissingPermission")
     fun start(): String? {
-        missingPermission()?.let { return it }
+        missingScanPermission(context)?.let { return it }
         val adapter = bluetooth ?: return "Bluetooth is not available on this phone."
         _devices.value = emptyList()
         try {
             adapter.bondedDevices.orEmpty().forEach { device ->
-                upsert(
-                    DiscoveredDevice(
-                        id = "spp:${device.address}",
-                        name = device.safeName(),
-                        kind = TransportKind.CLASSIC_SPP,
-                        address = device.address,
-                        bonded = true,
-                        likelyObd = AdapterNames.looksLikeObdAdapter(device.safeName()),
-                    ),
-                )
+                found(foundDevice(device, TransportKind.CLASSIC_SPP, bonded = true))
             }
         } catch (_: SecurityException) {
             return "Bluetooth permission is required to list paired adapters."
@@ -106,18 +75,6 @@ class DeviceScanner(private val context: Context) {
         return null
     }
 
-    private fun missingPermission(): String? {
-        val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-        } else {
-            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-        val missing = needed.any {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        return if (missing) "Bluetooth permission is required to scan. Grant it and tap Scan again." else null
-    }
-
     @SuppressLint("MissingPermission")
     fun stop() {
         try {
@@ -134,13 +91,5 @@ class DeviceScanner(private val context: Context) {
         }
     }
 
-    private fun upsert(device: DiscoveredDevice) {
-        _devices.update { current ->
-            val without = current.filterNot { it.id == device.id }
-            (without + device).sortedWith(
-                compareByDescending<DiscoveredDevice> { it.likelyObd }
-                    .thenBy { it.name.lowercase() },
-            )
-        }
-    }
+    private fun found(device: DiscoveredDevice) = _devices.update { it.withFound(device) }
 }
