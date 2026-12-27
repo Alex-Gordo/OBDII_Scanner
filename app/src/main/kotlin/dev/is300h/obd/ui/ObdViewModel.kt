@@ -48,6 +48,7 @@ data class ObdUiState(
     val healthReports: List<BatteryHealthReport> = emptyList(),
     val lastHealth: BatteryHealthReport? = null,
     val usedCar: UsedCarReport? = null,
+    val usedCarFile: File? = null,
     val trips: List<TripSummary> = emptyList(),
     val lastTrip: TripSummary? = null,
     val tripLive: TripSummary? = null,
@@ -105,6 +106,8 @@ data class ObdUiState(
 
     /** Start a connection clean, so demo or previous-car data cannot carry over. */
     fun forNewConnection(): ObdUiState = withoutLiveReadings().copy(
+        lastHealth = lastHealth?.takeUnless { it.demo },
+        usedCar = usedCar?.takeUnless { it.demo },
         lastDtcs = emptyList(),
         dtcsIncomplete = false,
         alerts = emptyList(),

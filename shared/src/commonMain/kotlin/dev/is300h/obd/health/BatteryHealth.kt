@@ -1,5 +1,6 @@
 package dev.is300h.obd.health
 
+import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.pid.HybridSnapshot
 import kotlin.math.max
 import kotlin.math.min
@@ -36,14 +37,23 @@ data class BatteryHealthReport(
     val loadMaxV: Double?,
     val loadDeltaV: Double?,
     val restAfterDeltaV: Double?,
-    val score: Int,
+    /** Null when the test did not record enough to judge the pack. */
+    val score: Int?,
     val notes: List<String>,
     val restBlocks: List<Double> = emptyList(),
     val loadBlocks: List<Double> = emptyList(),
+    /** Recorded on the demo adapter. Never saved with real reports. */
+    val demo: Boolean = false,
 )
 
 object HealthScore {
+    const val NOT_ENOUGH_DATA =
+        "Not enough data for a score. The test needs block voltages both at rest and under load."
+
     /**
+     * Null unless both the rest and the load delta were measured: a missing
+     * reading says nothing about the pack, so it must not cost or earn points.
+     *
      * Start at 100. Penalise rest delta, load delta, and extra sag under load.
      * Relative delta (delta / mean) is used so IS ~14 V pairs and ES mixed
      * 16/32 V sense blocks can be compared more fairly.
@@ -54,35 +64,32 @@ object HealthScore {
         restMeanV: Double?,
         loadMeanV: Double?,
         maxTempC: Double?,
-    ): Pair<Int, List<String>> {
-        var score = 100.0
-        val notes = mutableListOf<String>()
+    ): Pair<Int?, List<String>> {
         val restRel = relative(restDeltaV, restMeanV)
         val loadRel = relative(loadDeltaV, loadMeanV)
-        if (restRel != null) {
-            val penalty = min(30.0, restRel / 0.02 * 15.0)
-            score -= penalty
-            notes += "Rest relative delta ${dev.is300h.obd.elm.Fmt.fixed(restRel * 100, 2)}% (−${dev.is300h.obd.elm.Fmt.fixed(penalty, 0)})"
-        } else {
-            notes += "Rest delta missing"
-            score -= 10
+        if (restRel == null || loadRel == null) {
+            return null to buildList {
+                add(NOT_ENOUGH_DATA)
+                if (restRel == null) add("Rest delta missing")
+                if (loadRel == null) add("Load delta missing — accelerate harder or check hybrid PIDs")
+            }
         }
-        if (loadRel != null) {
-            val penalty = min(40.0, loadRel / 0.04 * 20.0)
-            score -= penalty
-            notes += "Load relative delta ${dev.is300h.obd.elm.Fmt.fixed(loadRel * 100, 2)}% (−${dev.is300h.obd.elm.Fmt.fixed(penalty, 0)})"
-        } else {
-            notes += "Load delta missing — accelerate harder or check hybrid PIDs"
-            score -= 15
-        }
-        if (restRel != null && loadRel != null && loadRel > restRel * 1.8) {
+        var score = 100.0
+        val notes = mutableListOf<String>()
+        val restPenalty = min(30.0, restRel / 0.02 * 15.0)
+        score -= restPenalty
+        notes += "Rest relative delta ${Fmt.fixed(restRel * 100, 2)}% (−${Fmt.fixed(restPenalty, 0)})"
+        val loadPenalty = min(40.0, loadRel / 0.04 * 20.0)
+        score -= loadPenalty
+        notes += "Load relative delta ${Fmt.fixed(loadRel * 100, 2)}% (−${Fmt.fixed(loadPenalty, 0)})"
+        if (loadRel > restRel * 1.8) {
             score -= 10
             notes += "Load delta grew sharply versus rest (−10)"
         }
         if (maxTempC != null && maxTempC >= 45.0) {
             val penalty = min(15.0, (maxTempC - 45.0) * 1.5)
             score -= penalty
-            notes += "Max pack temp ${dev.is300h.obd.elm.Fmt.fixed(maxTempC, 1)} °C (−${dev.is300h.obd.elm.Fmt.fixed(penalty, 0)})"
+            notes += "Max pack temp ${Fmt.fixed(maxTempC, 1)} °C (−${Fmt.fixed(penalty, 0)})"
         }
         notes += outlook(score.toInt(), restDeltaV, loadDeltaV)
         notes += "Score is a local heuristic, not a dealer diagnosis. PIDs are community-sourced."
@@ -123,6 +130,12 @@ class BatteryHealthSession {
         phase = HealthPhase.REST_BEFORE
     }
 
+    /** Drop an unfinished test, so readings from two connections are never mixed. */
+    fun cancel() {
+        samples.clear()
+        phase = HealthPhase.IDLE
+    }
+
     fun advance() {
         phase = when (phase) {
             HealthPhase.IDLE -> HealthPhase.REST_BEFORE
@@ -156,7 +169,7 @@ class BatteryHealthSession {
         )
     }
 
-    fun buildReport(id: String, nowMs: Long, profileId: String): BatteryHealthReport {
+    fun buildReport(id: String, nowMs: Long, profileId: String, demo: Boolean = false): BatteryHealthReport {
         val rest = samples.filter { it.phase == HealthPhase.REST_BEFORE }
         val load = samples.filter { it.phase == HealthPhase.LOAD }
         val after = samples.filter { it.phase == HealthPhase.REST_AFTER }
@@ -182,6 +195,7 @@ class BatteryHealthSession {
             notes = notes,
             restBlocks = rest.lastOrNull()?.blockVolts.orEmpty(),
             loadBlocks = load.maxByOrNull { it.deltaV ?: 0.0 }?.blockVolts.orEmpty(),
+            demo = demo,
         )
     }
 
@@ -194,7 +208,7 @@ object HealthReportCodec {
         report.id,
         report.timestampMs.toString(),
         report.profileId,
-        report.score.toString(),
+        report.score?.toString() ?: "",
         num(report.restMinV),
         num(report.restMaxV),
         num(report.restDeltaV),
@@ -214,7 +228,8 @@ object HealthReportCodec {
             id = p[0],
             timestampMs = p[1].toLongOrNull() ?: return null,
             profileId = p[2],
-            score = p[3].toIntOrNull() ?: 0,
+            // Older versions gave a score even when a delta was never measured.
+            score = p[3].toIntOrNull()?.takeIf { p[6].toDoubleOrNull() != null && p[9].toDoubleOrNull() != null },
             restMinV = p[4].toDoubleOrNull(),
             restMaxV = p[5].toDoubleOrNull(),
             restDeltaV = p[6].toDoubleOrNull(),
@@ -232,8 +247,8 @@ object HealthReportCodec {
         "id,timestamp_ms,profile,score,rest_min,rest_max,rest_delta,load_min,load_max,load_delta,rest_after_delta,rest_blocks,load_blocks,notes"
 
     fun compare(a: BatteryHealthReport, b: BatteryHealthReport): String = buildString {
-        appendLine("Compare ${a.id} (${a.profileId}, score ${a.score}) vs ${b.id} (${b.profileId}, score ${b.score})")
-        appendLine("Score delta: ${b.score - a.score}")
+        appendLine("Compare ${a.id} (${a.profileId}, score ${a.score ?: "—"}) vs ${b.id} (${b.profileId}, score ${b.score ?: "—"})")
+        appendLine("Score delta: ${if (a.score != null && b.score != null) b.score - a.score else "—"}")
         appendLine("Rest delta V: ${num(a.restDeltaV)} → ${num(b.restDeltaV)}")
         appendLine("Load delta V: ${num(a.loadDeltaV)} → ${num(b.loadDeltaV)}")
         if (a.profileId != b.profileId) {

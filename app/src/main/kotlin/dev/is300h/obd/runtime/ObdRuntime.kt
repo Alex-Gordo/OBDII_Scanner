@@ -65,6 +65,7 @@ import dev.is300h.obd.health.BatteryHealthSession
 import dev.is300h.obd.health.HealthPhase
 import dev.is300h.obd.health.HealthCertificate
 import dev.is300h.obd.health.HealthReportCodec
+import dev.is300h.obd.health.HealthScore
 import dev.is300h.obd.logging.AndroidCsvLogger
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
@@ -109,6 +110,7 @@ import java.util.Calendar
 class ObdRuntime(
     private val context: Context,
     private val transports: TransportFactory = BluetoothTransportFactory(context),
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val engineAudio = Executors.newSingleThreadExecutor { runnable ->
@@ -247,6 +249,7 @@ class ObdRuntime(
 
     fun setProfile(id: String) {
         val profile = VehicleProfiles.byId(id)
+        if (profile.id != _state.value.profile.id) cancelHealthTest()
         store.profileId = profile.id
         _state.update { it.copy(profile = profile, status = "Profile: ${profile.displayName}") }
     }
@@ -269,6 +272,7 @@ class ObdRuntime(
 
     fun connectMock() {
         reconnectWanted = false
+        cancelHealthTest()
         launchConnect(MockObdTransport(_state.value.profile), persist = false)
     }
 
@@ -284,6 +288,7 @@ class ObdRuntime(
         store.lastAdapterAddress = device.address
         store.lastAdapterName = device.name
         stopScan()
+        cancelHealthTest()
         launchConnect(next, persist = true)
     }
 
@@ -344,7 +349,7 @@ class ObdRuntime(
             session.initialize()
             transport = next
             this@ObdRuntime.session = session
-            trip = TripTracker("trip_${System.currentTimeMillis()}", _state.value.profile.id, System.currentTimeMillis())
+            trip = TripTracker("trip_${now()}", _state.value.profile.id, now())
             alertEngine = AlertEngine(store.alertSettings())
             reconnectWanted = persist && store.autoStart
             watchLink(next)
@@ -461,7 +466,7 @@ class ObdRuntime(
                         _state.update { it.copy(live = sample) }
                     }
                     live = diag.pollTripPids(live)
-                    voltageTrend.add(System.currentTimeMillis(), live.controlModuleVoltage)
+                    voltageTrend.add(now(), live.controlModuleVoltage)
                     _state.update { it.copy(live = live, voltageTrend = voltageTrend.snapshot()) }
                     val needHybrid = _state.value.profile.hybridSupported &&
                         (screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID ||
@@ -480,7 +485,7 @@ class ObdRuntime(
                     }
                     _state.update { it.copy(hybrid = hybrid) }
                     if (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE) {
-                        healthSession.record(System.currentTimeMillis(), hybrid)
+                        healthSession.record(now(), hybrid)
                         _state.update {
                             it.copy(
                                 healthPhase = healthSession.phase,
@@ -488,8 +493,8 @@ class ObdRuntime(
                             )
                         }
                     }
-                    trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), live, hybrid, packIsNew = !reuseHybrid))
-                    _state.update { it.copy(tripLive = trip?.snapshot(System.currentTimeMillis(), store.fuelSettings().pricePerLiterIls)) }
+                    trip?.add(TripTracker.sampleFrom(now(), live, hybrid, packIsNew = !reuseHybrid))
+                    _state.update { it.copy(tripLive = trip?.snapshot(now(), store.fuelSettings().pricePerLiterIls)) }
                     if (logger.isLogging) {
                         logger.append(_state.value.profile.id, live, hybrid)
                     }
@@ -501,7 +506,7 @@ class ObdRuntime(
                         }
                     }
                     val dtcs = _state.value.lastDtcs
-                    val events = alertEngine.evaluate(System.currentTimeMillis(), live, hybrid, dtcs)
+                    val events = alertEngine.evaluate(now(), live, hybrid, dtcs)
                     events.forEach { notifications.notifyAlert(it) }
                     if (events.isNotEmpty()) {
                         _state.update { it.copy(alerts = (events + it.alerts).take(50), status = events.first().title) }
@@ -512,7 +517,7 @@ class ObdRuntime(
                     hybridSchedule.reset()
                     _state.update { it.withoutLiveReadings().copy(status = "Poll error: ${t.message}") }
                     // Count the gap as "no data" instead of filling it in from the next reading.
-                    trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), Mode01Decoder.LiveSample(), HybridSnapshot()))
+                    trip?.add(TripTracker.sampleFrom(now(), Mode01Decoder.LiveSample(), HybridSnapshot()))
                 }
                 val pause = if (_state.value.profile.hasCentralGateway) 400L else 250L
                 if (followsDrive()) followDrive(drive, pause) else delay(pause)
@@ -806,7 +811,8 @@ class ObdRuntime(
 
     fun saveAlerts(settings: AlertSettings) {
         store.saveAlertSettings(settings)
-        alertEngine = AlertEngine(settings)
+        // Codes that are already on screen are not new just because a threshold changed.
+        alertEngine = AlertEngine(settings).apply { seedDtcs(_state.value.lastDtcs.map { it.code }) }
         _state.update { it.copy(alertSettings = settings) }
     }
 
@@ -828,21 +834,52 @@ class ObdRuntime(
         if (healthSession.phase == HealthPhase.DONE) saveHealthReport()
     }
 
+    /** A test left open would mix this car's readings with those of the next connection. */
+    private fun cancelHealthTest() {
+        if (healthSession.phase == HealthPhase.IDLE) return
+        healthSession.cancel()
+        _state.update { it.copy(healthPhase = healthSession.phase, healthInstruction = healthSession.instruction()) }
+    }
+
+    /** Demo readings are simulated, so they are shown but never saved with real ones. */
+    private val isDemo: Boolean get() = transport?.kind == TransportKind.MOCK
+
     private fun saveHealthReport() {
         val report = healthSession.buildReport(
-            id = "health_${System.currentTimeMillis()}",
-            nowMs = System.currentTimeMillis(),
+            id = "health_${now()}",
+            nowMs = now(),
             profileId = _state.value.profile.id,
+            demo = isDemo,
         )
-        store.saveHealth(report)
-        _state.update { it.copy(healthReports = store.loadHealth(), lastHealth = report, status = "Health score ${report.score}") }
+        if (report.score == null) {
+            _state.update {
+                it.copy(
+                    lastHealth = report,
+                    healthInstruction = HealthScore.NOT_ENOUGH_DATA,
+                    status = HealthScore.NOT_ENOUGH_DATA,
+                )
+            }
+            return
+        }
+        if (!report.demo) store.saveHealth(report)
+        _state.update {
+            it.copy(
+                healthReports = store.loadHealth(),
+                lastHealth = report,
+                status = if (report.demo) "Demo health score ${report.score}, not saved" else "Health score ${report.score}",
+            )
+        }
     }
 
     fun compareHealth(a: BatteryHealthReport, b: BatteryHealthReport): String = HealthReportCodec.compare(a, b)
 
     fun exportHealthCertificate(): File? {
         val report = _state.value.lastHealth ?: _state.value.healthReports.lastOrNull() ?: return null
-        val text = HealthCertificate.text(report, _state.value.profile.displayName)
+        val text = HealthCertificate.text(report, VehicleProfiles.byId(report.profileId).displayName)
+        if (text == null) {
+            _state.update { it.copy(status = HealthScore.NOT_ENOUGH_DATA) }
+            return null
+        }
         val textFile = store.writeExport("health_cert_${report.id}.txt", text)
         val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
         PdfReport.write(pdfFile, "Battery test certificate", text)
@@ -864,7 +901,7 @@ class ObdRuntime(
                 HybridSnapshot()
             }
             val report = UsedCarCheck.build(
-                nowMs = System.currentTimeMillis(),
+                nowMs = now(),
                 profile = _state.value.profile,
                 readiness = readiness,
                 stored = dtcs.stored,
@@ -874,13 +911,15 @@ class ObdRuntime(
                 distanceKm = distance,
                 hybrid = hybrid,
                 incompleteDtcs = dtcs.incomplete,
+                demo = isDemo,
             )
-            val textFile = store.writeExport("used_car_${System.currentTimeMillis()}.txt", report.toText())
+            val textFile = store.writeExport("used_car_${now()}.txt", report.toText())
             val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
             PdfReport.write(pdfFile, "Used-car check", report.toText())
             _state.update {
                 it.copy(
                     usedCar = report,
+                    usedCarFile = pdfFile,
                     lastLog = pdfFile,
                     lastLogMime = "application/pdf",
                     status = "Used-car check saved",
@@ -942,7 +981,7 @@ class ObdRuntime(
                             session.restoreFunctional()
                             reply
                         }
-                        explorer.record(System.currentTimeMillis(), header, req, raw)
+                        explorer.record(now(), header, req, raw)
                         _state.update {
                             it.copy(
                                 explorerSamples = explorer.recorded.takeLast(80),
@@ -977,7 +1016,7 @@ class ObdRuntime(
     }
 
     fun exportExplorer(): File {
-        val file = store.writeExport("explorer_${System.currentTimeMillis()}.csv", explorer.exportCsv())
+        val file = store.writeExport("explorer_${now()}.csv", explorer.exportCsv())
         _state.update { it.copy(lastLog = file, lastLogMime = "text/csv") }
         return file
     }
@@ -988,14 +1027,14 @@ class ObdRuntime(
             val cal = Calendar.getInstance().apply { timeInMillis = it.startedMs }
             cal.get(Calendar.YEAR) == year
         }
-        val csv = FuelCost.yearlyCsv(trips, year, store.fuelSettings().pricePerLiterIls)
+        val csv = FuelCost.yearlyCsv(trips, year, store.fuelSettings())
         val file = store.writeExport("fuel_$year.csv", csv)
         _state.update { it.copy(lastLog = file, lastLogMime = "text/csv", trips = store.loadTrips()) }
         return file
     }
 
     fun weeklyTrendText(): String {
-        val trend = TripCodec.weeklyTrend(store.loadTrips())
+        val trend = TripCodec.weeklyTrend(_state.value.trips)
         if (trend.isEmpty()) return "No trips yet."
         return trend.joinToString("\n") { (week, ev) -> "Week $week: EV distance ${"%.1f".format(ev)}%" }
     }
@@ -1004,7 +1043,8 @@ class ObdRuntime(
         val cal = Calendar.getInstance()
         val month = cal.get(Calendar.MONTH)
         val year = cal.get(Calendar.YEAR)
-        val trips = store.loadTrips().filter {
+        // From memory: the trip screen calls this on every redraw.
+        val trips = _state.value.trips.filter {
             val c = Calendar.getInstance().apply { timeInMillis = it.startedMs }
             c.get(Calendar.MONTH) == month && c.get(Calendar.YEAR) == year
         }
@@ -1017,9 +1057,9 @@ class ObdRuntime(
 
     private fun finishTrip() {
         val tracker = trip ?: return
-        val summary = tracker.snapshot(System.currentTimeMillis(), store.fuelSettings().pricePerLiterIls)
+        val summary = tracker.snapshot(now(), store.fuelSettings().pricePerLiterIls)
         if (summary.durationMs > 5_000) {
-            store.saveTrip(summary)
+            if (!isDemo) store.saveTrip(summary)
             _state.update { it.copy(trips = store.loadTrips(), lastTrip = summary) }
         }
         trip = null
@@ -1041,7 +1081,7 @@ class ObdRuntime(
     fun runAudioDemo() {
         val profile = _state.value.profile.id
         val target = _state.value.audioTarget
-        val measurement = DemoMeasurement.measurement(profile, target, System.currentTimeMillis())
+        val measurement = DemoMeasurement.measurement(profile, target, now())
         publishAudio(
             measurement,
             if (_state.value.audioDspMode) {
@@ -1063,8 +1103,8 @@ class ObdRuntime(
                 val engine = CabinAudioEngine(context)
                 val stereo = analyzeCapture(engine.measure(ChannelMode.BOTH))
                 val balanceAdvice = if (balance) {
-                    val left = HeadUnitAdvisor.overallDb(analyzeCapture(engine.measure(ChannelMode.LEFT)))
-                    val right = HeadUnitAdvisor.overallDb(analyzeCapture(engine.measure(ChannelMode.RIGHT)))
+                    val left = HeadUnitAdvisor.levelDb(engine.measure(ChannelMode.LEFT), 48_000)
+                    val right = HeadUnitAdvisor.levelDb(engine.measure(ChannelMode.RIGHT), 48_000)
                     HeadUnitAdvisor.balance(left, right, null, null)
                 } else {
                     null
@@ -1072,7 +1112,7 @@ class ObdRuntime(
                 val target = _state.value.audioTarget
                 AudioMeasurement(
                     label = "live",
-                    timestampMs = System.currentTimeMillis(),
+                    timestampMs = now(),
                     profileId = _state.value.profile.id,
                     target = target,
                     bands = stereo,

@@ -28,7 +28,7 @@ class TripAndFuelTest {
         val summary = trip.snapshot(3_600_000, FuelSettings.PLACEHOLDER_PRICE_ILS)
         assertEquals(2.0, summary.fuelLiters, 0.05)
         assertEquals(14.0, summary.fuelCostIls!!, 0.4)
-        val csv = FuelCost.yearlyCsv(listOf(summary), 2026, FuelSettings.PLACEHOLDER_PRICE_ILS)
+        val csv = FuelCost.yearlyCsv(listOf(summary), 2026, FuelSettings())
         assertTrue(csv.contains("TOTAL"))
         assertTrue(csv.contains("Placeholder"))
     }
@@ -76,5 +76,28 @@ class TripAndFuelTest {
         for (i in 2..4) trip.add(TripTracker.sampleFrom(i * minute, live, regen, packIsNew = false))
         trip.add(TripTracker.sampleFrom(5 * minute, live, regen))
         assertEquals(20.0 * 230.0 * 5 / 60, trip.snapshot(5 * minute, null).regenWh!!, 0.01)
+    }
+
+    @Test
+    fun yearlyTotalIsTheSumOfTheRows() {
+        fun trip(id: String, price: Double) = TripTracker(id, "generic", 0).apply {
+            add(TripSample(3_600_000, 1200.0, 50, fuelRateLph = 2.0, mafGps = null, packCurrentA = null, packVoltageV = null, socPercent = null))
+        }.snapshot(3_600_000, price)
+        val csv = FuelCost.yearlyCsv(listOf(trip("a", 7.0), trip("b", 8.0)), 2026, FuelSettings(9.0, priceIsPlaceholder = false))
+        val rows = csv.lines().drop(2).map { it.split(',') }
+        assertEquals(listOf("7.00", "8.00", ""), rows.map { it[5] })
+        assertEquals(30.0, rows.last()[6].toDouble(), 0.001)
+        assertTrue(!csv.contains("Placeholder"))
+    }
+
+    @Test
+    fun chargingFromTheEngineIsNotRegen() {
+        fun regen(rpm: Double?, speed: Int) = TripTracker("r", "is300h_2019", 0).apply {
+            add(TripSample(3_600_000, rpm, speed, null, null, packCurrentA = -10.0, packVoltageV = 230.0, socPercent = null))
+        }.snapshot(3_600_000, null).regenWh
+        assertEquals(2300.0, regen(0.0, 40)!!, 0.1)
+        assertEquals(null, regen(1300.0, 40))
+        assertEquals(null, regen(1300.0, 0))
+        assertEquals(null, regen(null, 40))
     }
 }

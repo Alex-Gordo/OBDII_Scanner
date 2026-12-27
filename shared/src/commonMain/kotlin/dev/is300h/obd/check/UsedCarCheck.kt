@@ -19,9 +19,11 @@ data class UsedCarReport(
     val notes: List<String>,
     /** Code lists whose reply was cut short, so codes may be missing. */
     val incompleteDtcs: Set<DtcDecoder.Kind> = emptySet(),
+    val demo: Boolean = false,
 ) {
     fun toText(): String = buildString {
         appendLine("Used-car check")
+        if (demo) appendLine("DEMO. Simulated data, not a real car.")
         appendLine("Profile: $profileId")
         appendLine("Time (epoch ms): $timestampMs")
         appendLine("MIL: ${milOn?.let { if (it) "ON" else "off" } ?: "no response"}")
@@ -61,6 +63,7 @@ object UsedCarCheck {
         distanceKm: Int?,
         hybrid: HybridSnapshot,
         incompleteDtcs: Set<DtcDecoder.Kind> = emptySet(),
+        demo: Boolean = false,
     ): UsedCarReport = UsedCarReport(
         timestampMs = nowMs,
         profileId = profile.id,
@@ -83,5 +86,6 @@ object UsedCarCheck {
             if (profile.communitySourced) addAll(profile.notes)
         },
         incompleteDtcs = incompleteDtcs,
+        demo = demo,
     )
 }

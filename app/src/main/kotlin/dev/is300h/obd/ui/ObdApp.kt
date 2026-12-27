@@ -544,9 +544,9 @@ private fun HealthScreen(state: ObdUiState, viewModel: ObdViewModel) {
             ) { Text("Next phase") }
         }
         state.lastHealth?.let { r ->
-            Text("Last score ${r.score} · rest Δ ${fmt(r.restDeltaV)} · load Δ ${fmt(r.loadDeltaV)}")
+            Text("Last score ${r.score ?: "—"}${if (r.demo) " (demo, not saved)" else ""} · rest Δ ${fmt(r.restDeltaV)} · load Δ ${fmt(r.loadDeltaV)}")
             r.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-            Button(onClick = {
+            if (r.score != null) Button(onClick = {
                 viewModel.exportHealthCertificate()?.let { file ->
                     context.startActivity(Intent.createChooser(viewModel.shareFile(file, "application/pdf"), "Share certificate"))
                 }
@@ -554,7 +554,7 @@ private fun HealthScreen(state: ObdUiState, viewModel: ObdViewModel) {
         }
         Text("Saved reports", style = MaterialTheme.typography.titleSmall)
         state.healthReports.reversed().forEach { r ->
-            Text("${r.profileId} score ${r.score} restΔ ${fmt(r.restDeltaV)} loadΔ ${fmt(r.loadDeltaV)}")
+            Text("${r.profileId} score ${r.score ?: "—"} restΔ ${fmt(r.restDeltaV)} loadΔ ${fmt(r.loadDeltaV)}")
         }
         if (state.healthReports.size >= 2) {
             val a = state.healthReports[state.healthReports.lastIndex - 1]
@@ -579,7 +579,7 @@ private fun UsedCarScreen(state: ObdUiState, viewModel: ObdViewModel) {
         Button(onClick = viewModel::runUsedCarCheck, enabled = state.connectedName != null) { Text("Run check") }
         state.usedCar?.let { report ->
             Text(report.toText())
-            state.lastLog?.let { file ->
+            state.usedCarFile?.let { file ->
                 Button(onClick = {
                     val mime = if (file.extension == "pdf") "application/pdf" else "text/plain"
                     context.startActivity(Intent.createChooser(viewModel.shareFile(file, mime), "Share report"))
