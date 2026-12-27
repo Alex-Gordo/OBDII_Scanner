@@ -53,7 +53,7 @@ On the phone: enable install from unknown sources for the file manager or `adb`,
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked.
 7. CSV session log can be shared from the Log screen.
 8. Optional **LFA cluster theme** replaces the classic dashboard. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
-9. Optional **Engine sound** follows the tach. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
+9. Optional **Engine sound** with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools (More)
 
@@ -73,7 +73,7 @@ Optional theme. Normal is the dark metallic face. Sport is the white ring with a
 
 ## Engine sound
 
-Optional, off by default, parked-only by default. Native firing-order synthesis with a Kotlin fallback, Bluetooth A2DP media routing, and latency sync. Details: [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
+Optional, off by default, parked-only by default. Six simulated gears that follow road speed and the pedal, native firing-order synthesis with a Kotlin fallback, Bluetooth A2DP media routing, and latency sync. Details: [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ## Architecture
 
@@ -108,7 +108,7 @@ Full tables, sources, and confidence levels are in [PIDS.md](PIDS.md).
 
 **Verified as SAE J1979 formulas** (still confirm the car supports the PID):
 
-- Mode 01: `0104` load, `0105` coolant, `010C` RPM, `010D` speed, `010F` IAT, `0110` MAF, `0111` throttle, `012F` fuel level, `0131` distance since clear, `0142` module voltage, `015E` fuel rate, `019A` HEV V/A when supported
+- Mode 01: `0104` load, `0105` coolant, `010C` RPM, `010D` speed, `010F` IAT, `0110` MAF, `0111` throttle, `012F` fuel level, `0131` distance since clear, `0142` module voltage, `0149` accelerator pedal (engine sound only), `015E` fuel rate, `019A` HEV V/A when supported
 - Mode 01 PID `0101` MIL / readiness
 - Mode 03 / 07 / 0A DTCs
 
@@ -183,4 +183,5 @@ Use this when the Veepeak OBDCheck BLE+ arrives. Do not send write or clear comm
 - On a connected car, confirm the LFA cluster shows live values or `—`, not demo alerts or demo block voltages.
 - Confirm a single live alert lights only its matching warning lamp.
 - Pair the head unit, play engine sound on Bluetooth audio, and confirm the Veepeak BLE link stays up.
+- With **Simulated gears** and **Play while driving** on, have a passenger confirm that the car answers `0149`, that the sound follows speed without obvious steps, and that the other readings still update.
 - With Parked only on, confirm the sound mutes once the car moves, and that Demo rev does not play while a connected car is moving.

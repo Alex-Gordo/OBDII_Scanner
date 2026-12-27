@@ -152,9 +152,11 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
     }
     LaunchedEffect(
         reading.rpm,
+        reading.speedKmh,
         reading.packKw,
         state.engineDemoRpm,
         state.live.throttlePct,
+        state.live.acceleratorPedalPct,
         state.live.engineLoadPct,
         state.live.speedKmh,
         offlineDemo,
@@ -162,6 +164,7 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
         viewModel.updateEngineDrive(
             rpm = reading.rpm,
             speedKmh = if (offlineDemo) 0f else state.live.speedKmh?.toFloat(),
+            roadSpeedKmh = if (offlineDemo) reading.speedKmh else state.live.speedKmh?.toFloat(),
             load = dev.is300h.obd.audio.EngineSoundPolicy.load(
                 state.live.throttlePct?.toFloat(),
                 state.live.engineLoadPct?.toFloat(),

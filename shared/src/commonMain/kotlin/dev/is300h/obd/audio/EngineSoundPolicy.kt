@@ -1,31 +1,18 @@
 package dev.is300h.obd.audio
 
-import kotlin.math.abs
-
 /**
- * When the cabin engine sound may play, and which RPM it should follow.
+ * When the cabin engine sound may play, and how hard the engine is working.
  * Defaults stay silent: sound off, and muted whenever the car is moving.
  */
 object EngineSoundPolicy {
     const val EV_RPM = 400f
     const val REDLINE = 6_000f
 
-    fun synthRpm(
-        actualRpm: Float,
-        speedKmh: Float,
-        powerKw: Float,
-        virtualEngine: Boolean,
-    ): Float {
-        if (!virtualEngine || actualRpm >= EV_RPM) return actualRpm.coerceAtLeast(0f)
-        if (speedKmh < 1f && abs(powerKw) < 1.5f) return 0f
-        val mapped = 850f + speedKmh * 26f + abs(powerKw) * 32f
-        return mapped.coerceIn(800f, 5_600f)
-    }
-
+    /** Negative pack power is regeneration, which is not load on the engine. */
     fun load(throttlePct: Float?, engineLoadPct: Float?, powerKw: Float?): Float {
         throttlePct?.let { return (it / 100f).coerceIn(0f, 1f) }
         engineLoadPct?.let { return (it / 100f).coerceIn(0f, 1f) }
-        return (abs(powerKw ?: 0f) / 40f).coerceIn(0f, 1f)
+        return ((powerKw ?: 0f) / 40f).coerceIn(0f, 1f)
     }
 
     /** A null [speedKmh] means the car is connected but its speed is unknown: treat it as moving. */

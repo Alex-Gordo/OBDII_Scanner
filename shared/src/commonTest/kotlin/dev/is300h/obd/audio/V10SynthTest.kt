@@ -108,19 +108,11 @@ class V10SynthTest {
     }
 
     @Test
-    fun virtualEngineMapsSpeedOnlyWhenTheRealEngineIsOff() {
-        assertEquals(0f, EngineSoundPolicy.synthRpm(0f, 40f, 12f, virtualEngine = false))
-        assertEquals(2_400f, EngineSoundPolicy.synthRpm(2_400f, 40f, 12f, virtualEngine = true))
-        val mapped = EngineSoundPolicy.synthRpm(0f, 40f, 12f, virtualEngine = true)
-        assertTrue(mapped > 1_500f, "virtual engine should rise with speed, was $mapped")
-        assertEquals(0f, EngineSoundPolicy.synthRpm(0f, 0f, 0f, virtualEngine = true))
-    }
-
-    @Test
     fun loadPrefersThrottleThenEngineLoad() {
         assertEquals(0.4f, EngineSoundPolicy.load(40f, 80f, 20f))
         assertEquals(0.8f, EngineSoundPolicy.load(null, 80f, 20f))
         assertEquals(0.5f, EngineSoundPolicy.load(null, null, 20f))
+        assertEquals(0f, EngineSoundPolicy.load(null, null, -20f), "regeneration is not engine load")
     }
 
     private fun settled(rpm: Float): ShortArray {

@@ -1,6 +1,6 @@
 # V10 engine sound
 
-Optional cabin sound that follows the tach. It is off by default.
+Optional cabin sound with simulated gears. It is off by default.
 
 ## Sources
 
@@ -12,6 +12,23 @@ Exotic V10 is the default engine. Previous / Next selects any firing-order engin
 
 The app does not use recordings of the Lexus LFA.
 
+The studio uses the library's Outside microphone. The Cabin microphone filters out almost everything above 1 kHz, and the listener is already sitting in a car.
+
+## Simulated gears
+
+The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Simulated gears** (on by default) ignores real RPM and lets `VirtualGearbox` work out RPM from road speed and pedal. It shapes the sound only: the tach keeps showing the real engine, except during Demo rev.
+
+- Six gears, with road speeds at the redline of 58, 92, 132, 178, 230 and 290 km/h. RPM scales to the idle and redline of the selected engine.
+- Light throttle shifts early. Heavy throttle holds the gear, and flooring it drops one. Braking shifts down with a throttle blip.
+- An upshift cuts the spark for 130 ms and plays the library's gear-engage sound.
+- Between readings, speed carries on along its recent trend for up to 0.5 s. The Bluetooth sync delay is added to that.
+- Load follows accelerator pedal PID `0149`. The sensor rests above zero, so `PedalScale` learns the resting point. A car that does not answer it three times in a row is not asked again on that connection, and the pedal is estimated from acceleration and pack power.
+- No road speed means no sound.
+
+While this is playing, `DriveSampler` reads speed and pedal after every slower PID, and the hybrid queries run every fourth cycle instead of every cycle. Logging and the health test keep them at every cycle. Both PIDs are read-only Mode 01 requests. Pedal support and the real update rate are not yet verified on a Lexus.
+
+Demo rev runs a 17 second pull through four gears and brakes back to a stop. With simulated gears off it is the older rev up to 6,400 r/min.
+
 ## Policy
 
 `EngineSoundPolicy` in `shared` decides when the sound may play.
@@ -19,8 +36,8 @@ The app does not use recordings of the Lexus LFA.
 - Engine sound off: silent, except a demo rev while parked.
 - **Parked only** and **Play while driving** stay inverses. The default pair mutes the sound whenever speed is above 0.5 km/h.
 - Offline demo drive reports parked speed, so Demo rev can play under the default parked-only setting. A connected car uses live speed, so a moving car still respects parked only.
-- In EV the real engine is often off. The sound stays silent unless **Virtual engine** maps speed and pack power to a synthetic RPM.
-- Load follows throttle, then engine load, then pack power.
+- With simulated gears on, the sound also plays in EV. With them off it follows real RPM and is silent in EV.
+- With gears off, load follows throttle, then engine load, then pack power. Regeneration counts as no load.
 
 ## Playback and routing
 
@@ -34,7 +51,7 @@ Start and stop run on the `engine-sound-ctl` thread, not the main thread. The so
 
 ## Latency sync
 
-Bluetooth A2DP usually adds delay. Auto sync, the default, leads the synth RPM by the measured output latency times the recent RPM slope, capped at ±900 r/min. The manual slider runs from 0 to 400 ms and turns auto off.
+Bluetooth A2DP usually adds delay. With simulated gears, the gearbox runs ahead by the output latency. With gears off, auto sync, the default, leads the synth RPM by the measured output latency times the recent RPM slope, capped at ±900 r/min. The manual slider runs from 0 to 400 ms and turns auto off.
 
 A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to the live tach. The settle job is cancelled when the lead is already gone, when audio stops, and when the runtime closes.
 
@@ -47,6 +64,10 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `app/src/main/kotlin/dev/is300h/obd/ui/EngineSoundPanel.kt` | Settings controls |
 | `app/src/main/kotlin/dev/is300h/obd/runtime/ObdRuntime.kt` | Policy, lead RPM, lifecycle |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineSoundPolicy.kt` | Play / mute rules |
+| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/VirtualGearbox.kt` | Simulated gears |
+| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/PedalScale.kt` | Pedal sensor to 0..1 |
+| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineDemoRun.kt` | Demo rev speed and pedal |
+| `shared/src/commonMain/kotlin/dev/is300h/obd/session/DriveSampler.kt` | Quick speed and pedal readings |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineSoundSync.kt` | Latency lead |
 | `shared/src/commonMain/kotlin/dev/is300h/obd/audio/V10Synth.kt` | Kotlin fallback |
 

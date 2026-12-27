@@ -3,6 +3,7 @@ package dev.is300h.obd.session
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.pid.DtcDecoder
+import dev.is300h.obd.pid.Mode01Decoder
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +136,40 @@ class MockSessionTest {
         }
         val live = dashboard.await()
         assertTrue(live.rpm != null && live.rpm > 0)
+        session.close()
+    }
+
+    @Test
+    fun driveSamplerReadsSpeedAndPedalBetweenTheSlowerPids() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        var updates = 0
+        val live = DashboardPoller(session).poll(drive = DriveSampler(session)) { sample ->
+            updates++
+            assertTrue(sample.speedKmh != null && sample.acceleratorPedalPct != null)
+        }
+        assertEquals(Mode01Decoder.DASHBOARD_PIDS.size, updates)
+        assertTrue(live.rpm != null && live.fuelLevelPct != null)
+        session.close()
+    }
+
+    @Test
+    fun driveSamplerStopsAskingForAPedalTheCarDoesNotReport() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.IS_300H_2019)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        transport.silentPids = setOf(Mode01Decoder.PEDAL_PID)
+        val sampler = DriveSampler(session)
+        var live = Mode01Decoder.LiveSample()
+        repeat(3) { live = sampler.poll(live) }
+        assertNull(live.acceleratorPedalPct)
+        assertTrue(live.speedKmh != null)
+        assertTrue(Mode01Decoder.PEDAL_PID !in live.noResponse)
+        transport.silentPids = emptySet()
+        assertNull(sampler.poll(live).acceleratorPedalPct)
         session.close()
     }
 }

@@ -9,28 +9,42 @@ import kotlinx.coroutines.CancellationException
 class DashboardPoller(
     private val session: Elm327Session,
 ) {
-    suspend fun poll(previous: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample()): Mode01Decoder.LiveSample =
-        session.withBus { pollLocked(previous) }
+    /**
+     * With a [drive] sampler, speed and pedal are read again after every slower
+     * PID and handed to [onDrive] straight away.
+     */
+    suspend fun poll(
+        previous: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample(),
+        drive: DriveSampler? = null,
+        onDrive: (Mode01Decoder.LiveSample) -> Unit = {},
+    ): Mode01Decoder.LiveSample = session.withBus { pollLocked(previous, drive, onDrive) }
 
-    private suspend fun pollLocked(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
+    private suspend fun pollLocked(
+        previous: Mode01Decoder.LiveSample,
+        drive: DriveSampler?,
+        onDrive: (Mode01Decoder.LiveSample) -> Unit,
+    ): Mode01Decoder.LiveSample {
         var sample = previous
         session.restoreFunctional()
         for (pid in Mode01Decoder.DASHBOARD_PIDS) {
-            val cmd = "01${dev.is300h.obd.elm.Fmt.hexByte(pid)}"
-            val raw = try {
-                session.send(cmd)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                sample = Mode01Decoder.apply(sample, pid, null)
-                continue
+            sample = Mode01Decoder.apply(sample, pid, read(pid))
+            if (drive != null) {
+                sample = drive.sampleLocked(sample)
+                onDrive(sample)
             }
-            if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) {
-                sample = Mode01Decoder.apply(sample, pid, null)
-                continue
-            }
-            sample = Mode01Decoder.apply(sample, pid, Mode01Decoder.decodeFromRaw(pid, raw))
         }
         return sample
+    }
+
+    private suspend fun read(pid: Int): Double? {
+        val raw = try {
+            session.send("01${dev.is300h.obd.elm.Fmt.hexByte(pid)}")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            return null
+        }
+        if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) return null
+        return Mode01Decoder.decodeFromRaw(pid, raw)
     }
 }

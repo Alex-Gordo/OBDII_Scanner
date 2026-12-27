@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
         const float t = written / static_cast<float>(rate);
         const float rpm = demoRpm(t);
         const float load = rpm < 400.f ? 0.05f : (t >= 7.6f ? 0.08f : 0.25f + (rpm / 8000.f) * 0.7f);
-        fo_set_target(core, rpm, load, 0.9f, rpm >= 400.f ? 1 : 0);
+        fo_set_target(core, rpm, load, 0.9f, rpm >= 400.f ? 1 : 0, 0, 40.f);
         fo_render(core, buf.data(), n);
         for (int i = 0; i < n * 2; ++i) {
             float x = buf[static_cast<size_t>(i)];

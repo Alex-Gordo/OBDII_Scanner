@@ -29,10 +29,15 @@ object Mode01Decoder {
         val mafGps: Double? = null,
         val fuelRateLph: Double? = null,
         val distanceSinceClearKm: Int? = null,
+        /** Raw accelerator pedal sensor. It rests above zero. Only read for the engine sound. */
+        val acceleratorPedalPct: Double? = null,
         val noResponse: Set<Int> = emptySet(),
     )
 
     val DASHBOARD_PIDS: List<Int> = listOf(0x0C, 0x0D, 0x05, 0x0F, 0x04, 0x11, 0x42, 0x2F)
+
+    /** Accelerator pedal position D. Many cars support it, but not all. */
+    const val PEDAL_PID = 0x49
 
     /** Extra Mode 01 PIDs used by trip fuel estimates and the used-car check. */
     val TRIP_PIDS: List<Int> = listOf(0x10, 0x5E, 0x31)
@@ -50,6 +55,7 @@ object Mode01Decoder {
             0x11 -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
             0x2F -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
             0x42 -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 1000.0 else null
+            PEDAL_PID -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
             0x5B -> data.getOrNull(0)?.let { Hex.u8(it) * 100.0 / 255.0 }
             // MAF g/s, fuel rate L/h, distance since codes cleared km — SAE J1979.
             0x10 -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 100.0 else null
@@ -88,6 +94,7 @@ object Mode01Decoder {
             0x5B -> next.copy(hybridSocPct = value)
             0x10 -> next.copy(mafGps = value)
             0x5E -> next.copy(fuelRateLph = value)
+            PEDAL_PID -> next.copy(acceleratorPedalPct = value)
             0x31 -> next.copy(distanceSinceClearKm = value?.toInt())
             else -> next
         }
