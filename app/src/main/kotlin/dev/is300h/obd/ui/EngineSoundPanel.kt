@@ -50,9 +50,9 @@ fun EngineSoundPanel(
         Text("Engine sound", color = label, style = MaterialTheme.typography.titleSmall)
         Text(
             if (state.engineNative) {
-                "Firing-order simulation that follows engine RPM. Exotic V10 is the default. Off by default. Silent in EV unless virtual engine is on. Not a recording of the LFA."
+                "Firing-order simulation. Exotic V10 is the default. Off by default. Not a recording of the LFA."
             } else {
-                "Native engine library did not load. Using the Kotlin V10 fallback. Off by default. Silent in EV unless virtual engine is on."
+                "Native engine library did not load. Using the Kotlin V10 fallback. Off by default."
             },
             color = muted,
             style = MaterialTheme.typography.bodySmall,
@@ -131,9 +131,9 @@ fun EngineSoundPanel(
             color = muted,
             style = MaterialTheme.typography.bodySmall,
         )
-        ToggleRow("Virtual engine", state.engineVirtual, label, viewModel::setEngineVirtual)
+        ToggleRow("Simulated gears", state.engineGears, label, viewModel::setEngineGears)
         Text(
-            "When the real engine is off, map speed and pack power to a synthetic RPM. Leave this off to stay silent in EV.",
+            "Six virtual gears follow road speed and the pedal, so the sound shifts up and down and also plays in EV. The tach still shows the real engine. Turn this off to follow real engine RPM and stay silent in EV.",
             color = muted,
             style = MaterialTheme.typography.bodySmall,
         )

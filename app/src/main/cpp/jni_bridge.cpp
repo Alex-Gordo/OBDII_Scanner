@@ -20,8 +20,8 @@ Java_dev_is300h_obd_audio_NativeEngineSound_nativeSetEngine(JNIEnv*, jobject, ji
 
 extern "C" JNIEXPORT void JNICALL
 Java_dev_is300h_obd_audio_NativeEngineSound_nativeSetTarget(
-    JNIEnv*, jobject, jfloat rpm, jfloat load, jfloat volume, jboolean audible) {
-    oboe_set_target(rpm, load, volume, audible == JNI_TRUE ? 1 : 0);
+    JNIEnv*, jobject, jfloat rpm, jfloat load, jfloat volume, jboolean audible, jboolean cut, jfloat slewMs) {
+    oboe_set_target(rpm, load, volume, audible == JNI_TRUE ? 1 : 0, cut == JNI_TRUE ? 1 : 0, slewMs);
 }
 
 extern "C" JNIEXPORT jfloat JNICALL
@@ -47,4 +47,19 @@ Java_dev_is300h_obd_audio_NativeEngineSound_nativeEngineName(JNIEnv* env, jobjec
 extern "C" JNIEXPORT jint JNICALL
 Java_dev_is300h_obd_audio_NativeEngineSound_nativeSampleRate(JNIEnv*, jobject) {
     return fo_output_rate();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_dev_is300h_obd_audio_NativeEngineSound_nativeGearIn(JNIEnv*, jobject) {
+    oboe_gear_in();
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_dev_is300h_obd_audio_NativeEngineSound_nativeEngineIdle(JNIEnv*, jobject, jint index) {
+    return fo_engine_idle(index);
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_dev_is300h_obd_audio_NativeEngineSound_nativeEngineRedline(JNIEnv*, jobject, jint index) {
+    return fo_engine_redline(index);
 }

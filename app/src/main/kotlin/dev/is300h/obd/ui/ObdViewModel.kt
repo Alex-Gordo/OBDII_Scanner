@@ -71,7 +71,7 @@ data class ObdUiState(
     val engineVolume: Float = 0.55f,
     val engineParkedOnly: Boolean = true,
     val engineAllowDriving: Boolean = false,
-    val engineVirtual: Boolean = false,
+    val engineGears: Boolean = true,
     val engineDemoRpm: Float? = null,
     val engineSoundMutedMoving: Boolean = false,
     val engineOutputLabel: String = "Phone speaker",
@@ -148,14 +148,14 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setEngineVolume(volume: Float) = runtime.setEngineVolume(volume)
     fun setEngineParkedOnly(enabled: Boolean) = runtime.setEngineParkedOnly(enabled)
     fun setEngineAllowDriving(enabled: Boolean) = runtime.setEngineAllowDriving(enabled)
-    fun setEngineVirtual(enabled: Boolean) = runtime.setEngineVirtual(enabled)
+    fun setEngineGears(enabled: Boolean) = runtime.setEngineGears(enabled)
     fun setEngineSyncAuto(enabled: Boolean) = runtime.setEngineSyncAuto(enabled)
     fun setEngineSyncMs(latencyMs: Float) = runtime.setEngineSyncMs(latencyMs)
     fun chooseEngineOutput(context: android.content.Context) = runtime.chooseEngineOutput(context)
     fun setEngineIndex(index: Int) = runtime.setEngineIndex(index)
     fun startEngineDemoRev() = runtime.startEngineDemoRev()
-    fun updateEngineDrive(rpm: Float, speedKmh: Float?, load: Float, powerKw: Float) =
-        runtime.updateEngineDrive(rpm, speedKmh, load, powerKw)
+    fun updateEngineDrive(rpm: Float, speedKmh: Float?, roadSpeedKmh: Float?, load: Float, powerKw: Float) =
+        runtime.updateEngineDrive(rpm, speedKmh, roadSpeedKmh, load, powerKw)
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
     fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)
     fun startHealthTest() = runtime.startHealthTest()

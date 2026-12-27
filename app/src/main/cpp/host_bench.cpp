@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < frames; i += block) {
         const float t = i / static_cast<float>(rate);
         const float rpm = 900.f + t * 900.f;
-        fo_set_target(core, rpm, 0.55f, 0.8f, 1);
+        fo_set_target(core, rpm, 0.55f, 0.8f, 1, 0, 40.f);
         fo_render(core, buf.data(), block);
         for (float x : buf) peak = std::max(peak, std::fabs(static_cast<double>(x)));
     }

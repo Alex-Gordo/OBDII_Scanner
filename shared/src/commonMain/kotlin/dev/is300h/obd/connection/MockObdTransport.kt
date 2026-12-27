@@ -239,6 +239,7 @@ class MockObdTransport(
             0x0F -> byteArrayOf(0x41, 0x0F, (32 + 40).toByte())
             0x04 -> byteArrayOf(0x41, 0x04, ((if (d.iceRpm < 50) 0.0 else 0.28) * 255).toInt().toByte())
             0x11 -> byteArrayOf(0x41, 0x11, ((if (d.phase == DemoPhase.ASSIST) 0.32 else 0.12) * 255).toInt().toByte())
+            0x49 -> byteArrayOf(0x41, 0x49, (d.pedalPct * 255 / 100).toInt().toByte())
             0x42 -> {
                 val mv = 14100 + (wobble * 80).toInt()
                 byteArrayOf(0x41, 0x42, (mv shr 8).toByte(), (mv and 0xFF).toByte())
@@ -575,5 +576,14 @@ class MockObdTransport(
         val inv2C: Double,
         val invCoolantC: Double,
         val blockSpreadV: Double,
-    )
+    ) {
+        /** Raw pedal sensor: 16 % is a released pedal. */
+        val pedalPct: Double
+            get() = when (phase) {
+                DemoPhase.EV -> 24.0
+                DemoPhase.ASSIST -> 34.0
+                DemoPhase.CHARGE -> 26.0
+                DemoPhase.REGEN -> 16.0
+            }
+    }
 }
