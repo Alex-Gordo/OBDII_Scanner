@@ -20,6 +20,8 @@ data class TripSample(
     val packCurrentA: Double?,
     val packVoltageV: Double?,
     val socPercent: Double?,
+    /** False when the pack values are repeated from an earlier sample. */
+    val packIsNew: Boolean = true,
 )
 
 data class TripSummary(
@@ -48,6 +50,7 @@ class TripTracker(
     val startedMs: Long,
 ) {
     private var lastMs: Long = startedMs
+    private var lastPackMs: Long = startedMs
     private var distanceKm = 0.0
     private var evTimeMs = 0L
     private var evDistanceKm = 0.0
@@ -88,11 +91,16 @@ class TripTracker(
                 if (fuelSource == "none") fuelSource = "0110 MAF estimate"
             }
         }
-        val current = sample.packCurrentA
-        val volts = sample.packVoltageV
-        if (current != null && volts != null && current < -0.5) {
-            regenWh += abs(current) * volts * hours
-            regenSamples++
+        // Pack readings can arrive less often than the rest, so they cover the time since the last new one.
+        if (sample.packIsNew) {
+            val packHours = (sample.timestampMs - lastPackMs).coerceAtLeast(0) / 3_600_000.0
+            lastPackMs = sample.timestampMs
+            val current = sample.packCurrentA
+            val volts = sample.packVoltageV
+            if (current != null && volts != null && current < -0.5) {
+                regenWh += abs(current) * volts * packHours
+                regenSamples++
+            }
         }
         if (sample.socPercent != null) {
             if (socStart == null) socStart = sample.socPercent
@@ -137,6 +145,7 @@ class TripTracker(
             nowMs: Long,
             live: Mode01Decoder.LiveSample,
             hybrid: HybridSnapshot,
+            packIsNew: Boolean = true,
         ): TripSample = TripSample(
             timestampMs = nowMs,
             rpm = live.rpm,
@@ -146,6 +155,7 @@ class TripTracker(
             packCurrentA = hybrid.packCurrentA,
             packVoltageV = hybrid.packVoltageV,
             socPercent = hybrid.socPercent ?: live.hybridSocPct,
+            packIsNew = packIsNew,
         )
     }
 }

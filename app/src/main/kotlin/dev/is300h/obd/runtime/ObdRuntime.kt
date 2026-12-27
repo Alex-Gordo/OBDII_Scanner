@@ -73,6 +73,7 @@ import dev.is300h.obd.session.DashboardPoller
 import dev.is300h.obd.session.DriveSampler
 import dev.is300h.obd.session.DiagnosticPoller
 import dev.is300h.obd.session.HybridPoller
+import dev.is300h.obd.session.HybridSchedule
 import dev.is300h.obd.store.AndroidStore
 import dev.is300h.obd.trip.TripCodec
 import dev.is300h.obd.trip.TripSummary
@@ -97,9 +98,6 @@ import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.Executors
 import java.io.File
 import java.util.Calendar
-
-/** How often the hybrid queries run while the engine sound follows the car. */
-private const val HYBRID_EVERY_CYCLES = 4
 
 /**
  * Process-wide OBD session so the UI and the foreground trip service share one
@@ -431,7 +429,7 @@ class ObdRuntime(private val context: Context) {
             val session = session ?: return@launch
             val dash = DashboardPoller(session)
             val drive = DriveSampler(session)
-            var cycle = 0
+            val hybridSchedule = HybridSchedule()
             val diag = DiagnosticPoller(session)
             while (isActive) {
                 val screen = _state.value.screen
@@ -452,12 +450,11 @@ class ObdRuntime(private val context: Context) {
                     // car they run less often, unless a test or a log needs every reading.
                     val everyCycle = !followDrive || logger.isLogging ||
                         (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE)
-                    val hybrid = if (needHybrid && !everyCycle && cycle++ % HYBRID_EVERY_CYCLES != 0) {
-                        _state.value.hybrid
-                    } else if (needHybrid) {
-                        HybridPoller(session, _state.value.profile).poll(includePowertrain)
-                    } else {
-                        HybridSnapshot()
+                    val reuseHybrid = needHybrid && !hybridSchedule.due(everyCycle, screen)
+                    val hybrid = when {
+                        reuseHybrid -> _state.value.hybrid
+                        needHybrid -> HybridPoller(session, _state.value.profile).poll(includePowertrain)
+                        else -> HybridSnapshot().also { hybridSchedule.reset() }
                     }
                     _state.update { it.copy(hybrid = hybrid) }
                     if (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE) {
@@ -469,7 +466,7 @@ class ObdRuntime(private val context: Context) {
                             )
                         }
                     }
-                    trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), live, hybrid))
+                    trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), live, hybrid, packIsNew = !reuseHybrid))
                     _state.update { it.copy(tripLive = trip?.snapshot(System.currentTimeMillis(), store.fuelSettings().pricePerLiterIls)) }
                     if (logger.isLogging) {
                         logger.append(_state.value.profile.id, live, hybrid)
@@ -490,6 +487,7 @@ class ObdRuntime(private val context: Context) {
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (t: Throwable) {
+                    hybridSchedule.reset()
                     _state.update { it.withoutLiveReadings().copy(status = "Poll error: ${t.message}") }
                     // Count the gap as "no data" instead of filling it in from the next reading.
                     trip?.add(TripTracker.sampleFrom(System.currentTimeMillis(), Mode01Decoder.LiveSample(), HybridSnapshot()))
