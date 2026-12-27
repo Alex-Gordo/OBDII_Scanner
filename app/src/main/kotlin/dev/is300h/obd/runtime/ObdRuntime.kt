@@ -1401,9 +1401,8 @@ class ObdRuntime(
     }
 
     private fun analyzeCapture(pcm: ShortArray): List<dev.is300h.obd.audio.RtaBand> {
-        val mono = DoubleArray(pcm.size) { pcm[it] / 32768.0 }
-        val fitted = OctaveRta.fitPowerOfTwo(mono)
-        val raw = OctaveRta.smooth(OctaveRta.normalizeMidband(OctaveRta.analyze(fitted, 48_000)))
+        val bands = OctaveRta.analyzeCapture(ToneAnalysis.pcmToDouble(pcm), 48_000)
+        val raw = OctaveRta.smooth(OctaveRta.normalizeMidband(bands))
         return MicCalibration.apply(raw, MicCalibration.parse(_state.value.audioCalibration))
     }
 }

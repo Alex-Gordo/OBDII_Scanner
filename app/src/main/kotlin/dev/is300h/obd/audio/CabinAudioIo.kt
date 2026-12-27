@@ -44,26 +44,18 @@ internal fun openRecorder(context: Context, sampleRate: Int): AudioRecord {
         AudioFormat.CHANNEL_IN_MONO,
         AudioFormat.ENCODING_PCM_16BIT,
     )
-    val source = preferredSource(context)
-    val record = AudioRecord(
-        source,
-        sampleRate,
-        AudioFormat.CHANNEL_IN_MONO,
-        AudioFormat.ENCODING_PCM_16BIT,
-        max(min, 8192),
-    )
-    if (record.state != AudioRecord.STATE_INITIALIZED && source != MediaRecorder.AudioSource.MIC) {
-        record.release()
-        return AudioRecord(
-            MediaRecorder.AudioSource.MIC,
+    for (source in listOf(preferredSource(context), MediaRecorder.AudioSource.MIC)) {
+        val record = AudioRecord(
+            source,
             sampleRate,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
             max(min, 8192),
         )
+        if (record.state == AudioRecord.STATE_INITIALIZED) return record
+        record.release()
     }
-    check(record.state == AudioRecord.STATE_INITIALIZED) { "Microphone failed to open" }
-    return record
+    error("Microphone failed to open")
 }
 
 private fun preferredSource(context: Context): Int {
