@@ -22,10 +22,10 @@ class UnfinishedHealthTest {
     /** Everything recorded except the last press of "Next phase". */
     private fun runToTheLastPhase() {
         runFor(10_000)
-        runtime.startHealthTest()
+        runtime.health.start()
         repeat(2) {
             runFor(8_000)
-            runtime.advanceHealthTest()
+            runtime.health.advance()
         }
         runFor(8_000)
         assertEquals(HealthPhase.REST_AFTER, runtime.state.value.healthPhase)
@@ -33,7 +33,7 @@ class UnfinishedHealthTest {
 
     private fun assertStoppedAndNotSaved() {
         runFor(1_000)
-        runtime.advanceHealthTest()
+        runtime.health.advance()
         val state = runtime.state.value
         assertEquals(HealthPhase.IDLE, state.healthPhase)
         assertTrue(state.healthInstruction.startsWith("The connection ended"))

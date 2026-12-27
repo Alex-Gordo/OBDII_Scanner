@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun SettingsControls(sport: Boolean, actions: ClusterActions) {
+internal fun SettingsControls(reading: ClusterReading, sport: Boolean, portrait: Boolean, actions: ClusterActions) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FaceChoice("Normal", !sport, Modifier.weight(1f)) { actions.onSport?.invoke(false) }
         FaceChoice("Sport", sport, Modifier.weight(1f)) { actions.onSport?.invoke(true) }
@@ -31,6 +31,8 @@ internal fun SettingsControls(sport: Boolean, actions: ClusterActions) {
         Text("Switch to classic UI", color = Silver, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Text("→", color = Muted, fontSize = 18.sp)
     }
+    // The landscape list has its own connection row.
+    if (portrait) ConnectionRow(reading, actions, inset = 0.dp)
     actions.settingsExtra?.invoke()
 }
 

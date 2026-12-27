@@ -62,17 +62,18 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
     }
 
     if (menuOpen) {
-        val panel = if (landscape) {
-            Modifier.width(maxWidth * MENU_WIDTH).height(maxHeight - StripHeight).graphicsLayer {
+        if (landscape) {
+            val panel = Modifier.width(maxWidth * MENU_WIDTH).height(maxHeight - StripHeight).graphicsLayer {
                 alpha = settled
                 translationX = (settled - 1f) * size.width * 0.35f
             }
+            MenuPanel(reading, pose.menu, pose.sport, actions, panel)
         } else {
             val top = with(density) { (place.center.y + place.radius * 1.03f + 12.dp.toPx()).toDp() }
-            Modifier.padding(top = top).fillMaxWidth().height((maxHeight - StripHeight - top).coerceAtLeast(0.dp))
+            val drawer = Modifier.padding(top = top).fillMaxWidth().height((maxHeight - StripHeight - top).coerceAtLeast(0.dp))
                 .graphicsLayer { alpha = settled }
+            MenuTabs(reading, pose.menu, pose.sport, actions, drawer)
         }
-        MenuPanel(reading, pose.menu, landscape, pose.sport, actions, panel)
     }
 
     if (reveal > 0.02f) {

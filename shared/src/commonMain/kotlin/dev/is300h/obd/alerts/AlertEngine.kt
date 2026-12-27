@@ -33,6 +33,7 @@ class AlertEngine(
                         "New DTC $code",
                         "A diagnostic code appeared. This app does not clear codes.",
                         nowMs,
+                        code,
                     )
                 }
             }

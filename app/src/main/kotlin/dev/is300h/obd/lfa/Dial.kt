@@ -41,7 +41,9 @@ internal fun Dial(reading: ClusterReading, pose: ClusterPose, needle: Needle, sh
         drawNumerals(center, r, measurer, font, join)
         drawNeedle(center, r, needle.rpm, sport, alpha = join * if (resting) 0.35f else 1f)
     }
-    val spoken = "${reading.speedText} km/h, ${reading.rpmText} r/min, gear ${reading.gear}"
+    // The reading keeps the real revs, which do not belong to a simulated gear.
+    val revs = if (needle.gear == 0) "${reading.rpmText} r/min" else "simulated engine"
+    val spoken = "${reading.speedText} km/h, $revs, gear ${reading.gear}"
     Canvas(modifier.semantics { contentDescription = spoken }) {
         val r = size.minDimension / 2f
         drawReadouts(reading, center, r, measurer, font, showMode, LfaStartup.dotReveal(pose.startup, 0))

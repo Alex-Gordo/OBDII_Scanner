@@ -16,7 +16,7 @@ The studio uses the library's Outside microphone. The Cabin microphone filters o
 
 ## Simulated gears
 
-The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Simulated gears** (on by default) ignores real RPM and lets `VirtualGearbox` work out RPM from road speed and pedal. While the gears are playing, the needle and the gear number on the dial show the simulated engine too, so what you see matches what you hear. When the sound is off, muted or stopped, the needle goes back to the real engine. The live values, logs and the EV label always use the real engine.
+The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Simulated gears** (on by default) ignores real RPM and lets `VirtualGearbox` work out RPM from road speed and pedal. While the gears are playing, the needle and the gear number on the dial show the simulated engine too, so what you see matches what you hear. When the sound is off, muted, at zero volume or paused by a call, the needle goes back to the real engine. Demo rev always moves the needle. The live values, logs and the EV label always use the real engine.
 
 - Six gears, with road speeds at the redline of 58, 92, 132, 178, 230 and 290 km/h. RPM scales to the idle and redline of the selected engine.
 - Light throttle shifts early. Heavy throttle holds the gear, and flooring it drops one. Braking shifts down with a throttle blip.
@@ -67,7 +67,8 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `app/.../audio/FallbackTrack.kt` | `AudioTrack` output for the Kotlin fallback |
 | `app/.../audio/NativeEngineSound.kt` | JNI entry |
 | `app/.../ui/EngineSoundPanel.kt`, `EngineSoundSections.kt`, `EngineSoundRules.kt` | Settings controls |
-| `app/.../runtime/ObdRuntime.kt` | Policy, lead RPM, lifecycle |
+| `app/.../runtime/EngineSoundControl.kt`, `EngineOutput.kt`, `EngineLead.kt` | Policy, lead RPM, lifecycle |
+| `app/.../runtime/EngineSoundSettings.kt`, `EngineDemoRev.kt`, `EngineRouteWatcher.kt` | Settings, demo rev, Bluetooth output changes |
 | `app/src/main/cpp/engine_core.cpp`, `engine_state.h` | Native core, no Android headers |
 | `app/src/main/cpp/oboe_player.cpp`, `oboe_stream.cpp`, `oboe_callback.h` | Oboe stream |
 | `shared/.../audio/EngineSoundPolicy.kt` | Play / mute rules |

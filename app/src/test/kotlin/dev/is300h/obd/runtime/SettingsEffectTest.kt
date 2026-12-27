@@ -27,7 +27,7 @@ class SettingsEffectTest {
         runFor(30_000)
         fun codeAlerts() = runtime.state.value.alerts.count { it.kind == AlertKind.NEW_DTC }
         assertEquals(1, codeAlerts())
-        runtime.saveAlerts(runtime.state.value.alertSettings.copy(twelveVoltLow = 11.5))
+        runtime.alerts.save(runtime.state.value.alertSettings.copy(twelveVoltLow = 11.5))
         runFor(30_000)
         assertEquals(1, codeAlerts())
     }

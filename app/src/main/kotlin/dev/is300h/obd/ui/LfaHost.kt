@@ -35,7 +35,13 @@ private val DialColors = darkColorScheme(primary = Color(0xFF63C3F5), onPrimary 
 
 /** The dial on a phone: feeds it live or demo values, moves it, and opens its menus. */
 @Composable
-fun LfaHost(state: ObdUiState, viewModel: ObdViewModel, onConnect: () -> Unit, onClassic: () -> Unit) {
+fun LfaHost(
+    state: ObdUiState,
+    viewModel: ObdViewModel,
+    onConnect: () -> Unit,
+    onClassic: () -> Unit,
+    onBatteryTest: () -> Unit,
+) {
     var menu by rememberSaveable { mutableStateOf(ClusterMenu.DASHBOARD) }
     // After a lost link the dial must read "—", not a made-up drive.
     val demo = !state.hadCar
@@ -70,6 +76,7 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel, onConnect: () -> Unit, o
                 onMenu = { menu = it },
                 onConnect = onConnect,
                 onClassic = onClassic,
+                onBatteryTest = onBatteryTest,
                 onSport = viewModel::setLfaSport,
                 settingsExtra = {
                     MaterialTheme(DialColors) { EngineSoundPanel(state = state, viewModel = viewModel, dark = true) }

@@ -1,33 +1,42 @@
 package dev.is300h.obd.lfa
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.key
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 
+/** Each alert with its reading, what it means, and what to do. The newest one starts open. */
 @Composable
 internal fun AlertList(active: List<ClusterAlert>) {
-    if (active.isEmpty()) Text("No active alerts", color = Silver, fontSize = 15.sp)
-    active.forEach { alert ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-            Text(
-                alert.severity,
-                color = if (alert.severity == "HIGH") Hot else Amber,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.width(56.dp).padding(top = 2.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(alert.title, color = Color.White, fontSize = 15.sp)
-                Text(alert.detail, color = Muted, fontSize = 13.sp)
+    if (active.isEmpty()) {
+        Text("No active alerts", color = Silver, fontSize = 15.sp)
+        Hint(
+            "The app watches for new trouble codes, a hot engine or hybrid battery, a weak 12 V battery, and uneven battery blocks.",
+        )
+    }
+    active.forEachIndexed { index, alert ->
+        key(alert.title) {
+            Explained(
+                startOpen = index == 0,
+                headline = {
+                    val tint = if (alert.severity == "HIGH") Hot else Amber
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(tint, 12.sp, FontWeight.SemiBold)) { append(alert.severity) }
+                            append("  ${alert.title}")
+                        },
+                        color = Silver, fontSize = 15.sp,
+                    )
+                    Text(alert.detail, color = Muted, fontSize = 13.sp)
+                },
+            ) {
+                if (alert.meaning.isNotEmpty()) Explanation("What it means", alert.meaning)
+                if (alert.action.isNotEmpty()) Explanation("What to do", alert.action)
+                if (alert.seen.isNotEmpty()) Text(alert.seen, color = Muted, fontSize = 12.sp)
             }
         }
     }

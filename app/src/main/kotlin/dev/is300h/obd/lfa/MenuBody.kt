@@ -15,31 +15,12 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
-internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean, actions: ClusterActions) {
+internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean, actions: ClusterActions, portrait: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         when (menu) {
             ClusterMenu.DASHBOARD -> Unit
-            ClusterMenu.HYBRID -> StatGrid(
-                Stat("ENGINE", if (reading.ev) "Off" else reading.rpmText, if (reading.ev) "" else "r/min"),
-                Stat("MG1", reading.mg1Rpm?.roundToInt().orDash(), "r/min"),
-                Stat("MG2", reading.mg2Rpm?.roundToInt().orDash(), "r/min"),
-                Stat("SOC", dec(reading.soc, 1), "%"),
-                Stat("PACK", dec(reading.packKw, 1), "kW"),
-                Stat("INVERTER", reading.inverterC?.roundToInt().orDash(), "°C"),
-            )
-            ClusterMenu.BATTERY -> {
-                StatGrid(
-                    Stat("SCORE", reading.healthScore.orDash(), "/ 100"),
-                    Stat("MIN / MAX", "${dec(reading.blockMin, 2)} / ${dec(reading.blockMax, 2)}", "V"),
-                    Stat("DELTA", dec(reading.blockDelta, 2), "V", Ice),
-                )
-                if (reading.blocks.isEmpty()) {
-                    Text("Waiting for HV block data", color = Muted, fontSize = 14.sp)
-                } else {
-                    BlockBars(reading.blocks)
-                }
-                Text("Pack temperature ${reading.hvTempC?.roundToInt().orDash()} °C", color = Muted, fontSize = 13.sp)
-            }
+            ClusterMenu.HYBRID -> HybridDetails(reading)
+            ClusterMenu.BATTERY -> BatteryDetails(reading, actions)
             ClusterMenu.AUDIO -> {
                 Pair("STAGE", "Stage 1 · head unit")
                 Pair("TARGET", "Rock / metal")
@@ -51,18 +32,44 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
                 }
             }
             ClusterMenu.ALERTS -> AlertList(reading.activeAlerts)
-            ClusterMenu.TRIP -> StatGrid(
-                Stat("DISTANCE", dec(reading.tripKm, 1), "km"),
-                Stat("TIME", reading.tripMin.orDash(), "min"),
-                Stat("EV SHARE", reading.evShare?.roundToInt().orDash(), "%"),
-                Stat("FUEL RATE", dec(reading.fuelRate, 1), "L/h"),
-                Stat("AVERAGE", dec(reading.consumption, 1), "L/100"),
-                Stat("12 V", dec(reading.volts, 2), "V"),
-            )
-            ClusterMenu.SETTINGS -> SettingsControls(sport, actions)
+            ClusterMenu.TRIP -> TripDetails(reading)
+            ClusterMenu.SETTINGS -> SettingsControls(reading, sport, portrait, actions)
         }
     }
 }
+
+@Composable
+private fun HybridDetails(reading: ClusterReading) {
+    StatGrid(
+        Stat("ENGINE", if (reading.ev) "Off" else reading.rpmText, if (reading.ev) "" else "r/min"),
+        Stat("MG1", reading.mg1Rpm?.roundToInt().orDash(), "r/min"),
+        Stat("MG2", reading.mg2Rpm?.roundToInt().orDash(), "r/min"),
+        Stat("SOC", dec(reading.soc, 1), "%"),
+        Stat("PACK", dec(reading.packKw, 1), "kW"),
+        Stat("INVERTER", reading.inverterC?.roundToInt().orDash(), "°C"),
+    )
+    Hint(
+        "MG1 starts the engine and makes electricity. MG2 drives the wheels and recovers energy when braking. " +
+            "PACK is the battery's power: plus while it helps, minus while it charges.",
+    )
+}
+
+@Composable
+private fun TripDetails(reading: ClusterReading) {
+    StatGrid(
+        Stat("DISTANCE", dec(reading.tripKm, 1), "km"),
+        Stat("TIME", reading.tripMin.orDash(), "min"),
+        Stat("EV SHARE", reading.evShare?.roundToInt().orDash(), "%"),
+        Stat("FUEL RATE", dec(reading.fuelRate, 1), "L/h"),
+        Stat("AVERAGE", dec(reading.consumption, 1), "L/100"),
+        Stat("12 V", dec(reading.volts, 2), "V"),
+    )
+    Hint("EV share is the part of the distance driven with the engine off.")
+}
+
+/** A quiet sentence that explains the numbers above it. */
+@Composable
+internal fun Hint(text: String) = Text(text, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
 
 @Composable
 internal fun Pair(label: String, value: String) {
