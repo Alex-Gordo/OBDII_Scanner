@@ -19,17 +19,20 @@ class HybridPoller(
     private val session: Elm327Session,
     private val profile: VehicleProfile,
 ) {
-    suspend fun poll(includePowertrain: Boolean = true): HybridSnapshot = session.withBus {
-        pollLocked(includePowertrain)
+    /** With [slowFrom], readings that change slowly are taken from that snapshot instead of the car. */
+    suspend fun poll(includePowertrain: Boolean = true, slowFrom: HybridSnapshot? = null): HybridSnapshot = session.withBus {
+        val all = profile.hybridQueries + if (includePowertrain) profile.powertrainQueries else emptyList()
+        if (slowFrom == null) return@withBus pollLocked(all)
+        val (slow, fast) = all.partition { it.decoder in SlowReadings.DECODERS }
+        SlowReadings.keep(pollLocked(fast), slowFrom, slow.map { it.id }, all.map { it.id })
     }
 
-    private suspend fun pollLocked(includePowertrain: Boolean): HybridSnapshot {
+    private suspend fun pollLocked(queries: List<HybridQuery>): HybridSnapshot {
         if (!profile.hybridSupported) {
             return HybridSnapshot(notes = listOf("This profile has no hybrid battery PIDs."))
         }
         var snap = HybridSnapshot(notes = profile.notes)
         var currentHeader: String? = null
-        val queries = profile.hybridQueries + if (includePowertrain) profile.powertrainQueries else emptyList()
         try {
             for (query in queries) {
                 if (currentHeader != query.requestHeader) {

@@ -9,6 +9,9 @@ import kotlinx.coroutines.CancellationException
 class DashboardPoller(
     private val session: Elm327Session,
 ) {
+    /** The last reading got no finished reply. Extra readings wait then, because each could cost a whole timeout. */
+    private var stalled = false
+
     /**
      * With a [drive] sampler, speed and pedal are read again after every slower
      * PID and handed to [onLive] straight away. With [followRpm] the engine speed
@@ -24,6 +27,7 @@ class DashboardPoller(
 
     /** Engine speed only, for the pause between two full cycles. A failed read never throws. */
     suspend fun pollRpm(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample = session.withBus {
+        if (stalled) return@withBus previous
         try {
             // A typed command may have pointed the adapter at one ECU since the last cycle.
             session.restoreFunctional()
@@ -46,7 +50,7 @@ class DashboardPoller(
         for ((index, pid) in Mode01Decoder.DASHBOARD_PIDS.withIndex()) {
             sample = Mode01Decoder.apply(sample, pid, read(pid))
             if (drive != null) sample = drive.sampleLocked(sample)
-            val rpmDue = followRpm && pid !in FAST_PIDS && (drive == null || index % 2 == 1)
+            val rpmDue = followRpm && !stalled && pid !in FAST_PIDS && (drive == null || index % 2 == 1)
             if (rpmDue) sample = Mode01Decoder.apply(sample, RPM, read(RPM))
             if (drive != null || followRpm) onLive(sample)
         }
@@ -54,6 +58,7 @@ class DashboardPoller(
     }
 
     private suspend fun read(pid: Int): Double? {
+        stalled = true
         val raw = try {
             session.send("01${dev.is300h.obd.elm.Fmt.hexByte(pid)}")
         } catch (cancelled: CancellationException) {
@@ -61,6 +66,7 @@ class DashboardPoller(
         } catch (_: Throwable) {
             return null
         }
+        stalled = !raw.contains('>')
         if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) return null
         return Mode01Decoder.decodeFromRaw(pid, raw)
     }
