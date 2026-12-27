@@ -51,17 +51,9 @@ android {
         shaders = false
         prefab = true
     }
-    testOptions {
-        unitTests {
-            // Robolectric reads the app's resources and manifest.
-            isIncludeAndroidResources = true
-        }
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
+    // Robolectric reads the app's resources and manifest.
+    testOptions.unitTests.isIncludeAndroidResources = true
+    packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
 }
 
 kotlin {
