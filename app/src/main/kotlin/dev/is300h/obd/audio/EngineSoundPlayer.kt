@@ -31,8 +31,8 @@ class EngineSoundPlayer(context: Context) {
     private var worker: Thread? = null
     private val voice = EngineVoice(focus, { target }, { running }, ::publishRoute)
 
-    /** RPM of the simulated gearbox, for the Demo rev needle. */
-    val gearboxRpm: Float get() = voice.gearbox.rpm
+    /** Simulated revs as heard now, or null when no gears are playing. */
+    val heardRev: Rev? get() = voice.gearbox.heard()
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = publishRoute()

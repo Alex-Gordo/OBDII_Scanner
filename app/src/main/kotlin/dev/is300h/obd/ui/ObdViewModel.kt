@@ -49,6 +49,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun chooseEngineOutput(context: android.content.Context) = runtime.chooseEngineOutput(context)
     fun setEngineIndex(index: Int) = runtime.setEngineIndex(index)
     fun startEngineDemoRev() = runtime.startEngineDemoRev()
+    fun simulatedRev() = runtime.simulatedRev()
     fun updateEngineDrive(rpm: Float, speedKmh: Float?, roadSpeedKmh: Float?, load: Float, powerKw: Float) =
         runtime.updateEngineDrive(rpm, speedKmh, roadSpeedKmh, load, powerKw)
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)

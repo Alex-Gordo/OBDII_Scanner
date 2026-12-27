@@ -37,7 +37,7 @@ internal fun EnginePlayRules(state: ObdUiState, viewModel: ObdViewModel, label: 
     ToggleRow("Play while driving", state.engineAllowDriving, label, viewModel::setEngineAllowDriving)
     Note("Play while driving keeps the sound audible while moving and turns Parked only off. Leave both at the default mute-while-moving pair unless a passenger is not relying on you to watch the road.", muted)
     ToggleRow("Simulated gears", state.engineGears, label, viewModel::setEngineGears)
-    Note("Six virtual gears follow road speed and the pedal, so the sound shifts up and down and also plays in EV. The tach still shows the real engine. Turn this off to follow real engine RPM and stay silent in EV.", muted)
+    Note("Six virtual gears follow road speed and the pedal, so the sound shifts up and down and also plays in EV. While you hear them, the needle and the gear number on the dial show the simulated engine, not the real one. Turn this off to follow real engine RPM and stay silent in EV.", muted)
     if (state.engineSoundMutedMoving) {
         Text("Muted while moving. Turn on Play while driving to hear it on the road.", color = muted)
     }

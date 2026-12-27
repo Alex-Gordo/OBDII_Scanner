@@ -31,7 +31,7 @@ internal fun Dial(reading: ClusterReading, pose: ClusterPose, needle: Needle, sh
         drawFace(center, r, sport)
         drawTicks(center, r)
     }
-    val resting = reading.ev && pose.startup >= 0.98f || !reading.rpmKnown
+    val resting = needle.gear == 0 && (reading.ev && pose.startup >= 0.98f || !reading.rpmKnown)
     Canvas(modifier) {
         val r = size.minDimension / 2f
         drawStartupDots(center, r, pose.startup, join)

@@ -726,22 +726,24 @@ class ObdRuntime(
                 val rpm = if (gears) demoGearsRpm(t) else demoRevRpm(t)
                 if (rpm == null) break
                 engineDemoDrive = if (gears) EngineDrive(EngineDemoRun.speedKmh(t), EngineDemoRun.pedal(t), 0f) else null
-                _state.update { it.copy(engineDemoRpm = rpm) }
+                _state.update { it.copy(engineDemoRpm = rpm, engineDemoSpeedKmh = engineDemoDrive?.speedKmh) }
                 syncEngineSound()
-                delay(16)
+                // With gears the needle reads the gearbox itself on every frame.
+                delay(if (gears) 48 else 16)
             }
             engineDemoDrive = null
-            _state.update { it.copy(engineDemoRpm = null) }
+            _state.update { it.copy(engineDemoRpm = null, engineDemoSpeedKmh = null) }
             syncEngineSound()
         }
         syncEngineSound()
     }
 
-    /** The needle follows the simulated gearbox during the demo, so the shifts are visible. */
+    /** Simulated revs as heard now. The needle reads this on every frame while the gears play. */
+    fun simulatedRev() = enginePlayer.heardRev
+
     private fun demoGearsRpm(t: Float): Float? = when {
         t >= EngineDemoRun.SECONDS -> null
-        t < 0.3f -> 900f
-        else -> enginePlayer.gearboxRpm.coerceAtMost(9_000f)
+        else -> simulatedRev()?.rpm ?: 900f
     }
 
     private fun demoRevRpm(t: Float): Float? = when {
@@ -789,6 +791,8 @@ class ObdRuntime(
         val audible = play && (gears != null || !state.engineGears)
         enginePlayer.update(ledRpm, load, state.engineVolume, audible, gears, latency / 1000f)
         val wantPlay = engineForeground && !engineClosed && (state.engineSound || demo)
+        val gearsPlaying = wantPlay && audible && gears != null
+        if (state.engineGearsPlaying != gearsPlaying) _state.update { it.copy(engineGearsPlaying = gearsPlaying) }
         if (wantPlay && gears == null && kotlin.math.abs(ledRpm - rpm) > 1f) {
             leadSettleJob?.cancel()
             leadSettleJob = engineScope.launch {
