@@ -31,6 +31,19 @@ android {
         }
     }
 
+    // Android refuses an update signed with another key, and every computer makes its own debug key.
+    // Builds that must install over each other pass one shared key. It never belongs in this public repository.
+    val sharedDebugKeystore = providers.gradleProperty("obdDebugKeystore")
+        .orElse(providers.environmentVariable("OBD_DEBUG_KEYSTORE"))
+    if (sharedDebugKeystore.isPresent) {
+        signingConfigs.getByName("debug") {
+            storeFile = file(sharedDebugKeystore.get())
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
