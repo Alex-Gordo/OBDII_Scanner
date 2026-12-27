@@ -8,6 +8,7 @@ kotlin {
     jvmToolchain(17)
     sourceSets.named("main") {
         kotlin.srcDir("../app/src/main/kotlin/dev/is300h/obd/lfa")
+        resources.srcDir("../app/src/main/res/font")
     }
 }
 
@@ -59,6 +60,8 @@ tasks.register<JavaExec>("renderLfaCluster") {
     val outDir = layout.buildDirectory.dir("lfa-shots")
     outputs.dir(outDir)
     args(outDir.get().asFile.absolutePath)
+    maxHeapSize = "1g"
+    providers.gradleProperty("only").orNull?.let { systemProperty("only", it) }
     if (project.hasProperty("stills")) args("stills")
     if (project.hasProperty("motion")) args("motion")
 }

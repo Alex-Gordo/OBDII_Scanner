@@ -1,0 +1,45 @@
+package dev.is300h.obd.design
+
+import dev.is300h.obd.lfa.ClusterAlert
+import dev.is300h.obd.lfa.ClusterReading
+import kotlin.math.sin
+
+/** A connected car that answered nothing: every value must read "—", never a demo number. */
+internal fun noReplyReading() = ClusterReading(
+    rpmKnown = false, speedKnown = false, coolantC = null, volts = null, soc = null, packKw = null, fuelRate = null,
+    evShare = null, mg1Rpm = null, mg2Rpm = null, mg2Torque = null, hvTempC = null, blockMin = null, blockMax = null,
+    blockDelta = null, healthScore = null, blocks = emptyList(), tripKm = null, tripMin = null, consumption = null,
+    odometerKm = null, fuelPct = null, outsideC = null, inverterC = null, gear = "—", demo = false,
+    rtaDb = emptyList(), targetDb = emptyList(), alerts = emptyList(),
+)
+
+internal fun warningReading() = ClusterReading(
+    rpm = 3600f,
+    speedKmh = 64f,
+    gear = "D",
+    packKw = 12f,
+    coolantC = 108f,
+    volts = 11.7f,
+    warnBattery = true,
+    warnCheckEngine = true,
+    warnCoolant = true,
+    alerts = listOf(
+        ClusterAlert("HIGH", "Coolant 108 °C", "Above 105 °C"),
+        ClusterAlert("HIGH", "12 V system 11.70 V", "Below 12.1 V"),
+        ClusterAlert("HIGH", "Check engine", "Stored DTC present"),
+        ClusterAlert("WATCH", "HV battery 46 °C", "Above 45 °C threshold"),
+    ),
+)
+
+internal fun driveReading(t: Float): ClusterReading {
+    val u = ((t - 6.0f) / 3.0f).coerceIn(0f, 1f)
+    val rpm = 1100f + 4700f * sin(u * Math.PI).toFloat()
+    val speed = 40f + 42f * u
+    return ClusterReading(rpm = rpm, speedKmh = speed, packKw = 6f + 12f * u, gear = "D")
+}
+
+internal fun idleReading() = ClusterReading(rpm = 850f, speedKmh = 0f, gear = "P", packKw = 0f)
+
+internal fun midReading() = ClusterReading(rpm = 3600f, speedKmh = 64f, gear = "D", packKw = 12f)
+
+internal fun redlineReading() = ClusterReading(rpm = 6800f, speedKmh = 118f, gear = "D", packKw = 28f)

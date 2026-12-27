@@ -17,8 +17,8 @@ This app is **read-only**. It never clears codes and never sends write, coding, 
 | Module | Role |
 | --- | --- |
 | `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, LFA math, engine-sound policy, Kotlin V10 fallback synth. Unit tests in `commonTest`. |
-| `app` | Android UI (Jetpack Compose), classic dashboard, LFA Cluster 1.2, BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF, native firing-order engine sound. |
-| `designshots` | Desktop Compose renders and the needle-plate check. Reuses the `app` LFA sources. |
+| `app` | Android UI (Jetpack Compose), the dial, classic screens, BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF, native firing-order engine sound. |
+| `designshots` | Desktop Compose renders and the needle-plate check. Reuses the `app` dial sources. Also draws the launcher icon. |
 
 `shared` also declares `jvm()`, `iosArm64()`, and `iosSimulatorArm64()` and an XCFramework named `Shared`. Android talks to the car through the common `ObdTransport` interface.
 
@@ -48,6 +48,8 @@ On the phone: enable install from unknown sources for the file manager or `adb`,
 
 ## Use
 
+The app opens on the dial and plays a demo drive until a car is connected. Tap **Connect**, then:
+
 1. Pick a vehicle profile: IS 300h (2019), ES 300h (2019+), or Generic OBD-II.
 2. Plug in the Veepeak, ignition/READY on.
 3. **Scan** and connect over BLE, or pair Classic SPP in Android Bluetooth settings (PIN usually `1234`) and connect.
@@ -55,7 +57,7 @@ On the phone: enable install from unknown sources for the file manager or `adb`,
 5. **Overview** is a one-screen engine + hybrid view (ICE/MG RPM and torque, inverter temps, SOC, HV V/A/kW) plus a power-flow sketch. **HV** is the block monitor with a voltage-diff lamp. Missing PIDs show `no response`.
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked.
 7. CSV session log can be shared from the Log screen.
-8. Optional **LFA cluster theme** replaces the classic dashboard. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
+8. Once connected, the app returns to the dial. **Menu** opens Hybrid, Battery, Alerts, Trip, and Settings in place. The screens above are under **Menu → Settings → Switch to classic UI**, and **Dial** goes back. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
 9. Optional **Engine sound** with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools (More)
@@ -70,9 +72,9 @@ On the phone: enable install from unknown sources for the file manager or `adb`,
 
 Family dashboard / cloud sync is intentionally omitted.
 
-## LFA Cluster 1.2
+## The dial
 
-Optional theme. Normal is the dark metallic face. Sport is the white ring with a green → amber → red rev-band. Menus slide the ring; landscape keeps the two left arcs, and portrait opens a drawer below the warning lamps. Details: [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md). Design history: [DESIGN.md](DESIGN.md).
+The start screen: a rev dial with speed, mode, four side gauges, and warning lamps, in portrait and landscape. Normal and Sport faces. Details: [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md). Design history: [DESIGN.md](DESIGN.md).
 
 ## Engine sound
 
@@ -183,7 +185,9 @@ Use this when the Veepeak OBDCheck BLE+ arrives. Do not send write or clear comm
 - Confirm `015E` / `0110` support for fuel cost.
 - Confirm Toyota Mode 13 enhanced DTCs.
 - Drive the battery-health and EV-mode screens on a safe route.
-- On a connected car, confirm the LFA cluster shows live values or `—`, not demo alerts or demo block voltages.
+- On a connected car, confirm the dial shows live values or `—`, never **Demo**, demo alerts, or demo block voltages.
+- Unplug the adapter while connected and confirm the dial says **Not connected** with every value at `—`.
+- Confirm the dial stays readable in sunlight and at night, and that the needle keeps up with the car's own tachometer.
 - Confirm a single live alert lights only its matching warning lamp.
 - Pair the head unit, play engine sound on Bluetooth audio, and confirm the Veepeak BLE link stays up.
 - With **Simulated gears** and **Play while driving** on, have a passenger confirm that the car answers `0149`, that the sound follows speed without obvious steps, and that the other readings still update.

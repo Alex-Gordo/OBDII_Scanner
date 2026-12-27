@@ -67,7 +67,7 @@ data class ObdUiState(
     val audioCompareB: String? = null,
     val audioDspText: String = "",
     val audioDspMode: Boolean = false,
-    val lfaCluster: Boolean = false,
+    val lfaCluster: Boolean = true,
     val lfaSport: Boolean = false,
     val engineSound: Boolean = false,
     val engineVolume: Float = 0.55f,

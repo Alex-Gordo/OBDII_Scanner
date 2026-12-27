@@ -24,9 +24,10 @@ class AndroidStore(context: Context) {
         get() = prefs.getBoolean("autostart", false)
         set(value) { prefs.edit().putBoolean("autostart", value).apply() }
 
+    /** New key on purpose: an "off" saved for the old optional cluster must not hide the new dial. */
     var lfaCluster: Boolean
-        get() = prefs.getBoolean("lfa_cluster", false)
-        set(value) { prefs.edit().putBoolean("lfa_cluster", value).apply() }
+        get() = prefs.getBoolean("open_on_dial", true)
+        set(value) { prefs.edit().putBoolean("open_on_dial", value).apply() }
 
     var lfaSport: Boolean
         get() = prefs.getBoolean("lfa_sport", false)

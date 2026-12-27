@@ -78,7 +78,7 @@ private fun renderAudio(): ShortArray {
 
 private fun still(dir: File, name: String, reading: ClusterReading) {
     val scene = ImageComposeScene(width = 1280, height = 720, density = Density(1.35f)) {
-        LfaCluster(reading, ClusterPose())
+        WithClusterFont { LfaCluster(reading, ClusterPose()) }
     }
     try {
         val image = scene.render(System.nanoTime())

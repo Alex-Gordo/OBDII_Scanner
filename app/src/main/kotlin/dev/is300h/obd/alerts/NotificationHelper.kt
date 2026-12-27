@@ -26,7 +26,7 @@ class NotificationHelper(private val context: Context) {
 
     fun tripNotification(text: String) =
         NotificationCompat.Builder(context, CHANNEL_TRIP)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_dial)
             .setContentTitle("Lexus Hybrid OBD")
             .setContentText(text)
             .setOngoing(true)
@@ -35,7 +35,7 @@ class NotificationHelper(private val context: Context) {
 
     fun notifyAlert(event: AlertEvent) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_dial)
             .setContentTitle(event.title)
             .setContentText(event.message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(event.message))

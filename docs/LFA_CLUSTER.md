@@ -1,31 +1,28 @@
-# LFA Cluster 1.2
+# The dial
 
-The classic Compose dashboard stays the default. Settings and More both have an **LFA cluster theme** switch. When it is on, `ObdApp` shows `LfaHost`.
+The app opens on the dial. Its look follows `docs/Mockups`, mainly `video.mp4`: a metal bezel, a slanted display font, a glowing trail behind the needle, and menus that push the dial aside. Everything is drawn in Compose. It uses no Lexus artwork.
 
-The cluster is drawn in Compose. It does not use Lexus artwork.
+The classic screens are still there. **Menu → Settings → Switch to classic UI** opens them, and **Dial** at the top or the Back button returns. The **Open on the dial** switch on the classic Link screen and in More chooses which one the app opens on (`open_on_dial`, on by default).
 
-## Faces
+## Getting to a car
 
-Settings in the cluster menu, and the demo face switcher on the dashboard, choose the face. The choice is stored as `lfa_sport`.
+Until an adapter connects, the dial plays a demo drive. The **Connect** button says **Demo** under it, and one tap opens the adapter list. Once connected, the app returns to the dial by itself. If the link drops, the button says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
 
-- **Normal:** dark dial, metallic ring, white ticks, drive-mode badge (`EV` / `CHG` / `ECO` / `NORMAL` / `PWR`), and a redline glow from 6,000 r/min.
-- **Sport:** bright white ring. Ticks sit on the outer rim of that ring, and the `0`–`8` numerals sit inside them. A live rev-band runs green through the mid-range, then amber, then red toward 8,000 r/min.
+## What it shows
 
-Scale is 0–8 ×1000. 0 sits at the bottom and the numerals run clockwise. Below 400 r/min the dial shows EV.
+- **Dial:** 0–8 ×1000 r/min, 0 at the lower left, 4 at the top, 8 at the lower right. The speed sits in the middle. Below 400 r/min the mode reads EV.
+- **Trail:** blue at low revs, then amber, then red. It lags behind a fast needle and an electric streak fills the gap. The bezel glows red near the redline, and faintly when a warning lamp is lit.
+- **Side gauges:** coolant and fuel on the left, hybrid battery and 12 V on the right.
+- **Portrait only:** a charge / eco / power bar at the foot.
+- **Sport** (Menu → Settings) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
-## Layout
+The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them.
 
-The activity uses `fullSensor`, so the cluster works in portrait and landscape.
+## Menus
 
-- Side gauges are thin arcs with outer ticks, a red warning tip, and a segmented fill. Coolant and fuel sit on the left; HV battery and 12 V sit on the right.
-- Gap readouts sit between the arcs: outdoor temperature or hybrid status on the left, clock on the right. A connected car uses the phone clock. Missing live values show `—`.
-- Landscape menu-open keeps the two left arcs and hides the two right arcs, with a wide gap before the menu panel.
-- Portrait menu-open drops a drawer below the cluster. The battery, check-engine, and coolant lamps under the fuel arc stay visible above that drawer.
-- Portrait dashboard cards wrap their content so subtitles and both alert rows stay unclipped, including with system bars visible.
+One list: Dashboard, Hybrid, Battery, Audio, Alerts, Trip, Settings, and the connection. The chosen row opens in place. Swiping sideways steps through the list, and Back closes it. Landscape puts the menu on the left, portrait below the dial.
 
 ## Warning lamps
-
-Three lamps sit under the fuel arc:
 
 | Lamp | Lights when |
 | --- | --- |
@@ -33,31 +30,42 @@ Three lamps sit under the fuel arc:
 | Check engine | a new stored DTC alert is active |
 | Coolant | live coolant is at least 105 °C |
 
-One alert lights only its own lamp. The Alerts preview lights all three.
-
-Live connected-car readings do not fall back to demo alerts, demo block voltages, or the demo clock. Empty alerts show **No active alerts**. Empty HV blocks show **Waiting for HV block data**.
+One alert lights only its own lamp.
 
 ## Motion
 
-Startup lasts 5 s: ticks appear as dots, the ring joins, the needle sweeps to the redline, then the side gauges fade in. The menu slide peaks at 870 ms with about 25% overshoot and settles by 1.2 s. The needle is drawn from the pivot and stays under the centre readouts.
+The start-up show lasts 2.6 s: dots run round the dial, the ring joins, the needle sweeps to the redline and back, and the side gauges fade in. It plays once per app start. The menu slide peaks at 870 ms with about 25% overshoot and settles by 1.2 s.
+
+To save power, the bezel and scale are painted once and reused. Only the two layers with the light and the needle repaint while the needle moves, and nothing repaints when it rests.
 
 ## Code
 
 | File | Role |
 | --- | --- |
-| `app/src/main/kotlin/dev/is300h/obd/ui/LfaHost.kt` | Host, demo drive, live readings, menu gestures |
-| `app/src/main/kotlin/dev/is300h/obd/lfa/LfaCluster.kt` | Cluster drawing, menus, lamps |
-| `app/src/main/kotlin/dev/is300h/obd/lfa/LfaModels.kt` | Reading and pose models |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/cluster/LfaMath.kt` | Scale, startup, slide, needle spring |
+| `app/.../ui/LfaHost.kt` | Feeds the dial and handles Back, swipes, and leaving for other screens |
+| `app/.../ui/ClusterReadings.kt`, `DemoReading.kt` | Live and demo values |
+| `app/.../ui/ClusterMotion.kt`, `NeedleMotion.kt` | Start-up, menu slide, needle and trail |
+| `app/.../lfa/LfaCluster.kt` | Puts the layers together |
+| `app/.../lfa/Dial*.kt` | Bezel, scale, trail, streak, needle, readouts, and position |
+| `app/.../lfa/Menu*.kt` | Menu list and what each row opens |
+| `shared/.../cluster/Lfa*.kt` | Scale, start-up, slide, and light maths |
+
+The font is a subset of Saira (SIL Open Font License 1.1, text in `app/src/main/assets/licenses/Saira-OFL.txt`).
 
 ## Render and check
 
 `:designshots` compiles the same `lfa` sources for desktop renders.
 
 ```bash
+./gradlew :app:testDebugUnitTest
 ./gradlew :designshots:needlePlateCheck
 ./gradlew :designshots:renderLfaCluster -Pstills
+./gradlew :designshots:renderLfaCluster -Pstills -Ponly=portrait-battery,redline
 ./gradlew :designshots:renderLfaCluster -Pmotion
 ```
 
-`needlePlateCheck` fails if the tach needle paints over the centre readouts or breaks along its axis. `check` depends on that task. Stills and frames land in `designshots/build/lfa-shots/`.
+The app tests include ease-of-use checks on a 360 × 640 dp phone in both orientations, at text sizes up to 200%: every control is named and at least 48 dp, menu text is not cut off, text contrast is at least 4.5 to 1, and nothing covers the dial or the lamps. The dial follows the phone's text size up to 130%. Text painted on the gauges grows with the dial instead.
+
+`needlePlateCheck` fails if anything that moves with the revs paints over the centre readouts, or if the needle has a dark gap. Stills and frames land in `designshots/build/lfa-shots/`.
+
+`python3 designshots/make_icon.py` redraws the launcher icon.

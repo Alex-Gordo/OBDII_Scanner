@@ -1,0 +1,64 @@
+package dev.is300h.obd.lfa
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal val Card = Color(0xFF171C22)
+
+internal class Stat(val label: String, val value: String, val unit: String, val tint: Color = Color.White)
+
+/** Narrowest tile that fits "2100 r/min" at normal text size. */
+private val TileWidth = 98.dp
+
+/** Three tiles to a row, or two where a small phone or large text would cut the values off. */
+@Composable
+internal fun StatGrid(vararg stats: Stat) {
+    BoxWithConstraints {
+        val roomy = maxWidth >= TileWidth * 3 * LocalDensity.current.fontScale + 16.dp
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rows(stats.toList(), roomy).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // The min / max pair needs the room of one and a half cells.
+                    row.forEach { StatTile(it, Modifier.weight(if (it.value.length > 9) 1.7f else 1f)) }
+                }
+            }
+        }
+    }
+}
+
+/** A pair such as "14.35 / 14.45" gets a row of its own when space is short. */
+private fun rows(stats: List<Stat>, roomy: Boolean): List<List<Stat>> {
+    if (roomy) return stats.chunked(3)
+    val (wide, plain) = stats.partition { it.value.length > 9 }
+    return plain.chunked(2) + wide.map(::listOf)
+}
+
+@Composable
+private fun StatTile(stat: Stat, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(6.dp)).background(Card).padding(horizontal = 9.dp, vertical = 6.dp)) {
+        Text(stat.label, color = Muted, fontSize = 11.sp, maxLines = 1)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(stat.value, color = stat.tint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(3.dp))
+            Text(stat.unit, color = Muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
+        }
+    }
+}
