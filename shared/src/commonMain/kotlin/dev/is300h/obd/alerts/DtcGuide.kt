@@ -3,8 +3,8 @@ package dev.is300h.obd.alerts
 /** Short meanings for common trouble codes. Any other code is explained by its system letter. */
 object DtcGuide {
     private val known = mapOf(
-        "P0117" to "The coolant temperature sensor reads too low.",
-        "P0118" to "The coolant temperature sensor reads too high.",
+        "P0117" to "The signal of the coolant temperature sensor is too low. The temperature shown may be wrong.",
+        "P0118" to "The signal of the coolant temperature sensor is too high. The temperature shown may be wrong.",
         "P0128" to "The engine warms up too slowly, often because of the thermostat.",
         "P0171" to "The engine runs lean: too much air or too little fuel.",
         "P0172" to "The engine runs rich: too much fuel or too little air.",

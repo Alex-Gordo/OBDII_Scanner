@@ -1,0 +1,6 @@
+package dev.is300h.obd.ui
+
+enum class AppScreen {
+    CONNECT, DASHBOARD, OVERVIEW, HYBRID, TRIP, MORE,
+    TERMINAL, LOG, HEALTH, USEDCAR, EXPLORER, ALERTS, SETTINGS, AUDIO,
+}

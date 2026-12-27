@@ -1,13 +1,8 @@
 package dev.is300h.obd.session
 
-import dev.is300h.obd.connection.MockObdTransport
-import dev.is300h.obd.connection.ObdTransport
-import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.vehicle.VehicleProfiles
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,43 +10,16 @@ import kotlin.test.assertTrue
 
 private const val RPM = "010C"
 
-/** The demo IS 300h with a slower link. Notes when each command was sent. */
-private class TimedTransport(
-    private val now: () -> Long,
-    private val car: ObdTransport = MockObdTransport(VehicleProfiles.IS_300H_2019),
-) : ObdTransport by car {
-    val sent = mutableListOf<Pair<Long, String>>()
-
-    override suspend fun write(data: ByteArray) {
-        sent += now() to data.decodeToString().trim()
-        delay(EXTRA_MS)
-        car.write(data)
-    }
-
-    companion object {
-        /** On top of the 25 ms of the demo adapter, 60 ms per command. */
-        const val EXTRA_MS = 35L
-    }
-}
-
 /** The same steps as one round of ObdRuntime's polling, without the screens. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class LiveTachTest {
-    private suspend fun TestScope.connect(): Pair<TimedTransport, Elm327Session> {
-        val transport = TimedTransport({ currentTime })
-        transport.connect()
-        val session = Elm327Session(transport, backgroundScope)
-        session.open()
-        session.initialize()
-        return transport to session
-    }
-
     private suspend fun TestScope.rpmGaps(follow: Boolean): List<Long> {
-        val (transport, session) = connect()
+        val (transport, session) = connectTimed()
         val dash = DashboardPoller(session)
+        val hybrid = HybridPoller(session, VehicleProfiles.IS_300H_2019)
+        var pack = hybrid.poll()
         repeat(4) {
             val live = DiagnosticPoller(session).pollTripPids(dash.poll(followRpm = follow))
-            HybridPoller(session, VehicleProfiles.IS_300H_2019).poll()
+            pack = hybrid.poll(slowFrom = pack.takeIf { follow })
             delay(125)
             if (follow) dash.pollRpm(live)
             delay(125)
@@ -69,7 +37,7 @@ class LiveTachTest {
 
     @Test
     fun everyRereadReachesTheScreen() = runTest {
-        val (_, session) = connect()
+        val (_, session) = connectTimed()
         var published = 0
         DashboardPoller(session).poll(followRpm = true) { published++ }
         assertEquals(8, published)
@@ -77,17 +45,26 @@ class LiveTachTest {
 
     @Test
     fun withTheEngineSoundRpmIsReadHalfAsOften() = runTest {
-        val (transport, session) = connect()
+        val (transport, session) = connectTimed()
         DashboardPoller(session).poll(drive = DriveSampler(session), followRpm = true)
         assertEquals(4, transport.sent.count { it.second == RPM })
     }
 
     @Test
     fun thePauseReadingAsksEveryEcuAfterATypedCommand() = runTest {
-        val (transport, session) = connect()
+        val (transport, session) = connectTimed()
         session.sendTyped("ATSH7E2")
         DashboardPoller(session).pollRpm(DashboardPoller(session).poll())
         val lastHeader = transport.sent.map { it.second }.last { it.startsWith("ATSH") }
         assertEquals("ATSH7DF", lastHeader)
+    }
+
+    @Test
+    fun aDeadAdapterIsNotAskedForExtraReadings() = runTest {
+        val (transport, session) = connectTimed()
+        val dash = DashboardPoller(session)
+        transport.silent = true
+        dash.pollRpm(dash.poll(followRpm = true))
+        assertEquals(1, transport.sent.count { it.second == RPM })
     }
 }

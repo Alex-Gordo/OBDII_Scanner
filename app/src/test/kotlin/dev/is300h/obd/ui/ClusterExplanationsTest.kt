@@ -6,7 +6,9 @@ import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthBand
 import dev.is300h.obd.health.HealthScore
 import dev.is300h.obd.pid.Mode01Decoder
+import dev.is300h.obd.vehicle.VehicleProfiles
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +28,7 @@ class ClusterExplanationsTest {
     fun repeatsBecomeOneLineWithTheNewestReading() {
         val alert = liveAlerts(ObdUiState(alerts = listOf(hot(3), hot(2), hot(1)))).single()
         assertEquals("Pack probe 3", alert.detail)
-        assertTrue(alert.seen, alert.seen.endsWith("3 times on this connection"))
+        assertTrue(alert.seen, alert.seen.endsWith("at least 3 times on this connection"))
         assertTrue(alert.meaning.isNotBlank() && alert.action.isNotBlank())
     }
 
@@ -52,6 +54,14 @@ class ClusterExplanationsTest {
         assertEquals(HealthBand.WATCH, health.band)
         assertTrue(health.losses.any { it.reason == "Blocks differ while accelerating" && it.points > 0 })
         assertTrue("points add up to the score", 100 - health.losses.sumOf { it.points } in health.score - 1..health.score + 1)
+    }
+
+    @Test
+    fun aTestOfAnotherCarModelIsNotShown() {
+        val other = VehicleProfiles.ALL.first { it.id != ObdUiState().profile.id }
+        val state = ObdUiState(lastHealth = report(1, ObdUiState().profile.id))
+        assertNotNull(liveHealth(state))
+        assertNull(liveHealth(state.copy(profile = other)))
     }
 
     @Test

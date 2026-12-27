@@ -25,7 +25,8 @@ object AlertGuide {
         )
         AlertKind.TWELVE_VOLT -> AlertAdvice(
             "The small 12 V battery is low. In READY the hybrid system should hold about 13.5 to 14.5 V.",
-            "If the car is only in accessory mode, switch to READY or switch off. " +
+            "If the car is only in accessory mode, switch it off, or switch to READY in the open air. READY can start the engine, " +
+                "so never do it in a closed garage. " +
                 "If it stays low in READY, have the 12 V battery and its charging checked, or the car may not start.",
         )
         AlertKind.BLOCK_DELTA -> AlertAdvice(

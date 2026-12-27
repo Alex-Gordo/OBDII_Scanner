@@ -70,6 +70,7 @@ import dev.is300h.obd.logging.AndroidCsvLogger
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
 import dev.is300h.obd.report.PdfReport
+import dev.is300h.obd.report.reportTime
 import dev.is300h.obd.session.DashboardPoller
 import dev.is300h.obd.session.DriveSampler
 import dev.is300h.obd.session.DiagnosticPoller
@@ -82,6 +83,8 @@ import dev.is300h.obd.trip.TripSummary
 import dev.is300h.obd.trip.TripTracker
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.ObdUiState
+import dev.is300h.obd.ui.forNewConnection
+import dev.is300h.obd.ui.withoutLiveReadings
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -459,12 +462,13 @@ class ObdRuntime(
             val dash = DashboardPoller(session)
             val drive = DriveSampler(session)
             val hybridSchedule = HybridSchedule()
+            val slowSchedule = HybridSchedule()
             val diag = DiagnosticPoller(session)
             while (isActive) {
                 val screen = _state.value.screen
                 try {
                     val followDrive = followsDrive()
-                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = engineForeground) { sample ->
+                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = showsTach()) { sample ->
                         _state.update { it.copy(live = sample) }
                     }
                     live = diag.pollTripPids(live)
@@ -477,16 +481,23 @@ class ObdRuntime(
                     val includePowertrain = screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID
                     // The hybrid queries take the bus for a while. While the engine sound follows the
                     // car they run less often, unless a test or a log needs every reading.
-                    val everyCycle = !followDrive || logger.isLogging ||
-                        (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE)
+                    val everyReading = logger.isLogging || healthTestRuns()
+                    val everyCycle = !followDrive || everyReading
                     val reuseHybrid = needHybrid && !hybridSchedule.due(everyCycle, screen)
                     val hybrid = when {
                         reuseHybrid -> _state.value.hybrid
-                        needHybrid -> HybridPoller(session, _state.value.profile).poll(includePowertrain)
-                        else -> HybridSnapshot().also { hybridSchedule.reset() }
+                        needHybrid -> {
+                            val readAll = slowSchedule.due(everyReading || followDrive, screen to _state.value.profile.id)
+                            val slowFrom = _state.value.hybrid.takeUnless { readAll }
+                            HybridPoller(session, _state.value.profile).poll(includePowertrain, slowFrom)
+                        }
+                        else -> HybridSnapshot().also {
+                            hybridSchedule.reset()
+                            slowSchedule.reset()
+                        }
                     }
                     _state.update { it.copy(hybrid = hybrid) }
-                    if (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE) {
+                    if (healthTestRuns()) {
                         healthSession.record(now(), hybrid)
                         _state.update {
                             it.copy(
@@ -517,6 +528,7 @@ class ObdRuntime(
                     throw cancelled
                 } catch (t: Throwable) {
                     hybridSchedule.reset()
+                    slowSchedule.reset()
                     _state.update { it.withoutLiveReadings().copy(status = "Poll error: ${t.message}") }
                     // Count the gap as "no data" instead of filling it in from the next reading.
                     trip?.add(TripTracker.sampleFrom(now(), Mode01Decoder.LiveSample(), HybridSnapshot()))
@@ -524,7 +536,7 @@ class ObdRuntime(
                 val pause = if (_state.value.profile.hasCentralGateway) 400L else 250L
                 when {
                     followsDrive() -> followDrive(drive, pause)
-                    engineForeground -> followRpm(dash, pause)
+                    showsTach() -> followRpm(dash, pause)
                     else -> delay(pause)
                 }
             }
@@ -547,6 +559,12 @@ class ObdRuntime(
         }
         delay(pauseMs / (readings + 1))
     }
+
+    /** A battery test shows no tach, and needs its block voltages as often as possible. */
+    private fun showsTach(): Boolean = engineForeground && !healthTestRuns()
+
+    private fun healthTestRuns(): Boolean =
+        healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE
 
     /** One engine speed reading in the middle of the pause, so the tach keeps moving. */
     private suspend fun followRpm(dash: DashboardPoller, pauseMs: Long) {
@@ -897,7 +915,7 @@ class ObdRuntime(
 
     fun exportHealthCertificate(): File? {
         val report = _state.value.lastHealth ?: _state.value.healthReports.lastOrNull() ?: return null
-        val text = HealthCertificate.text(report, VehicleProfiles.byId(report.profileId).displayName)
+        val text = HealthCertificate.text(report, VehicleProfiles.byId(report.profileId).displayName, reportTime(report.timestampMs))
         if (text == null) {
             _state.update { it.copy(status = HealthScore.NOT_ENOUGH_DATA) }
             return null
@@ -937,9 +955,10 @@ class ObdRuntime(
                 incompleteDtcs = dtcs.incomplete,
                 demo = demo,
             )
-            val textFile = store.writeExport("used_car_${now()}.txt", report.toText())
+            val text = report.toText(reportTime(report.timestampMs))
+            val textFile = store.writeExport("used_car_${now()}.txt", text)
             val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
-            PdfReport.write(pdfFile, "Used-car check", report.toText())
+            PdfReport.write(pdfFile, "Used-car check", text)
             _state.update {
                 it.copy(
                     usedCar = report,

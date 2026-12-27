@@ -4,6 +4,7 @@ import dev.is300h.obd.alerts.AlertAdvice
 import dev.is300h.obd.alerts.AlertEvent
 import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
+import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthStory
 import dev.is300h.obd.lfa.ClusterAlert
 import dev.is300h.obd.lfa.ClusterHealth
@@ -18,7 +19,7 @@ import java.util.Locale
 internal fun liveAlerts(state: ObdUiState): List<ClusterAlert> {
     val logged = state.alerts.groupBy { it.kind to it.code }.values.map { repeats ->
         val latest = repeats.maxBy(AlertEvent::timestampMs)
-        val times = if (repeats.size > 1) ", ${repeats.size} times on this connection" else ""
+        val times = if (repeats.size > 1) ", at least ${repeats.size} times on this connection" else ""
         line(latest, AlertGuide.explain(latest), "Last seen at ${time("HH:mm", latest.timestampMs)}$times")
     }
     val live = listOfNotNull(
@@ -49,8 +50,9 @@ private fun line(event: AlertEvent, advice: AlertAdvice, seen: String): ClusterA
 
 /** The latest test of this car model, also after the app restarts. */
 internal fun liveHealth(state: ObdUiState): ClusterHealth? {
-    val report = state.lastHealth?.takeIf { it.score != null }
-        ?: state.healthReports.filter { it.profileId == state.profile.id && it.score != null }.maxByOrNull { it.timestampMs }
+    fun fits(report: BatteryHealthReport) = report.score != null && report.profileId == state.profile.id
+    val report = state.lastHealth?.takeIf(::fits)
+        ?: state.healthReports.filter(::fits).maxByOrNull { it.timestampMs }
         ?: return null
     val band = HealthStory.band(report) ?: return null
     val tested = if (report.demo) "simulated by the demo adapter" else "tested ${time("d MMM yyyy", report.timestampMs)}"
