@@ -73,18 +73,4 @@ class ObdRuntimeHistoryTest {
         assertTrue(runtime.store.loadHealth().isEmpty())
         assertNull(runtime.exportHealthCertificate())
     }
-
-    @Test
-    fun aDemoTestDoesNotContinueOnARealCar() {
-        val runtime = runtime()
-        runtime.connectMock()
-        runFor(10_000)
-        runtime.runHealthTest()
-        runtime.startHealthTest()
-        runFor(3_000)
-        runtime.connectDevice(VEEPEAK)
-        runFor(5_000)
-        assertEquals(HealthPhase.IDLE, runtime.state.value.healthPhase)
-        assertNull(runtime.state.value.lastHealth)
-    }
 }

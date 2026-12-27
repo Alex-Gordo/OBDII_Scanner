@@ -441,6 +441,7 @@ class ObdRuntime(
         linkJob?.cancel()
         linkJob = null
         if (saveTrip) finishTrip()
+        stopUnfinishedHealthTest()
         withContext(NonCancellable) { runCatching { session?.close() } }
         session = null
         transport = null
@@ -829,6 +830,7 @@ class ObdRuntime(
     }
 
     fun advanceHealthTest() {
+        if (healthSession.phase == HealthPhase.IDLE) return
         healthSession.advance()
         _state.update { it.copy(healthPhase = healthSession.phase, healthInstruction = healthSession.instruction()) }
         if (healthSession.phase == HealthPhase.DONE) saveHealthReport()
@@ -839,6 +841,13 @@ class ObdRuntime(
         if (healthSession.phase == HealthPhase.IDLE) return
         healthSession.cancel()
         _state.update { it.copy(healthPhase = healthSession.phase, healthInstruction = healthSession.instruction()) }
+    }
+
+    /** Without the connection there is nothing left to measure, and a later one may be another car. */
+    private fun stopUnfinishedHealthTest() {
+        if (healthSession.phase == HealthPhase.IDLE || healthSession.phase == HealthPhase.DONE) return
+        cancelHealthTest()
+        _state.update { it.copy(healthInstruction = "The connection ended, so the test stopped. Connect and start again.") }
     }
 
     /** Demo readings are simulated, so they are shown but never saved with real ones. */
@@ -890,6 +899,8 @@ class ObdRuntime(
     fun runUsedCarCheck() {
         scope.launchReporting(onError = { reportFailure("Used-car check failed", it) }) {
             val session = session ?: return@launchReporting
+            // The user can disconnect while the check runs, so remember now whether the car is simulated.
+            val demo = isDemo
             _state.update { it.copy(status = "Running used-car check…") }
             val diag = DiagnosticPoller(session)
             val readiness = diag.readReadiness()
@@ -911,7 +922,7 @@ class ObdRuntime(
                 distanceKm = distance,
                 hybrid = hybrid,
                 incompleteDtcs = dtcs.incomplete,
-                demo = isDemo,
+                demo = demo,
             )
             val textFile = store.writeExport("used_car_${now()}.txt", report.toText())
             val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
