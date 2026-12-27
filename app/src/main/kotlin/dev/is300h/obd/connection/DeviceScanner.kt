@@ -134,10 +134,6 @@ class DeviceScanner(private val context: Context) {
         }
     }
 
-    @SuppressLint("MissingPermission")
-    fun remoteDevice(address: String): BluetoothDevice? =
-        bluetooth?.getRemoteDevice(address)
-
     private fun upsert(device: DiscoveredDevice) {
         _devices.update { current ->
             val without = current.filterNot { it.id == device.id }

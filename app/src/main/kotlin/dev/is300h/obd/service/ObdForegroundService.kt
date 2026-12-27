@@ -1,13 +1,16 @@
 package dev.is300h.obd.service
 
+import android.Manifest
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import dev.is300h.obd.LexusObdApp
 import dev.is300h.obd.alerts.NotificationHelper
 
@@ -47,14 +50,20 @@ class ObdForegroundService : Service() {
             }
             throw e
         }
-        if (runtime.store.autoStart && !runtime.isConnected()) {
-            runtime.reconnectLastAdapter()
-        }
+        if (runtime.store.autoStart) runtime.connectIfIdle()
         return START_NOT_STICKY
     }
 
     companion object {
         fun start(context: Context): Boolean {
+            // Without this permission startForeground() is refused, and Android
+            // closes an app whose started service never reaches the foreground.
+            if (Build.VERSION.SDK_INT >= 31 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return false
+            }
             val intent = Intent(context, ObdForegroundService::class.java)
             return try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

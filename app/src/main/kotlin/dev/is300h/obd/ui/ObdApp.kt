@@ -76,6 +76,7 @@ fun ObdApp(viewModel: ObdViewModel) {
     }
     androidx.compose.runtime.LaunchedEffect(
         state.connectedName,
+        state.linkLost,
         state.live.rpm,
         state.live.speedKmh,
         state.live.throttlePct,
@@ -86,8 +87,8 @@ fun ObdApp(viewModel: ObdViewModel) {
     ) {
         viewModel.updateEngineDrive(
             rpm = state.live.rpm?.toFloat() ?: 0f,
-            // Connected without a speed reading stays null, so "Parked only" keeps the sound muted.
-            speedKmh = state.live.speedKmh?.toFloat() ?: if (state.connectedName == null) 0f else null,
+            // Without a speed reading from the car it stays null, so "Parked only" keeps the sound muted.
+            speedKmh = state.live.speedKmh?.toFloat() ?: if (state.connectedName == null && !state.linkLost) 0f else null,
             roadSpeedKmh = state.live.speedKmh?.toFloat(),
             load = dev.is300h.obd.audio.EngineSoundPolicy.load(
                 state.live.throttlePct?.toFloat(),
@@ -193,10 +194,7 @@ private fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnecte
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = viewModel::startScan) { Text("Scan") }
             Button(onClick = viewModel::stopScan) { Text("Stop") }
-            Button(onClick = {
-                viewModel.connectMock()
-                onConnectedHint()
-            }) { Text("Demo adapter") }
+            Button(onClick = viewModel::connectMock) { Text("Demo adapter") }
         }
         Text("Bluetooth 12+: grant Scan, Connect, and Notifications. Classic Veepeak pairing PIN is usually 1234.")
         state.devices.forEach { device ->

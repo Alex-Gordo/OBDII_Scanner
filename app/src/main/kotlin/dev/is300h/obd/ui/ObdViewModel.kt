@@ -27,6 +27,8 @@ data class ObdUiState(
     val scanning: Boolean = false,
     val connecting: Boolean = false,
     val connectedName: String? = null,
+    /** The link dropped and is not back yet. Readings are unknown, which is not the same as demo. */
+    val linkLost: Boolean = false,
     val status: String = "Pick a vehicle profile and an adapter.",
     val live: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample(),
     val hybrid: HybridSnapshot = HybridSnapshot(),
