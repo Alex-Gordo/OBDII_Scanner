@@ -47,8 +47,11 @@ object IsoTpAssembler {
         val cleaned = ElmText.clean(raw, echoCommand)
         if (cleaned.lines.isEmpty()) return emptyList()
 
-        val frames = cleaned.lines.mapNotNull { parseLine(it) }
+        val parsed = cleaned.lines.mapNotNull { parseLine(it) }
+        // "Response pending" only means "wait". The real reply follows in its own frames.
+        val frames = parsed.filterNot { isPending(it) }
         if (frames.isEmpty()) {
+            if (parsed.isNotEmpty()) return emptyList()
             val blob = Hex.parseBytes(cleaned.lines.joinToString(""))
             return if (blob.isNotEmpty()) listOf(AssembledMessage(null, blob)) else emptyList()
         }
@@ -56,6 +59,12 @@ object IsoTpAssembler {
         return frames.groupBy { it.canId }.mapNotNull { (canId, group) ->
             assembleFrames(canId, group)
         }
+    }
+
+    /** True when an ECU asked for more time (7F xx 78) and its real reply never came. */
+    fun leftPending(raw: String): Boolean {
+        val frames = ElmText.clean(raw).lines.mapNotNull { parseLine(it) }
+        return frames.groupBy { it.canId }.values.any { isPending(it.last()) }
     }
 
     fun payloadFor(
@@ -155,6 +164,15 @@ object IsoTpAssembler {
         val data = Hex.parseBytes(rest)
         if (data.isEmpty()) return null
         return Frame(canId = canId, data = data)
+    }
+
+    /** Negative response code 78, with the length byte (headers on) or without it. */
+    private fun isPending(frame: Frame): Boolean {
+        if (frame.cafIndex != null) return false
+        val d = frame.data
+        val at = if (d.size >= 4 && Hex.u8(d[0]) == 3) 1 else 0
+        if (at == 0 && d.size != 3) return false
+        return Hex.u8(d[at]) == 0x7F && Hex.u8(d[at + 2]) == 0x78
     }
 
     private fun splitCanId(compact: String): Pair<String, String>? {

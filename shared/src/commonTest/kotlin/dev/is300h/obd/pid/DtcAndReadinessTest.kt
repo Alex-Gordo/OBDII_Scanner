@@ -79,4 +79,15 @@ class DtcAndReadinessTest {
         assertEquals(2.0, Mode01Decoder.decode(0x5E, byteArrayOf(0x41, 0x5E, 0x00, 0x28)))
         assertEquals(1234.0, Mode01Decoder.decode(0x31, byteArrayOf(0x41, 0x31, 0x04, 0xD2.toByte())))
     }
+
+    @Test
+    fun codesAfterResponsePendingAreReadAndAMissingReplyIsIncomplete() {
+        val answered = DtcDecoder.decodeFromRaw("7E8037F0378\r7E80443010420\r>", DtcDecoder.Kind.STORED, "test")
+        assertEquals(listOf("P0420"), answered.codes.map { it.code })
+        assertTrue(answered.complete)
+
+        val silent = DtcDecoder.decodeFromRaw("7E8037F0378\r>", DtcDecoder.Kind.STORED, "test")
+        assertTrue(silent.codes.isEmpty())
+        assertFalse(silent.complete)
+    }
 }

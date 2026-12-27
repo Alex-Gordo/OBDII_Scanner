@@ -100,4 +100,23 @@ class PowertrainAndFlowTest {
         assertEquals(PowerFlowMode.REGEN, regen.mode)
         assertTrue(regen.wheelsToMg2)
     }
+
+    @Test
+    fun aHalfDeadBlockInAnIsPackIsNotTakenForANarrowBlock() {
+        val diff = VoltageDiff.evaluate(listOf(7.2) + List(15) { 14.4 })
+        assertFalse(diff.mixedWidths)
+        assertEquals(7.2, diff.pairDeltaV!!, 0.001)
+        assertEquals(VoltageDiff.Band.HIGH, diff.band)
+    }
+
+    @Test
+    fun mixedPackKeepsDriftThatCrossesSixteenVolts() {
+        val diff = VoltageDiff.evaluate(listOf(15.80, 15.85, 16.20, 16.25, 32.10, 32.12))
+        assertTrue(diff.mixedWidths)
+        assertEquals(0.45, diff.pairDeltaV!!, 0.001)
+        assertEquals(VoltageDiff.Band.HIGH, diff.band)
+
+        val weakBlock = VoltageDiff.evaluate(listOf(12.0, 16.1, 16.1, 32.1, 32.1))
+        assertEquals(4.1, weakBlock.pairDeltaV!!, 0.001)
+    }
 }

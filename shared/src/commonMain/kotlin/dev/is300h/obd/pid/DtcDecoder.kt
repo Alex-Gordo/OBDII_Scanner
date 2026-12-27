@@ -98,7 +98,7 @@ object DtcDecoder {
                 emptyList()
             }
         }.distinctBy { it.code + it.kind }
-        return Reading(codes, complete = messages.all { it.complete } && !wasInterrupted(raw))
+        return Reading(codes, complete = messages.all { it.complete } && !wasInterrupted(raw) && !IsoTpAssembler.leftPending(raw))
     }
 
     /** Adapter messages that mean some of the reply was dropped. */

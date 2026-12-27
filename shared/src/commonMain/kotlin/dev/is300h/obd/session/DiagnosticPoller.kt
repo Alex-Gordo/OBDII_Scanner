@@ -83,7 +83,9 @@ class DiagnosticPoller(
         decode(session.send(cmd, timeoutMs = 6_000), kind, source, "7E8")
 
     private fun decode(raw: String, kind: DtcDecoder.Kind, source: String, canId: String): DtcDecoder.Reading {
-        if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) return NO_CODES
+        // The adapter never answered or never reached the car. That is not "no codes".
+        if (raw.contains("TIMEOUT") || raw.uppercase().contains("UNABLE TO CONNECT")) return NOT_READ
+        if (ElmText.isNoData(raw)) return NO_CODES
         val reading = DtcDecoder.decodeFromRaw(raw, kind, source, canId)
         // No prompt means the session timed out while the reply was still arriving.
         return if (raw.contains('>')) reading else reading.copy(complete = false)
@@ -108,12 +110,13 @@ class DiagnosticPoller(
                 throw cancelled
             } catch (_: Throwable) {
             }
-            NO_CODES
+            NOT_READ
         }
     }
 
     private companion object {
         val NO_CODES = DtcDecoder.Reading(emptyList(), complete = true)
+        val NOT_READ = DtcDecoder.Reading(emptyList(), complete = false)
     }
 }
 

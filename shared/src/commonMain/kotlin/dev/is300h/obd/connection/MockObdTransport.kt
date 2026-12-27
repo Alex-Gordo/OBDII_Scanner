@@ -45,6 +45,9 @@ class MockObdTransport(
     /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
     var silentPids: Set<Int> = emptySet()
 
+    /** The adapter works but gets nothing from the car, for example with the ignition off. */
+    var unreachableCar: Boolean = false
+
     private var echo = true
     private var headers = true
     private var spaces = true
@@ -88,6 +91,7 @@ class MockObdTransport(
     private fun respond(command: String): String {
         val cmd = command.replace(" ", "").uppercase()
         if (cmd.startsWith("AT")) return at(cmd)
+        if (unreachableCar) return "UNABLE TO CONNECT"
         return if (autoFormat) service(cmd) else rawFrame(cmd)
     }
 

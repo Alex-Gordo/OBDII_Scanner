@@ -137,4 +137,19 @@ class MockSessionTest {
         assertTrue(live.rpm != null && live.rpm > 0)
         session.close()
     }
+
+    @Test
+    fun aCarThatCannotBeReachedIsNotReportedAsNoCodes() = runBlocking {
+        val transport = MockObdTransport(VehicleProfiles.GENERIC, storedCodes = FOUR_CODES)
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        transport.unreachableCar = true
+        val read = DiagnosticPoller(session).readDtcs(VehicleProfiles.GENERIC)
+        assertEquals(
+            setOf(DtcDecoder.Kind.STORED, DtcDecoder.Kind.PENDING, DtcDecoder.Kind.PERMANENT),
+            read.incomplete,
+        )
+        session.close()
+    }
 }
