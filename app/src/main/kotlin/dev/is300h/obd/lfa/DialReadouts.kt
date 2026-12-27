@@ -47,7 +47,7 @@ internal fun DrawScope.drawReadouts(
 
     val gear = reading.gear
     listOf("R", "N", "D").forEachIndexed { i, mark ->
-        val lit = mark == gear
+        val lit = gear.startsWith(mark)
         centered(measurer, mark, plain(0.056f, if (lit) Color.White else Color(0xFF5C646B), FontWeight.Medium), at(0.195f, (i - 1) * 0.075f), alpha)
     }
     val box = Size(r * 0.215f, r * 0.135f)

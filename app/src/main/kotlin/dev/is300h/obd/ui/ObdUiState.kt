@@ -73,6 +73,8 @@ data class ObdUiState(
     val engineAllowDriving: Boolean = false,
     val engineGears: Boolean = true,
     val engineDemoRpm: Float? = null,
+    val engineDemoSpeedKmh: Float? = null,
+    val engineGearsPlaying: Boolean = false,
     val engineSoundMutedMoving: Boolean = false,
     val engineOutputLabel: String = "Phone speaker",
     val engineOutputBluetooth: Boolean = false,

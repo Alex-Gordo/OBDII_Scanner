@@ -50,6 +50,9 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun chooseEngineOutput(context: android.content.Context) = runtime.engine.routes.chooseOutput(context)
     fun setEngineIndex(index: Int) = runtime.engineSettings.setIndex(index)
     fun startEngineDemoRev() = runtime.engineDemo.start()
+
+    /** Simulated revs as heard now. The needle reads this on every frame while the gears play. */
+    fun simulatedRev() = runtime.engine.output.player.heardRev
     fun updateEngineDrive(rpm: Float, speedKmh: Float?, roadSpeedKmh: Float?, load: Float, powerKw: Float) =
         runtime.engine.updateDrive(rpm, speedKmh, roadSpeedKmh, load, powerKw)
     fun saveAlerts(settings: AlertSettings) = runtime.alerts.save(settings)

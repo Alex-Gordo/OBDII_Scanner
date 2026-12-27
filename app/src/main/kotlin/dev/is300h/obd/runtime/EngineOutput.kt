@@ -3,6 +3,7 @@ package dev.is300h.obd.runtime
 import android.content.Context
 import dev.is300h.obd.audio.EngineDrive
 import dev.is300h.obd.audio.EngineSoundPlayer
+import dev.is300h.obd.audio.EngineSoundPolicy
 import dev.is300h.obd.audio.EngineSoundSync
 import dev.is300h.obd.ui.ObdUiState
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,14 @@ internal fun latencyMs(state: ObdUiState): Float = EngineSoundSync.effectiveLate
     bluetooth = state.engineOutputBluetooth,
     manualMs = state.engineSyncMs,
 )
+
+/** False during a call or at zero volume. The dial then shows the real engine, not gears nobody hears. */
+internal fun canBeHeard(state: ObdUiState): Boolean = !state.engineAudioPaused && state.engineVolume > 0f
+
+/** The sound is on but silent, because the car moves and the rules say parked only. */
+internal fun mutedWhileMoving(state: ObdUiState, speedKmh: Float?): Boolean =
+    state.engineSound && state.engineDemoRpm == null && (speedKmh ?: 0f) > 0.5f &&
+        EngineSoundPolicy.mutedWhileMoving(state.engineParkedOnly, state.engineAllowDriving)
 
 /** The player and the one background thread that starts, stops and changes it. */
 internal class EngineOutput(context: Context) {

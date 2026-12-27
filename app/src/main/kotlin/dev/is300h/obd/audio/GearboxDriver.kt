@@ -1,5 +1,7 @@
 package dev.is300h.obd.audio
 
+import dev.is300h.obd.cluster.LfaMath
+
 /**
  * One reading for the simulated gearbox. Make a new one per reading, because
  * [GearboxDriver] compares by identity. [pedal] is 0..1, or null when the car does not report it.
@@ -15,9 +17,9 @@ internal class GearboxDriver {
     private var seen: EngineDrive? = null
     private var steppedAt = 0.0
 
-    /** RPM of the simulated gearbox, for the Demo rev needle. */
-    @Volatile var rpm = 0f
-        private set
+    private val history = RevHistory()
+    private var delaySec = 0f
+    private var dialScale = 1f
 
     fun reset() {
         gearbox = null
@@ -37,14 +39,26 @@ internal class GearboxDriver {
         val now = nowSec()
         val dt = (now - steppedAt).toFloat().coerceIn(0.001f, 0.1f)
         steppedAt = now
-        return box.step(now, dt, leadSec).also { rpm = it.rpm }
+        return box.step(now, dt, leadSec).also {
+            synchronized(history) {
+                delaySec = leadSec
+                history.add(now, it.rpm * dialScale, it.gear)
+            }
+        }
     }
 
+    /** What the listener hears now, for the needle. Null when no gears are playing. Any thread. */
+    fun heard(): Rev? = synchronized(history) { history.heard(nowSec(), delaySec) }
+
     private fun create(engineIndex: Int): VirtualGearbox {
-        val box = if (engineIndex == FALLBACK_ENGINE) {
-            VirtualGearbox(EngineSoundPolicy.REDLINE, V10Synth.IDLE_RPM)
-        } else {
-            VirtualGearbox(NativeEngineSound.redlineRpm(engineIndex), NativeEngineSound.idleRpm(engineIndex))
+        val fallback = engineIndex == FALLBACK_ENGINE
+        val redline = if (fallback) EngineSoundPolicy.REDLINE else NativeEngineSound.redlineRpm(engineIndex)
+        val idle = if (fallback) V10Synth.IDLE_RPM else NativeEngineSound.idleRpm(engineIndex)
+        val box = VirtualGearbox(redline, idle)
+        synchronized(history) {
+            history.clear()
+            // The dial ends at 8,000. A higher-revving engine is scaled to fit, or the needle would stick at the end.
+            dialScale = (LfaMath.RPM_MAX / redline).coerceAtMost(1f)
         }
         gearbox = box
         engine = engineIndex

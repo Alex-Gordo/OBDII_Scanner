@@ -3,6 +3,7 @@ package dev.is300h.obd.runtime
 import dev.is300h.obd.audio.EngineDrive
 import dev.is300h.obd.audio.EngineSoundPolicy
 import dev.is300h.obd.audio.PedalScale
+import dev.is300h.obd.ui.ObdUiState
 import kotlinx.coroutines.flow.update
 
 /** Plays the simulated engine and keeps it in step with the car, the settings and the output. */
@@ -85,16 +86,12 @@ internal class EngineSoundControl(core: RuntimeCore) {
             output.cancelSettle()
         }
         output.play(wantPlay)
-        showMuted(demo)
+        showStatus(state, wantPlay && audible && gears != null && (demo || canBeHeard(state)))
     }
 
-    private fun showMuted(demo: Boolean) {
-        val state = _state.value
-        val mutedMoving = state.engineSound && !demo &&
-            EngineSoundPolicy.mutedWhileMoving(state.engineParkedOnly, state.engineAllowDriving) &&
-            (car.speedKmh ?: 0f) > 0.5f
-        if (state.engineSoundMutedMoving != mutedMoving) {
-            _state.update { it.copy(engineSoundMutedMoving = mutedMoving) }
-        }
+    private fun showStatus(state: ObdUiState, gearsPlaying: Boolean) {
+        val mutedMoving = mutedWhileMoving(state, car.speedKmh)
+        if (state.engineSoundMutedMoving == mutedMoving && state.engineGearsPlaying == gearsPlaying) return
+        _state.update { it.copy(engineSoundMutedMoving = mutedMoving, engineGearsPlaying = gearsPlaying) }
     }
 }

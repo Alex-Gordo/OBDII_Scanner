@@ -52,7 +52,8 @@ fun LfaHost(
 
     val base = if (demo) demoReading(seconds) else liveReading(state, clock)
     val reading = state.engineDemoRpm?.let { base.copy(rpm = it, rpmKnown = true) } ?: base
-    val needle = rememberNeedle(LfaStartup.needleRpm(startup, reading.rpm))
+    val geared = state.engineGearsPlaying && startup >= 1f
+    val needle = rememberNeedle(LfaStartup.needleRpm(startup, reading.rpm), if (geared) viewModel::simulatedRev else null)
     LaunchedEffect(menu, state.connectedName) {
         // A classic screen visited earlier may have stopped the motor speed readings. This restarts them.
         val wanted = menu == ClusterMenu.HYBRID && state.connectedName != null && state.profile.hybridSupported
@@ -63,7 +64,7 @@ fun LfaHost(
 
     CompositionLocalProvider(LocalClusterFont provides ClusterFont) {
         LfaCluster(
-            reading = reading,
+            reading = withGear(reading, state, needle.gear),
             pose = ClusterPose(startup, slide, menu, state.lfaSport),
             needle = needle,
             modifier = Modifier

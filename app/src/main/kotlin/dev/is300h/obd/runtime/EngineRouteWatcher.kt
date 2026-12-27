@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 internal class EngineRouteWatcher(
     core: RuntimeCore,
     private val player: EngineSoundPlayer,
-    private val onLatencyChange: () -> Unit,
+    private val onChange: () -> Unit,
 ) {
     private val context = core.context
     private val _state = core.state
@@ -77,6 +77,7 @@ internal class EngineRouteWatcher(
                 engineAudioDucked = route.ducked,
             )
         }
-        if (latencyChanged) onLatencyChange()
+        // A pause also decides whether the needle shows the simulated gears.
+        if (latencyChanged || state.engineAudioPaused != route.paused) onChange()
     }
 }

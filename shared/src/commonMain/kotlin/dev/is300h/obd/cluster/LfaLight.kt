@@ -2,13 +2,16 @@ package dev.is300h.obd.cluster
 
 /** Light behind the needle: how far it lags, how hot it looks, and how much the bezel glows. */
 object LfaLight {
+    const val TRAIL_SEC = 0.32f
+
     /**
      * Rpm the light trail still reaches. It lags the needle by about a third of a second,
-     * so the gap between the two is the length of the electric streak.
+     * so the gap between the two is the length of the electric streak. A shorter [tauSec] keeps
+     * the light from flowing down behind a needle that has already dropped a gear.
      */
-    fun trailFollow(trail: Float, needle: Float, dtSec: Float): Float {
+    fun trailFollow(trail: Float, needle: Float, dtSec: Float, tauSec: Float = TRAIL_SEC): Float {
         val dt = dtSec.coerceIn(0f, 0.05f)
-        return trail + (needle - trail) * (1f - kotlin.math.exp(-dt / 0.32f))
+        return trail + (needle - trail) * (1f - kotlin.math.exp(-dt / tauSec))
     }
 
     /** 0 = calm blue, 1 = amber, 2 = red. Sport heats up earlier. */
