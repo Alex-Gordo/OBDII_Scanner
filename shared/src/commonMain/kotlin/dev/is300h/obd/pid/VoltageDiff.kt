@@ -8,8 +8,9 @@ package dev.is300h.obd.pid
  * community guidance, not a Toyota specification.
  *
  * A 2019+ ES NiMH pack can report mixed ~16 V and ~32 V sense blocks. Raw
- * max−min is then ~16 V and meaningless, so [evaluate] also computes a
- * similar-width pair delta.
+ * max−min is then ~16 V and meaningless, so [evaluate] compares each block with
+ * the others of its own width. Only a pack with ~32 V blocks is treated as mixed:
+ * in a ~14.4 V pack a block at half voltage is a fault, not a narrow block.
  */
 object VoltageDiff {
     enum class Band { UNKNOWN, HEALTHY, WATCH, HIGH }
@@ -25,6 +26,9 @@ object VoltageDiff {
     const val HEALTHY_MAX_V = 0.20
     const val WATCH_MAX_V = 0.30
 
+    /** Between a full ~16 V block (about 18 V at most) and an empty ~32 V block. */
+    private const val WIDE_BLOCK_MIN_V = 24.0
+
     fun evaluate(blocks: List<Double>): Result {
         if (blocks.size < 2) {
             return Result(null, null, false, Band.UNKNOWN, GUIDANCE)
@@ -32,8 +36,10 @@ object VoltageDiff {
         val min = blocks.minOrNull()!!
         val max = blocks.maxOrNull()!!
         val raw = max - min
-        val mixed = min > 0.0 && max / min >= 1.4 && raw > 1.0
-        val pair = if (mixed) similarWidthDelta(blocks) ?: raw else raw
+        val wide = blocks.filter { it >= WIDE_BLOCK_MIN_V }
+        val narrow = blocks.filter { it < WIDE_BLOCK_MIN_V }
+        val mixed = wide.isNotEmpty() && narrow.isNotEmpty()
+        val pair = if (mixed) maxOf(spread(wide), spread(narrow)) else raw
         return Result(raw, pair, mixed, bandFor(pair), GUIDANCE)
     }
 
@@ -51,11 +57,7 @@ object VoltageDiff {
         Band.HIGH -> "high"
     }
 
-    private fun similarWidthDelta(blocks: List<Double>): Double? {
-        val groups = blocks.groupBy { (it / 4.0).toInt() }.values.filter { it.size >= 2 }
-        if (groups.isEmpty()) return null
-        return groups.maxOf { group -> group.maxOrNull()!! - group.minOrNull()!! }
-    }
+    private fun spread(group: List<Double>): Double = group.max() - group.min()
 
     const val GUIDANCE =
         "Community guidance: healthy pair-block packs often sit near 0.1 V; brief peaks toward 0.3 V are commonly treated as still acceptable. Not a dealer diagnosis."

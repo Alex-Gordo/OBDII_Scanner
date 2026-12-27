@@ -57,6 +57,7 @@ import dev.is300h.obd.connection.ObdTransport
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.elm.SafetyFilter
+import dev.is300h.obd.explorer.ExplorerTarget
 import dev.is300h.obd.explorer.PidExplorer
 import dev.is300h.obd.fuel.FuelCost
 import dev.is300h.obd.fuel.FuelSettings
@@ -520,7 +521,7 @@ class ObdRuntime(private val context: Context) {
     fun sendTerminal(command: String) {
         scope.launchReporting(onError = { reportFailure("Terminal command failed", it) }) {
             val session = session ?: return@launchReporting
-            session.withBus { session.send(command, timeoutMs = 8_000) }
+            session.sendTyped(command)
         }
     }
 
@@ -874,10 +875,9 @@ class ObdRuntime(private val context: Context) {
             _state.update { it.copy(explorerMessage = decision.reason ?: "Blocked", status = decision.reason ?: "Blocked") }
             return
         }
-        val headerGate = SafetyFilter.checkHeader(header)
-        if (!headerGate.allowed) {
-            val reason = headerGate.reason ?: "CAN header rejected"
-            _state.update { it.copy(explorerMessage = reason, status = reason) }
+        val target = explorer.target(header)
+        if (target is ExplorerTarget.Rejected) {
+            _state.update { it.copy(explorerMessage = target.reason, status = target.reason) }
             return
         }
         val compact = request.replace(" ", "").uppercase()
@@ -912,7 +912,10 @@ class ObdRuntime(private val context: Context) {
                         }
                         // One request at a time so dashboard, hybrid, and alert polls can run between explorer reads.
                         val raw = session.withBus {
-                            session.selectEcu(header.trim().uppercase(), responseHeaderFor(header.trim()))
+                            when (target) {
+                                is ExplorerTarget.Ecu -> session.selectEcu(target.requestHeader, target.responseHeader)
+                                else -> session.restoreFunctional()
+                            }
                             val reply = session.send(req, timeoutMs = 4_000)
                             session.restoreFunctional()
                             reply
@@ -997,11 +1000,6 @@ class ObdRuntime(private val context: Context) {
             _state.update { it.copy(trips = store.loadTrips(), lastTrip = summary) }
         }
         trip = null
-    }
-
-    private fun responseHeaderFor(requestHeader: String): String {
-        val req = requestHeader.toIntOrNull(16) ?: return "7E8"
-        return "%03X".format(req + 8)
     }
 
     fun isConnected(): Boolean = session != null

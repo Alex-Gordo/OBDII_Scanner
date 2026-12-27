@@ -4,6 +4,7 @@ import dev.is300h.obd.connection.ObdTransport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -44,7 +45,8 @@ class Elm327Session(
 
     suspend fun open() {
         collector?.cancel()
-        collector = scope.launch {
+        // UNDISPATCHED: listen before connect() returns, or the first bytes can be lost.
+        collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             transport.incoming.collect { bytes ->
                 val chunk = bytes.decodeToString()
                 var snapshot: String? = null
@@ -153,14 +155,28 @@ class Elm327Session(
         raw
     }
 
-    /** Point the adapter at a physical ECU and filter replies to [responseHeader]. */
+    /**
+     * Send a command typed by the user. ATZ also resets the setup from
+     * [initialize], and every parser depends on it, so it is applied again.
+     */
+    suspend fun sendTyped(command: String, timeoutMs: Long = 8_000): String = withBus {
+        val raw = send(command, timeoutMs = timeoutMs)
+        if (command.replace(" ", "").equals("ATZ", ignoreCase = true)) initialize()
+        raw
+    }
+
+    /**
+     * Point the adapter at a physical ECU and filter replies to [responseHeader].
+     * Throws when a header is not allowed: the caller's next request would
+     * otherwise go to whichever ECU was selected before.
+     */
     suspend fun selectEcu(requestHeader: String, responseHeader: String) {
         val request = SafetyFilter.checkHeader(requestHeader)
         val response = SafetyFilter.checkHeader(responseHeader)
         if (!request.allowed || !response.allowed) {
             val reason = request.reason ?: response.reason ?: "CAN header rejected"
             _traffic.emit(TrafficLine(Direction.INFO, reason))
-            return
+            throw IllegalArgumentException(reason)
         }
         val req = requestHeader.trim().replace(" ", "").uppercase()
         val rsp = responseHeader.trim().replace(" ", "").uppercase()

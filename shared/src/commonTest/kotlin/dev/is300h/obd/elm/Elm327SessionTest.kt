@@ -1,5 +1,6 @@
 package dev.is300h.obd.elm
 
+import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.connection.ObdTransport
 import dev.is300h.obd.connection.TransportKind
 import kotlinx.coroutines.CoroutineScope
@@ -111,6 +112,25 @@ class Elm327SessionTest {
         val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
         session.open()
         assertFailsWith<IllegalStateException> { session.initialize(atzTimeoutMs = 200) }
+        session.close()
+    }
+
+    @Test
+    fun typedResetRestoresTheSetup() = runBlocking {
+        val session = Elm327Session(MockObdTransport(), CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        session.sendTyped("at z")
+        assertTrue(session.send("010C").startsWith("7E8"), "headers are on and the echo is off")
+        session.close()
+    }
+
+    @Test
+    fun aRejectedHeaderStopsTheRequestThatWouldFollow() = runBlocking {
+        val session = Elm327Session(MockObdTransport(), CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        assertFailsWith<IllegalArgumentException> { session.selectEcu("7F8", "800") }
         session.close()
     }
 }
