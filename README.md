@@ -34,6 +34,8 @@ Requirements: JDK 17+, Android SDK with platform 37. The native engine sound als
 ./gradlew :designshots:needlePlateCheck
 ```
 
+`:app:testDebugUnitTest` includes tests of the connection logic and of the real screens. They run on the JVM with Robolectric and the demo adapter, so they need no phone or emulator. The first run downloads an Android image.
+
 GitHub Actions runs the same four steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
@@ -69,22 +71,22 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 1. Pick a vehicle profile: IS 300h (2019), ES 300h (2019+), or Generic OBD-II.
 2. Plug in the Veepeak, ignition/READY on.
 3. **Scan** and connect over BLE, or pair Classic SPP in Android Bluetooth settings (PIN usually `1234`) and connect.
-4. **Demo adapter** runs the same UI with simulated IS/ES/generic replies. After a short warm-up the demo cycles EV → assist → charge → regen so Overview and power-flow move.
+4. **Demo adapter** runs the same UI with simulated IS/ES/generic replies. After a short warm-up the demo cycles EV → assist → charge → regen so Overview and power-flow move. Demo trips and battery scores are not saved, and demo reports are marked DEMO.
 5. **Overview** is a one-screen engine + hybrid view (ICE/MG RPM and torque, inverter temps, SOC, HV V/A/kW) plus a power-flow sketch. **HV** is the block monitor with a voltage-diff lamp. Missing PIDs show `no response`.
-6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked.
+6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked. After `ATZ` the app sets the adapter up again.
 7. CSV session log can be shared from the Log screen.
 8. Once connected, the app returns to the dial. **Menu** opens Hybrid, Battery, Alerts, Trip, and Settings in place. The screens above are under **Menu → Settings → Switch to classic UI**, and **Dial** goes back. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
 9. Optional **Engine sound** with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools (More)
 
-1. **Alerts** — new DTCs (Mode 03/07/0A, optional Toyota Mode 13), HV temperature, 12 V low, block-delta drift. Thresholds are editable. Local notifications. Codes are never cleared.
-2. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently.
-3. **Battery health** — guided rest → hard acceleration (only when safe) → rest. Saves dated scores, compares over time and across profiles, and can share a test certificate PDF. Score and outlook are local heuristics, not a dealer diagnosis or remaining-years prediction.
+1. **Alerts** — new DTCs (Mode 03/07/0A, optional Toyota Mode 13), HV temperature, 12 V low, block-delta drift. Thresholds are editable, with a decimal point or comma. Local notifications. Codes are never cleared.
+2. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently. The service connects only when nothing is connected or connecting. After a lost link it tries again, waiting 1 to 30 seconds between attempts, until you press **Cancel**.
+3. **Battery health** — guided rest → hard acceleration (only when safe) → rest. A score needs cell readings at rest and under load. Without them the test reports "not enough data". The test stops if the connection ends. Saves dated scores, compares over time and across profiles, and can share a test certificate PDF. Score and outlook are local heuristics, not a dealer diagnosis or remaining-years prediction.
 4. **Used-car check** — one tap: MIL, readiness (`0101`), stored/pending/permanent DTCs, distance since clear (`0131`), hybrid snapshot. Share PDF or text.
-5. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh estimate from pack current/voltage when those community PIDs respond.
+5. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh is estimated from pack current and voltage while the car moves with the engine off, because charging from the engine is not regen. It needs those community PIDs to respond.
 6. **Fuel cost in ₪** — liters from `015E` fuel rate, else MAF estimate. Price per liter is user-set. Default **7.00 ₪/L is a labelled placeholder**, not a claim about the current regulated 95-octane price. Yearly CSV export.
-7. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight changing bytes, annotate, export CSV. Read-only: modes 01/03/07/09/0A/13/21/22.
+7. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight bytes that change between two replies to the same request, annotate, export CSV. `7DF` asks every ECU. Any other header needs an allowed reply address, which is the header plus 8. The last 5,000 samples are kept. Read-only: modes 01/03/07/09/0A/13/21/22.
 
 Family dashboard / cloud sync is intentionally omitted.
 
@@ -111,6 +113,8 @@ Compose UI / Foreground service
 ```
 
 ELM init: `ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATH1`, `ATAT1`, `ATCAF1`, `ATSP6`. One command at a time, wait for `>`. Hybrid queries set `ATSH` / `ATCRA` / flow control, then restore automatic flow control (`ATFCSM0`) and functional `7DF`.
+
+Not every value is read equally often. Engine speed is read again several times per cycle while a tachometer is on screen. Temperatures, inverter coolant, block resistance, and the fan mode change slowly, so they are read every fourth cycle and shown again in between. A CSV log or a battery test reads all of them in every cycle.
 
 BLE serial characteristics are **detected**, not hardcoded: FFF0/FFF1/FFF2, FFE0/FFE1, 18F0, then any notify+write pair.
 
@@ -157,7 +161,7 @@ Independent of OBD. The factory IS/ES head unit only exposes Bass/Mid/Treble (ab
 
 The IS 300h presets follow the owner's stages: Stage 1 is head-unit power only (Helix Ci3 doors, JBL Club 34F dash, deadened doors, no amp/sub/DSP), Stage 2 is sub plus mono amp, Stage 3 is DSP. Stage 1 recommendations stay within Bass, Mid, Treble, Balance, Fader, and ASL. The head unit has no crossover. Target curves are flat, car house, and rock/metal punchy (gentle 60–100 Hz emphasis, no sub-40 Hz chase, smooth 2.5–4 kHz presence).
 
-Guided loop: connect the phone to the car over Bluetooth audio, set a reference volume, hold the phone at the driver head, play pink noise, record the mic, compare a 1/3-octave RTA to the selected curve, then set the head unit by hand and measure again. Left-only and right-only noise estimate balance. Named sessions such as `stock + JBL dash (before doors)`, `after Helix + deadening`, and `after 1 week` are saved per vehicle profile, and any two can be overlaid by session id. A measurement exports as CSV (`frequency_hz,spl_db`) or REW-compatible text (`frequency SPL`, comment lines start with `*`).
+Guided loop: connect the phone to the car over Bluetooth audio, set a reference volume, hold the phone at the driver head, play pink noise, record the mic, compare a 1/3-octave RTA to the selected curve, then set the head unit by hand and measure again. The RTA averages the recording, and a flat system reads flat. Curves saved by older versions show too much bass, so measure again before you compare them. Left-only and right-only noise estimate balance. Named sessions such as `stock + JBL dash (before doors)`, `after Helix + deadening`, and `after 1 week` are saved per vehicle profile, and any two can be overlaid by session id. A measurement exports as CSV (`frequency_hz,spl_db`) or REW-compatible text (`frequency SPL`, comment lines start with `*`).
 
 Validation tools: polarity A/B plays mono bass and tones at about 300/500/700 Hz and 2.5–4 kHz, then recommends the louder door-woofer polarity; a left/right mono-bass check is included. Max clean volume steps use a ~70 Hz tone and phone-mic THD; the reading is approximate, stop if anything sounds strained, and keep volumes reasonable. The rattle finder sweeps ~20–200 Hz, logs non-harmonic buzz spikes, and accepts a `Rattle heard` mark. After break-in, the Stage 2 helper reports energy below ~50 Hz versus the 60–100 Hz band; ears still decide. DSP mode is Stage 3 only and proposes up to 10 parametric filters. Phone-mic values are relative dB written in the SPL column. A REW-style `Hz dB` calibration file can be pasted. `RECORD_AUDIO` is requested only when a live measure starts. Demo mode does not open the mic.
 

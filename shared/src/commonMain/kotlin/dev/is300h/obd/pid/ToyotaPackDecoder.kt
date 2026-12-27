@@ -47,7 +47,7 @@ object ToyotaPackDecoder {
 
     /**
      * 21 98 — pack current and SOC min/max on many Toyota hybrids.
-     * Current: (A*256+B)/100 - 327.68 amps. SOC min/max: G/2 and H/2.
+     * Current: (A*256+B)/100 - 327.68 amps. SOC max/min: G/2 and H/2.
      * Charge / discharge limits: C/2−64 kW and D/2−64 kW (Torque Gen 3 list).
      */
     fun decode2198Full(payload: ByteArray): Pack2198 {
