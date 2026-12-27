@@ -1,5 +1,6 @@
 package dev.is300h.obd.cluster
 
+import kotlin.math.exp
 import kotlin.math.pow
 
 /**
@@ -39,6 +40,10 @@ object LfaMath {
         val nextPos = position + nextVel * dt
         return nextPos to nextVel
     }
+
+    /** One step of a needle that follows simulated revs. These are smooth already, so it only rounds off single frames. */
+    fun needleSnap(position: Float, target: Float, dtSec: Float): Float =
+        position + (target - position) * (1f - exp(-dtSec.coerceIn(0f, 0.05f) / 0.012f))
 
     fun isEv(rpm: Float?): Boolean = (rpm ?: 0f) < EV_RPM
 

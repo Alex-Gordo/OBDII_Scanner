@@ -16,11 +16,12 @@ The studio uses the library's Outside microphone. The Cabin microphone filters o
 
 ## Simulated gears
 
-The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Simulated gears** (on by default) ignores real RPM and lets `VirtualGearbox` work out RPM from road speed and pedal. It shapes the sound only: the tach keeps showing the real engine, except during Demo rev.
+The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Simulated gears** (on by default) ignores real RPM and lets `VirtualGearbox` work out RPM from road speed and pedal. While the gears are playing, the needle and the gear number on the dial show the simulated engine too, so what you see matches what you hear. When the sound is off, muted, at zero volume or paused by a call, the needle goes back to the real engine. Demo rev always moves the needle. The live values, logs and the EV label always use the real engine.
 
 - Six gears, with road speeds at the redline of 58, 92, 132, 178, 230 and 290 km/h. RPM scales to the idle and redline of the selected engine.
 - Light throttle shifts early. Heavy throttle holds the gear, and flooring it drops one. Braking shifts down with a throttle blip.
-- An upshift cuts the spark for 130 ms and plays the library's gear-engage sound.
+- An upshift cuts the spark for 130 ms. The revs hold for 20 ms, then fall in a straight line to the next gear by 90 ms, when the gear-engage sound plays and the revs rock briefly. For comparison, Lexus quotes upshifts [down to 0.2 s](https://global.toyota/en/detail/308263) for the LFA and Wikipedia lists [150 ms](https://en.wikipedia.org/wiki/Shift_time) for its Nürburgring edition. The timing was set from those figures, not measured from a recording.
+- The needle skips its usual spring and reads the gearbox on every frame, delayed by the audio output latency (`RevHistory`), so it drops when the shift is heard. Engines that rev past the dial's 8,000 are scaled to fit.
 - Between readings, speed carries on along its recent trend for up to 0.5 s. The Bluetooth sync delay is added to that.
 - Load follows accelerator pedal PID `0149`. The sensor rests above zero, so `PedalScale` learns the resting point. A car that answers speed but refuses the pedal three times in a row is not asked again on that connection, and the pedal is estimated from acceleration and pack power.
 - No road speed means no sound.
@@ -71,7 +72,8 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `app/src/main/cpp/engine_core.cpp`, `engine_state.h` | Native core, no Android headers |
 | `app/src/main/cpp/oboe_player.cpp`, `oboe_stream.cpp`, `oboe_callback.h` | Oboe stream |
 | `shared/.../audio/EngineSoundPolicy.kt` | Play / mute rules |
-| `shared/.../audio/VirtualGearbox.kt` | Simulated gears |
+| `shared/.../audio/VirtualGearbox.kt`, `ShiftMotion.kt` | Simulated gears, how revs move in a shift |
+| `shared/.../audio/RevHistory.kt` | Recent revs, so the needle matches the delayed sound |
 | `shared/.../audio/SpeedTracker.kt`, `ShiftSchedule.kt` | Smooth road speed, shift points |
 | `shared/.../audio/PedalScale.kt`, `PedalEstimate.kt` | Pedal sensor to 0..1, or an estimate |
 | `shared/.../audio/EngineDemoRun.kt` | Demo rev speed and pedal |

@@ -17,6 +17,9 @@ class Needle(rpm: Float, trail: Float = rpm, flicker: Int = 0) {
     /** Rpm the light trail still reaches. Equal to [rpm] once the needle rests. */
     var trail by mutableFloatStateOf(trail)
 
+    /** Simulated gear the needle is showing, or 0 when it shows the real engine. */
+    var gear by mutableIntStateOf(0)
+
     /** Changes the shape of the electric streak. */
     var flicker by mutableIntStateOf(flicker)
 }

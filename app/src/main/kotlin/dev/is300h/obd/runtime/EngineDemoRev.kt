@@ -28,22 +28,21 @@ internal class EngineDemoRev(core: RuntimeCore, private val sound: EngineSoundCo
                 val rpm = if (gears) demoGearsRpm(t) else demoRevRpm(t)
                 if (rpm == null) break
                 sound.demoDrive = if (gears) EngineDrive(EngineDemoRun.speedKmh(t), EngineDemoRun.pedal(t), 0f) else null
-                _state.update { it.copy(engineDemoRpm = rpm) }
+                _state.update { it.copy(engineDemoRpm = rpm, engineDemoSpeedKmh = sound.demoDrive?.speedKmh) }
                 sound.sync()
-                delay(16)
+                // With gears the needle reads the gearbox itself on every frame.
+                delay(if (gears) 48 else 16)
             }
             sound.demoDrive = null
-            _state.update { it.copy(engineDemoRpm = null) }
+            _state.update { it.copy(engineDemoRpm = null, engineDemoSpeedKmh = null) }
             sound.sync()
         }
         sound.sync()
     }
 
-    /** The needle follows the simulated gearbox during the demo, so the shifts are visible. */
     private fun demoGearsRpm(t: Float): Float? = when {
         t >= EngineDemoRun.SECONDS -> null
-        t < 0.3f -> 900f
-        else -> sound.output.player.gearboxRpm.coerceAtMost(9_000f)
+        else -> sound.output.player.heardRev?.rpm ?: 900f
     }
 
     private fun demoRevRpm(t: Float): Float? = when {

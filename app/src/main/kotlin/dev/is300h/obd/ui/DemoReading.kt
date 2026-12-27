@@ -1,36 +1,23 @@
 package dev.is300h.obd.ui
 
 import dev.is300h.obd.lfa.ClusterReading
-import kotlin.math.sin
+
+private const val LOOP_SEC = 26f
+
+/** Seconds and km/h: electric pull-away, hard acceleration, cruise, brake to a stop. No jumps, so gears can follow it. */
+private val SPEED = listOf(0f to 0f, 2f to 0f, 5f to 24f, 9f to 66f, 14f to 104f, 17f to 104f, 24f to 0f, LOOP_SEC to 0f)
 
 /** A short looping drive for the dial before any adapter has connected. */
 internal fun demoReading(t: Float): ClusterReading {
-    val phase = t % 16f
-    val rpm: Float
-    val speed: Float
-    val kw: Float
-    when {
-        phase < 3f -> {
-            rpm = 0f
-            speed = 0f
-            kw = 0f
-        }
-        phase < 6f -> {
-            rpm = 0f
-            speed = 18f + phase
-            kw = 8f
-        }
-        phase < 11f -> {
-            val u = (phase - 6f) / 5f
-            rpm = 900f + 5000f * sin(u * Math.PI).toFloat()
-            speed = 36f + 50f * u
-            kw = 4f + 18f * u
-        }
-        else -> {
-            rpm = 1400f
-            speed = 62f
-            kw = -12f
-        }
+    val phase = t % LOOP_SEC
+    val speed = speedAt(phase)
+    val (rpm, kw) = when {
+        phase < 2f -> 0f to 0f
+        phase < 5f -> 0f to 8f
+        phase < 14f -> (1_400f + 4_200f * (phase - 5f) / 9f) to 18f
+        phase < 17f -> 1_700f to 5f
+        phase < 24f -> 0f to -12f
+        else -> 0f to 0f
     }
     return ClusterReading(
         rpm = rpm,
@@ -40,4 +27,21 @@ internal fun demoReading(t: Float): ClusterReading {
         connected = true,
         demo = true,
     )
+}
+
+/**
+ * Adds the simulated [gear] to the dial, 0 for none. Demo rev also moves the speed, but only on
+ * the offline demo dial: a connected car always shows its own speed.
+ */
+internal fun withGear(reading: ClusterReading, state: ObdUiState, gear: Int): ClusterReading {
+    if (gear == 0) return reading
+    val speed = state.engineDemoSpeedKmh?.takeIf { reading.demo } ?: reading.speedKmh
+    return reading.copy(speedKmh = speed, gear = if (speed < 1f) reading.gear else "D$gear")
+}
+
+private fun speedAt(phase: Float): Float {
+    val end = SPEED.indexOfFirst { phase < it.first }
+    val (t0, v0) = SPEED[end - 1]
+    val (t1, v1) = SPEED[end]
+    return v0 + (v1 - v0) * (phase - t0) / (t1 - t0)
 }
