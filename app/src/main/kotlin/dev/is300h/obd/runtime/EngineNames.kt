@@ -11,6 +11,6 @@ internal fun resolvedEngineIndex(store: AndroidStore): Int {
 
 internal fun engineNameFor(index: Int): String {
     val names = NativeEngineSound.engineNames
-    if (names.isEmpty()) return "Exotic V10"
+    if (names.isEmpty()) return "LFA-style V10"
     return names[index.coerceIn(0, names.lastIndex)]
 }

@@ -23,7 +23,7 @@ float fo_engine_redline(int index) {
 int fo_default_engine(void) {
     auto& list = specs();
     for (int i = 0; i < static_cast<int>(list.size()); ++i) {
-        if (list[static_cast<size_t>(i)].name == "Exotic V10") return i;
+        if (list[static_cast<size_t>(i)].name == kLfaName) return i;
     }
     return 0;
 }

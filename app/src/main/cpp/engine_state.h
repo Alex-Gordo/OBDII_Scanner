@@ -6,6 +6,9 @@
 #define FIRING_ORDER_NO_APP
 #include "third_party/firing-order/firing-order.cpp"
 
+#include "lfa_engine.h"
+#include "lfa_voice.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -21,7 +24,12 @@ constexpr float kOutsideMicTrim = 0.76f;
 constexpr float kShiftGain = 0.55f;
 
 std::vector<EngineSpec>& specs() {
-    static std::vector<EngineSpec> list = makeEngines();
+    // Added at the end, because the app saves the chosen engine by its place in this list.
+    static std::vector<EngineSpec> list = [] {
+        auto all = makeEngines();
+        all.push_back(lfaEngine());
+        return all;
+    }();
     return list;
 }
 
@@ -38,6 +46,7 @@ struct Core {
     int engineIndex = 0;
     Engine* engine = nullptr;
     Studio studio;
+    LfaVoice lfa;
     // Targets are atomics, so setting them never makes the audio thread skip a buffer.
     std::atomic<float> rpm{0.f};
     std::atomic<float> load{0.2f};
@@ -73,6 +82,7 @@ struct Core {
         const bool on = playing && slewedRpm >= 400.f;
         engine->hold(slewedRpm, on ? load : 0.0, sparkCut, on);
         studio.render(*engine, out, n);
+        if (engine->spec.name == kLfaName) lfa.process(out, n, slewedRpm);
         const float want = !on ? 0.f : sparkCut ? kShiftGain : 1.f;
         for (int i = 0; i < n; ++i) {
             gate += (want - gate) * 0.0025f;

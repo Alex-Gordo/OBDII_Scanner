@@ -8,7 +8,23 @@ The default source is [Meenic/firing-order](https://github.com/Meenic/firing-ord
 
 JNI lives in `app/src/main/cpp/`. `engine_core.*` has no Android headers. Oboe plays the stream and uses AAudio when the phone provides it. If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
 
-Exotic V10 is the default engine. Previous / Next selects any firing-order engine.
+The LFA-style V10 is the default engine. Previous / Next selects any other one, including the library's Exotic V10, which was the default before. A choice saved earlier is kept.
+
+## LFA-style V10
+
+`lfa_engine.h` describes the engine to the simulation and `lfa_voice.h` adds what the simulation leaves out. No recording was available to compare with, so it follows published facts:
+
+- 4,805 cc, 88.0 x 79.0 mm, 12.0:1, 72 degrees ([Motor Fan](https://motor-fan.jp/article/1395343/)), even firing, 9,000 r/min.
+- The sound is built on the firing note and its second and third harmonics ([Lexus](https://pressroom.lexus.com/in-pursuit-of-the-perfect-pitch/)). It sits around 250 Hz at 3,000 r/min and 500 Hz at 6,000 ([Yamaha](https://archive.yamaha.com/en/news_release/2009/20091021.html)). These are orders 5, 10 and 15 of engine speed.
+- The silencer valve opens at 3,000 r/min ([Lexus](https://media.lexus.co.uk/sounds-spectacular/)). Below that the sound is softer and darker.
+- An intake duct is tuned to 500 Hz (Yamaha).
+
+Header and pipe sizes, valve timing and the amount of crackle are estimates. The pipe sizes came from a search for the ones that best give that balance of harmonics. `host_lfa_check.cpp` checks the result on a desktop:
+
+```bash
+cd app/src/main/cpp
+g++ -std=c++17 -O2 -I. host_lfa_check.cpp engine_core.cpp -o /tmp/lfa_check && /tmp/lfa_check
+```
 
 The app does not use recordings of the Lexus LFA.
 
@@ -70,6 +86,7 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `app/.../runtime/EngineSoundControl.kt`, `EngineOutput.kt`, `EngineLead.kt` | Policy, lead RPM, lifecycle |
 | `app/.../runtime/EngineSoundSettings.kt`, `EngineDemoRev.kt`, `EngineRouteWatcher.kt` | Settings, demo rev, Bluetooth output changes |
 | `app/src/main/cpp/engine_core.cpp`, `engine_state.h` | Native core, no Android headers |
+| `app/src/main/cpp/lfa_engine.h`, `lfa_voice.h`, `host_lfa_check.cpp` | LFA-style V10 and its desktop check |
 | `app/src/main/cpp/oboe_player.cpp`, `oboe_stream.cpp`, `oboe_callback.h` | Oboe stream |
 | `shared/.../audio/EngineSoundPolicy.kt` | Play / mute rules |
 | `shared/.../audio/VirtualGearbox.kt`, `ShiftMotion.kt` | Simulated gears, how revs move in a shift |
