@@ -1386,6 +1386,8 @@ private fun MenuBody(
                         modifier = Modifier.clickable(onClick = onClassic).padding(top = 8.dp).heightIn(min = 56.dp),
                     )
                 }
+                // Leave room so the engine-sound overlay does not cover the face and classic-UI controls.
+                Spacer(Modifier.height(220.dp))
             }
         }
     }

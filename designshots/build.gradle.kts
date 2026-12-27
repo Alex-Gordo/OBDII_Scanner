@@ -29,6 +29,17 @@ tasks.register<JavaExec>("renderDesignShots") {
     args(outDir.get().asFile.absolutePath)
 }
 
+tasks.register<JavaExec>("renderEngineDemo") {
+    group = "design"
+    description = "Render the procedural V10 demo WAV and matching cluster frames."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("dev.is300h.obd.design.RenderEngineDemoKt")
+    val outDir = layout.buildDirectory.dir("engine-demo")
+    outputs.dir(outDir)
+    args(outDir.get().asFile.absolutePath)
+    if (project.hasProperty("audioOnly")) args("audio")
+}
+
 tasks.register<JavaExec>("needlePlateCheck") {
     group = "verification"
     description = "Fail if the tach needle paints over the centre readouts or breaks along its axis."

@@ -16,7 +16,7 @@ This app is **read-only**. It never clears codes and never sends write/actuation
 
 | Module | Role |
 | --- | --- |
-| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor. Unit tests in `commonTest`. |
+| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, Kotlin V10 fallback synth. Unit tests in `commonTest`. |
 | `app` | Android UI (Jetpack Compose), BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF. |
 
 `shared` also declares `jvm()`, `iosArm64()`, and `iosSimulatorArm64()` and an XCFramework named `Shared`. Android talks to the car through the common `ObdTransport` interface.
@@ -137,6 +137,43 @@ The dashboard shows a Mode 01 `0142` 12 V trend. That reading is relevant if a S
 Allowed: AT commands, Mode 01/03/07/09/0A, Toyota Mode 21 reads, UDS Mode 22 reads.
 
 Blocked: `04`/`14` clear, `10` programming session, `11` reset, `27` security access, `2E`/`3B`/`3D` writes, `2F` IO control, `31` routines, `34`/`36`/`37` download.
+
+## Engine sound
+
+An optional cabin sound follows the tach. The default source is [Meenic/firing-order](https://github.com/Meenic/firing-order) 1.3.0, an MIT C++ engine simulation (Copyright (c) 2026 Meenic). The app compiles that core with `FIRING_ORDER_NO_APP`, drives it from JNI, and plays it with Oboe, which uses AAudio when the phone provides it. Output is 48 kHz stereo; the simulation itself runs at 96 kHz. Exotic V10 is the default engine, and Previous/Next picks any of the firing-order engines. The portable C API in `app/src/main/cpp/engine_core.*` has no Android headers, so an iOS client can compile the same core later.
+
+The sound is off by default. Parked-only is the default: the sound mutes while speed is above zero unless you explicitly turn on Play while driving. In the IS 300h the real engine is often off; the sound stays silent in EV unless Virtual engine maps speed and pack power to a synthetic RPM. RPM from the tach is held on the simulator, and throttle follows engine load.
+
+If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
+
+The vendored source is `app/src/main/cpp/third_party/firing-order/`. The MIT license text is in that folder. The only local source change is `FO_OUTPUT_RATE`, so a slower phone can be rebuilt at a lower output rate. The default stays 48000. The Oboe stream asks for that same rate and will not start if the opened stream reports a different rate, so the Kotlin fallback plays instead of a pitched-wrong simulation.
+
+### Bluetooth speakers
+
+The player uses `USAGE_MEDIA` and `CONTENT_TYPE_MUSIC`, so Android routes it to the connected A2DP device automatically. Pair the phone to the Lexus head unit as a Bluetooth media device, then set the head unit to its **Bluetooth audio** source. If the head unit is on radio, USB, or another source, the car speakers stay silent even though the phone is paired.
+
+Settings and the LFA cluster menu show the current output: **Phone speaker**, or the Bluetooth device name when A2DP is the route. **Choose output** opens the system output switcher on Android 14 and later, and Bluetooth settings on older phones. Route changes are followed while the sound is playing: unplugging or disconnecting the head unit falls back to the phone speaker, and connecting A2DP moves the stream to the car.
+
+Audio focus is requested as media. A navigation prompt that allows ducking lowers the engine sound. A call or another exclusive prompt pauses it. The sound returns when focus comes back.
+
+Bluetooth A2DP usually adds about 150–300 ms. While the firing-order stream is playing, the app reads the Oboe output latency. The Kotlin fallback reads `AudioTrack.getTimestamp` and compares presented frames with frames already written. **Auto sync**, the default, leads the synth RPM by that measured latency times the recent RPM slope, so the speakers line up with the tach. If the reading only covers the phone buffer while Bluetooth is the route, auto uses 200 ms until a larger measurement arrives. The slider sets the lead by hand from 0 to 400 ms and turns auto off.
+
+The Veepeak stays on Bluetooth LE GATT. Engine sound stays on A2DP media and never starts a SCO voice link or `MODE_IN_COMMUNICATION`, so the OBD connection and car audio can run together. Classic SPP shares the Bluetooth radio with A2DP more tightly; BLE is the adapter path to use with the head unit.
+
+The app does not use recordings of the Lexus LFA. firing-order is a simulation, not a sample of that car.
+
+### Real-time headroom
+
+Measured on this Linux VM, Exotic V10, cabin mic, RPM held from 900 upward:
+
+| Build | Output rate | Render time for 4.0 s of audio | Real-time factor | One-core load |
+| --- | --- | --- | --- | --- |
+| Host x86_64 `-O2` | 48 kHz | 1.41 s | 2.84x | 35% |
+| Host x86_64 `-O2` | 24 kHz | 0.60 s | 6.66x | 15% |
+| qemu-aarch64 static `-O2` | 48 kHz | 21.2 s | 0.19x | n/a, emulated |
+| qemu-aarch64 static `-O2` | 24 kHz | 11.7 s | 0.34x | n/a, emulated |
+
+This VM has no ARM phone and no KVM, so the qemu rows are not OnePlus 12 timings. A floating-point loop on the same VM was 11.8x slower under qemu-aarch64 than native x86_64. Scaling the qemu 48 kHz result by that factor puts a native ARM build near 2.2x real time, in the same range as the host. Treat that as an estimate. Confirm on the phone: if the audio callback underruns, rebuild with `-DFO_OUTPUT_RATE=32000` or `24000`, or leave the Kotlin fallback in place. The 24 kHz sim still cleared real time on the host with margin.
 
 Do not use this app to actuate the car.
 

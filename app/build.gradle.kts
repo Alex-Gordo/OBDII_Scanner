@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "dev.is300h.obd"
     compileSdk = 37
+    ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId = "dev.is300h.obd"
         minSdk = 26
@@ -13,6 +14,21 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_shared", "-DFO_OUTPUT_RATE=48000")
+                cppFlags += "-O2"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildTypes {
@@ -33,6 +49,7 @@ android {
         aidl = false
         buildConfig = false
         shaders = false
+        prefab = true
     }
     packaging {
         resources {
@@ -66,6 +83,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation("com.google.oboe:oboe:1.11.2")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

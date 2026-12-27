@@ -66,6 +66,23 @@ data class ObdUiState(
     val audioDspMode: Boolean = false,
     val lfaCluster: Boolean = false,
     val lfaSport: Boolean = false,
+    val engineSound: Boolean = false,
+    val engineVolume: Float = 0.55f,
+    val engineParkedOnly: Boolean = true,
+    val engineAllowDriving: Boolean = false,
+    val engineVirtual: Boolean = false,
+    val engineDemoRpm: Float? = null,
+    val engineSoundMutedMoving: Boolean = false,
+    val engineOutputLabel: String = "Phone speaker",
+    val engineOutputBluetooth: Boolean = false,
+    val engineLatencyMs: Float = 0f,
+    val engineSyncAuto: Boolean = true,
+    val engineSyncMs: Float = 200f,
+    val engineAudioPaused: Boolean = false,
+    val engineAudioDucked: Boolean = false,
+    val engineIndex: Int = 0,
+    val engineName: String = "Exotic V10",
+    val engineNative: Boolean = false,
     val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
     val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
     val polarityB: dev.is300h.obd.audio.PolarityCapture? = null,
@@ -109,6 +126,20 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun markLfaStartupPlayed() {
         lfaStartupPlayed = true
     }
+
+    fun setEngineSound(enabled: Boolean) = runtime.setEngineSound(enabled)
+    fun setEngineForeground(foreground: Boolean) = runtime.setEngineForeground(foreground)
+    fun setEngineVolume(volume: Float) = runtime.setEngineVolume(volume)
+    fun setEngineParkedOnly(enabled: Boolean) = runtime.setEngineParkedOnly(enabled)
+    fun setEngineAllowDriving(enabled: Boolean) = runtime.setEngineAllowDriving(enabled)
+    fun setEngineVirtual(enabled: Boolean) = runtime.setEngineVirtual(enabled)
+    fun setEngineSyncAuto(enabled: Boolean) = runtime.setEngineSyncAuto(enabled)
+    fun setEngineSyncMs(latencyMs: Float) = runtime.setEngineSyncMs(latencyMs)
+    fun chooseEngineOutput(context: android.content.Context) = runtime.chooseEngineOutput(context)
+    fun setEngineIndex(index: Int) = runtime.setEngineIndex(index)
+    fun startEngineDemoRev() = runtime.startEngineDemoRev()
+    fun updateEngineDrive(rpm: Float, speedKmh: Float, load: Float, powerKw: Float) =
+        runtime.updateEngineDrive(rpm, speedKmh, load, powerKw)
     fun saveAlerts(settings: AlertSettings) = runtime.saveAlerts(settings)
     fun saveFuelPrice(price: Double) = runtime.saveFuelPrice(price)
     fun startHealthTest() = runtime.startHealthTest()
@@ -143,4 +174,9 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun runRattleSweep(demo: Boolean) = runtime.runRattleSweep(demo)
     fun markRattleHeard() = runtime.markRattleHeard()
     fun evaluateStage2() = runtime.evaluateStage2()
+
+    override fun onCleared() {
+        runtime.close()
+        super.onCleared()
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -121,11 +122,9 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
         }
     }
 
-    val reading = if (demoDrive || state.connectedName == null) {
-        demoReading(demoTick)
-    } else {
-        liveReading(state, clock)
-    }
+    val offlineDemo = demoDrive || state.connectedName == null
+    val baseReading = if (offlineDemo) demoReading(demoTick) else liveReading(state, clock)
+    val reading = state.engineDemoRpm?.let { baseReading.copy(rpm = it) } ?: baseReading
     val needleTarget = if (startup.value < 1f) LfaMath.startupNeedleRpm(startup.value, reading.rpm) else reading.rpm
     val needleTargetState = rememberUpdatedState(needleTarget)
     LaunchedEffect(Unit) {
@@ -150,6 +149,26 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
                 }
             }
         }
+    }
+    LaunchedEffect(
+        reading.rpm,
+        reading.packKw,
+        state.engineDemoRpm,
+        state.live.throttlePct,
+        state.live.engineLoadPct,
+        state.live.speedKmh,
+        offlineDemo,
+    ) {
+        viewModel.updateEngineDrive(
+            rpm = reading.rpm,
+            speedKmh = if (offlineDemo) 0f else (state.live.speedKmh?.toFloat() ?: 0f),
+            load = dev.is300h.obd.audio.EngineSoundPolicy.load(
+                state.live.throttlePct?.toFloat(),
+                state.live.engineLoadPct?.toFloat(),
+                reading.packKw,
+            ),
+            powerKw = reading.packKw ?: 0f,
+        )
     }
     var drag by remember { mutableFloatStateOf(0f) }
 
@@ -200,6 +219,17 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel) {
                 sport = state.lfaSport,
                 onSport = { viewModel.setLfaSport(it) },
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
+            )
+        }
+        if (menu == ClusterMenu.SETTINGS) {
+            EngineSoundPanel(
+                state = state,
+                viewModel = viewModel,
+                dark = true,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .fillMaxWidth(0.62f)
+                    .padding(start = 8.dp, end = 12.dp, bottom = 12.dp),
             )
         }
     }
