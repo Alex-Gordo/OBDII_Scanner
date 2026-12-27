@@ -1,6 +1,5 @@
 package dev.is300h.obd.runtime
 
-import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceCallback
@@ -48,12 +47,12 @@ import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.alerts.NotificationHelper
 import dev.is300h.obd.check.UsedCarCheck
 import dev.is300h.obd.check.UsedCarReport
-import dev.is300h.obd.connection.BleObdTransport
-import dev.is300h.obd.connection.ClassicSppObdTransport
+import dev.is300h.obd.connection.BluetoothTransportFactory
 import dev.is300h.obd.connection.DeviceScanner
 import dev.is300h.obd.connection.DiscoveredDevice
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.connection.ObdTransport
+import dev.is300h.obd.connection.TransportFactory
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.elm.SafetyFilter
@@ -73,6 +72,7 @@ import dev.is300h.obd.report.PdfReport
 import dev.is300h.obd.session.DashboardPoller
 import dev.is300h.obd.session.DriveSampler
 import dev.is300h.obd.session.DiagnosticPoller
+import dev.is300h.obd.service.ObdForegroundService
 import dev.is300h.obd.session.HybridPoller
 import dev.is300h.obd.session.HybridSchedule
 import dev.is300h.obd.store.AndroidStore
@@ -86,6 +86,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
@@ -96,6 +97,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import java.io.File
 import java.util.Calendar
@@ -104,7 +106,10 @@ import java.util.Calendar
  * Process-wide OBD session so the UI and the foreground trip service share one
  * connection. Business logic stays in :shared; this class is Android glue.
  */
-class ObdRuntime(private val context: Context) {
+class ObdRuntime(
+    private val context: Context,
+    private val transports: TransportFactory = BluetoothTransportFactory(context),
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val engineAudio = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "engine-sound-ctl").apply { isDaemon = true }
@@ -174,6 +179,7 @@ class ObdRuntime(private val context: Context) {
     val explorer = PidExplorer()
     private var explorerJob: Job? = null
     private var linkJob: Job? = null
+    private var connectJob: Job? = null
     private var reconnectJob: Job? = null
     private val connectMutex = Mutex()
     @Volatile private var reconnectWanted = false
@@ -263,46 +269,52 @@ class ObdRuntime(private val context: Context) {
 
     fun connectMock() {
         reconnectWanted = false
-        reconnectJob?.cancel()
-        scope.launch { connectNow(MockObdTransport(_state.value.profile), persist = false) }
+        launchConnect(MockObdTransport(_state.value.profile), persist = false)
     }
 
     fun connectDevice(device: DiscoveredDevice) {
         val address = device.address ?: return
-        val remote = scanner.remoteDevice(address) ?: bluetooth()?.getRemoteDevice(address) ?: return
-        val next = when (device.kind) {
-            TransportKind.BLE -> BleObdTransport(context, remote, device.name)
-            TransportKind.CLASSIC_SPP -> ClassicSppObdTransport(context, remote, device.name)
-            TransportKind.MOCK -> MockObdTransport(_state.value.profile)
+        val next = transports.create(device.kind, address, device.name)
+        if (next == null) {
+            _state.update { it.copy(status = "Bluetooth is not available on this phone.") }
+            return
         }
         store.lastAdapterId = device.id
         store.lastAdapterKind = device.kind.name
         store.lastAdapterAddress = device.address
         store.lastAdapterName = device.name
-        reconnectJob?.cancel()
-        scanner.stop()
-        scope.launch { connectNow(next, persist = true) }
+        stopScan()
+        launchConnect(next, persist = true)
     }
 
-    fun reconnectLastAdapter() {
+    /**
+     * Connect to the saved adapter unless a connection is up or on its way.
+     *
+     * The foreground service and the Bluetooth broadcast call this, often because
+     * of a connection this class is already making. A second one would drop it.
+     */
+    fun connectIfIdle() {
+        if (session != null || _state.value.connecting || connectJob?.isActive == true) return
         val next = lastAdapterTransport() ?: return
+        launchConnect(next, persist = true)
+    }
+
+    /** Replace whatever connection attempt is running with this one. */
+    private fun launchConnect(next: ObdTransport, persist: Boolean) {
         reconnectJob?.cancel()
-        scope.launch { connectNow(next, persist = true) }
+        reconnectJob = null
+        connectJob?.cancel()
+        connectJob = scope.launch {
+            // reconnectWanted stays true from an earlier session that lost its link.
+            if (!connectNow(next, persist) && reconnectWanted && store.autoStart) startReconnect()
+        }
     }
 
     private fun lastAdapterTransport(): ObdTransport? {
         val address = store.lastAdapterAddress ?: return null
-        val kind = store.lastAdapterKind ?: return null
-        val name = store.lastAdapterName ?: address
-        val remote = bluetooth()?.getRemoteDevice(address) ?: return null
-        return when (kind) {
-            TransportKind.BLE.name -> BleObdTransport(context, remote, name)
-            TransportKind.CLASSIC_SPP.name -> ClassicSppObdTransport(context, remote, name)
-            else -> null
-        }
+        val kind = TransportKind.entries.firstOrNull { it.name == store.lastAdapterKind } ?: return null
+        return transports.create(kind, address, store.lastAdapterName ?: address)
     }
-
-    private fun bluetooth() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
     private suspend fun connectNow(next: ObdTransport, persist: Boolean): Boolean = connectMutex.withLock {
         disconnectInternal(saveTrip = true)
@@ -339,6 +351,7 @@ class ObdRuntime(private val context: Context) {
             _state.update {
                 it.copy(
                     connecting = false,
+                    linkLost = false,
                     connectedName = next.displayName,
                     status = "Connected. Polling live data.",
                     screen = if (_state.value.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD,
@@ -349,7 +362,8 @@ class ObdRuntime(private val context: Context) {
         } catch (cancelled: CancellationException) {
             trafficJob?.cancel()
             trafficJob = null
-            runCatching { opened?.close() }
+            // Without NonCancellable the transport would stay open and hold the adapter.
+            withContext(NonCancellable) { runCatching { opened?.close() } }
             _state.update { it.copy(connecting = false) }
             throw cancelled
         } catch (t: Throwable) {
@@ -367,24 +381,31 @@ class ObdRuntime(private val context: Context) {
         reconnectWanted = false
         reconnectJob?.cancel()
         reconnectJob = null
+        connectJob?.cancel()
+        connectJob = null
+        ObdForegroundService.stop(context)
         scope.launch {
-            connectMutex.withLock { disconnectInternal(saveTrip = true) }
+            connectMutex.withLock {
+                disconnectInternal(saveTrip = true)
+                _state.update { it.copy(linkLost = false) }
+            }
         }
     }
 
     private fun watchLink(next: ObdTransport) {
         linkJob?.cancel()
         linkJob = scope.launch {
-            next.linkDrops.collect { handleLinkDrop() }
+            next.linkDrops.collect { handleLinkDrop(next) }
         }
     }
 
-    private fun handleLinkDrop() {
+    private fun handleLinkDrop(dropped: ObdTransport) {
         scope.launch {
             connectMutex.withLock {
-                if (session == null && transport == null) return@withLock
+                // The user may have connected to something else while this waited.
+                if (transport !== dropped) return@launch
                 disconnectInternal(saveTrip = true)
-                _state.update { it.copy(status = "Adapter link lost") }
+                _state.update { it.copy(status = "Adapter link lost", linkLost = true) }
             }
             if (reconnectWanted && store.autoStart) startReconnect()
         }
@@ -415,7 +436,7 @@ class ObdRuntime(private val context: Context) {
         linkJob?.cancel()
         linkJob = null
         if (saveTrip) finishTrip()
-        runCatching { session?.close() }
+        withContext(NonCancellable) { runCatching { session?.close() } }
         session = null
         transport = null
         logger.stop()
@@ -553,6 +574,9 @@ class ObdRuntime(private val context: Context) {
         if (!enabled) {
             reconnectJob?.cancel()
             reconnectJob = null
+            ObdForegroundService.stop(context)
+        } else if (reconnectWanted) {
+            ObdForegroundService.start(context)
         }
         _state.update { it.copy(autoStart = enabled) }
     }
@@ -929,13 +953,14 @@ class ObdRuntime(private val context: Context) {
                     delay(300)
                 }
             } finally {
-                try {
-                    session.withBus { session.restoreFunctional() }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Throwable) {
+                // Stop cancels this job. The adapter must still go back to all ECUs.
+                withContext(NonCancellable) {
+                    runCatching { session.withBus { session.restoreFunctional() } }
                 }
-                _state.update { it.copy(explorerRunning = false) }
+                // Another run may have started while this one was finishing.
+                if (explorerJob == null || explorerJob === coroutineContext[Job]) {
+                    _state.update { it.copy(explorerRunning = false) }
+                }
             }
         }
     }
@@ -999,8 +1024,6 @@ class ObdRuntime(private val context: Context) {
         }
         trip = null
     }
-
-    fun isConnected(): Boolean = session != null
 
     fun noteAudioStatus(message: String) {
         _state.update { it.copy(audioStatus = message) }

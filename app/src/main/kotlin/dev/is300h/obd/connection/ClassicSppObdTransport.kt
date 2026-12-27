@@ -5,17 +5,14 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.util.UUID
-import kotlin.coroutines.resume
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resumeWithException
 
 /**
@@ -53,9 +50,6 @@ class ClassicSppObdTransport(
     @Volatile
     private var socket: BluetoothSocket? = null
 
-    @Volatile
-    private var connectingSocket: BluetoothSocket? = null
-
     private var reader: Thread? = null
 
     @SuppressLint("MissingPermission")
@@ -63,24 +57,10 @@ class ClassicSppObdTransport(
         disconnect()
         closing = false
         cancelDiscovery()
-        try {
-            withTimeout(CONNECT_TIMEOUT_MS) {
-                connectCancellable()
-            }
-        } catch (timeout: TimeoutCancellationException) {
-            closeQuietly(connectingSocket)
-            closeQuietly(socket)
-            socket = null
-            connectingSocket = null
-            throw IOException("Classic SPP connect timed out for ${device.address}", timeout)
-        } catch (cancelled: CancellationException) {
-            closeQuietly(connectingSocket)
-            closeQuietly(socket)
-            socket = null
-            connectingSocket = null
-            throw cancelled
+        val sock = withIoTimeout(CONNECT_TIMEOUT_MS, "Classic SPP connect timed out for ${device.address}") {
+            connectCancellable()
         }
-        val sock = socket ?: throw IOException("Classic SPP socket missing for ${device.address}")
+        socket = sock
         isConnected = true
         reader = Thread({ readLoop(sock) }, "obd-spp-reader").also { it.start() }
     }
@@ -88,9 +68,7 @@ class ClassicSppObdTransport(
     override suspend fun disconnect() = withContext(Dispatchers.IO) {
         closing = true
         isConnected = false
-        closeQuietly(connectingSocket)
         closeQuietly(socket)
-        connectingSocket = null
         socket = null
         reader = null
     }
@@ -101,26 +79,31 @@ class ClassicSppObdTransport(
         out.flush()
     }
 
-    private suspend fun connectCancellable() = suspendCancellableCoroutine { cont ->
-        val thread = Thread({
+    private suspend fun connectCancellable(): BluetoothSocket = suspendCancellableCoroutine { cont ->
+        val attempt = AtomicReference<BluetoothSocket?>()
+        // Closing the socket is the only way to stop a blocked connect().
+        cont.invokeOnCancellation { closeQuietly(attempt.get()) }
+        Thread({
             try {
-                val sock = openSocket(device)
-                socket = sock
-                if (cont.isActive) cont.resume(Unit)
+                val sock = openFirst(
+                    attempts = socketFactories(device),
+                    open = { it.connect() },
+                    cancelled = { !cont.isActive },
+                    onAttempt = { attempt.set(it) },
+                )
+                // If the caller gave up in the meantime, the socket has no owner.
+                cont.resume(sock) { _, unused, _ -> closeQuietly(unused) }
             } catch (e: Exception) {
-                if (cont.isActive) cont.resumeWithException(e)
+                if (cont.isActive) {
+                    cont.resumeWithException(IOException("Classic SPP connect failed for ${device.address}", e))
+                }
             }
-        }, "obd-spp-connect")
-        thread.start()
-        cont.invokeOnCancellation {
-            closeQuietly(connectingSocket)
-            closeQuietly(socket)
-        }
+        }, "obd-spp-connect").start()
     }
 
     @SuppressLint("MissingPermission")
-    private fun openSocket(device: BluetoothDevice): BluetoothSocket {
-        val attempts = listOf(
+    private fun socketFactories(device: BluetoothDevice): List<() -> BluetoothSocket> =
+        listOf(
             { device.createRfcommSocketToServiceRecord(SPP_UUID) },
             { device.createInsecureRfcommSocketToServiceRecord(SPP_UUID) },
             {
@@ -128,23 +111,6 @@ class ClassicSppObdTransport(
                 m.invoke(device, 1) as BluetoothSocket
             },
         )
-        var last: Exception? = null
-        for (factory in attempts) {
-            var sock: BluetoothSocket? = null
-            try {
-                sock = factory()
-                connectingSocket = sock
-                sock.connect()
-                connectingSocket = null
-                return sock
-            } catch (e: Exception) {
-                closeQuietly(sock)
-                connectingSocket = null
-                last = e
-            }
-        }
-        throw IOException("Classic SPP connect failed for ${device.address}", last)
-    }
 
     private fun readLoop(sock: BluetoothSocket) {
         val buf = ByteArray(1024)
@@ -170,13 +136,6 @@ class ClassicSppObdTransport(
             context.getSystemService(BluetoothManager::class.java)?.adapter?.cancelDiscovery()
         } catch (_: SecurityException) {
         } catch (_: Exception) {
-        }
-    }
-
-    private fun closeQuietly(sock: BluetoothSocket?) {
-        try {
-            sock?.close()
-        } catch (_: IOException) {
         }
     }
 
