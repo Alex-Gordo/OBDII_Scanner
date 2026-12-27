@@ -1,0 +1,18 @@
+package dev.is300h.obd.alerts
+
+/** User-configurable alert thresholds. Defaults are conservative starter values. */
+data class AlertSettings(
+    val hvTempC: Double = 45.0,
+    val twelveVoltLow: Double = 12.0,
+    val blockDeltaV: Double = 0.30,
+    val notifyNewDtcs: Boolean = true,
+)
+
+enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA }
+
+data class AlertEvent(
+    val kind: AlertKind,
+    val title: String,
+    val message: String,
+    val timestampMs: Long,
+)

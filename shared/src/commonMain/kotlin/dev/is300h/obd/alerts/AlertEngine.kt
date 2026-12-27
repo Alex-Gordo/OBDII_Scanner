@@ -1,26 +1,9 @@
 package dev.is300h.obd.alerts
 
+import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.pid.DtcDecoder
 import dev.is300h.obd.pid.HybridSnapshot
-import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.pid.Mode01Decoder
-
-/** User-configurable alert thresholds. Defaults are conservative starter values. */
-data class AlertSettings(
-    val hvTempC: Double = 45.0,
-    val twelveVoltLow: Double = 12.0,
-    val blockDeltaV: Double = 0.30,
-    val notifyNewDtcs: Boolean = true,
-)
-
-enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA }
-
-data class AlertEvent(
-    val kind: AlertKind,
-    val title: String,
-    val message: String,
-    val timestampMs: Long,
-)
 
 /**
  * Pure alert evaluation. Android turns [AlertEvent]s into local notifications.
