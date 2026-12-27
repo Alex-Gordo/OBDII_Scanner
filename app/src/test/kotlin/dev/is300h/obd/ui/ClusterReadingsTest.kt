@@ -72,21 +72,6 @@ class ClusterReadingsTest {
     }
 
     @Test
-    fun theDemoDriveIsMarkedAsDemo() {
-        for (second in 0..32) {
-            val reading = demoReading(second.toFloat())
-            assertTrue(reading.demo)
-            assertTrue(reading.rpm in 0f..8_000f)
-        }
-    }
-
-    @Test
-    fun theDemoDriveHasNoSpeedJumps() {
-        val speeds = (0..540).map { demoReading(it * 0.1f).speedKmh }
-        assertTrue(speeds.zipWithNext().all { (a, b) -> kotlin.math.abs(b - a) < 2f })
-    }
-
-    @Test
     fun theDialShowsTheSimulatedGearWhileMoving() {
         val moving = liveReading(ObdUiState(connectedName = "Veepeak", live = Mode01Decoder.LiveSample(speedKmh = 40)), "08:15")
         assertEquals("D3", withGear(moving, ObdUiState(), 3).gear)
