@@ -1,0 +1,43 @@
+package dev.is300h.obd.connection
+
+import kotlin.math.sin
+
+internal fun MockCar.mode01(pid: Int): String {
+    if (pid in silentPids) return NO_DATA
+    if (pid == 0x9A) return packReading019A()
+    val data = mode01Data(pid) ?: return NO_DATA
+    return frame("7E8", byteArrayOf(0x41, pid.toByte()) + data)
+}
+
+private fun MockCar.mode01Data(pid: Int): ByteArray? {
+    val d = drive
+    val wobble = sin(tick / 8.0)
+    val engineOff = d.iceRpm < 50
+    return when (pid) {
+        0x01 -> byteArrayOf(0x00, 0x07, 0xE5.toByte(), 0x00)
+        0x04 -> percent(if (engineOff) 0.0 else 0.28)
+        0x05 -> byteArrayOf((88 + 40).toByte())
+        0x0C -> words((d.iceRpm * 4).toInt().coerceAtLeast(0))
+        0x0D -> byteArrayOf(d.speedKmh.coerceIn(0, 255).toByte())
+        0x0F -> byteArrayOf((32 + 40).toByte())
+        0x10 -> words(if (engineOff) 200 else 1800 + (wobble * 200).toInt())
+        0x11 -> percent(if (d.phase == DemoPhase.ASSIST) 0.32 else 0.12)
+        0x2F -> percent(0.62)
+        0x31 -> words(0x04D2)
+        0x42 -> words(14100 + (wobble * 80).toInt())
+        0x49 -> byteArrayOf((d.pedalPct * 255 / 100).toInt().toByte())
+        0x5B -> byteArrayOf(socByte())
+        0x5E -> words(if (engineOff) 0 else 40)
+        else -> null
+    }
+}
+
+private fun percent(share: Double): ByteArray = byteArrayOf((share * 255).toInt().toByte())
+
+private fun MockCar.packReading019A(): String {
+    if (!profile.hybridSupported) return NO_DATA
+    val d = drive
+    val volts = (d.packV * 64.0).toInt().coerceIn(0, 65535)
+    val amps = (d.packA * 10.0).toInt()
+    return frame("7E8", byteArrayOf(0x41, 0x9A.toByte(), 0xE0.toByte(), 0x00) + words(volts, amps))
+}

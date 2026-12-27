@@ -100,7 +100,7 @@ BLE serial characteristics are **detected**, not hardcoded: FFF0/FFF1/FFF2, FFE0
 
 1. Add a decoder in `shared/src/commonMain/kotlin/dev/is300h/obd/pid/`.
 2. Append a `HybridQuery` (header, request, decoder) to a `VehicleProfile` (`LexusIs300h.kt`, `LexusEs300h.kt`, or a new one listed in `VehicleProfiles.kt`), and handle its decoder kind in `HybridQueryDecoder.kt`.
-3. Teach `MockObdTransport` a canned reply if you want the demo to show it.
+3. Teach the demo car (`MockMode01.kt`, `MockMode21.kt`, or `MockMode22.kt`) a canned reply if you want the demo to show it.
 4. Add a `commonTest` case.
 
 Keep new PIDs read-only. Mark anything that is not SAE J1979 as community-sourced until it is verified on the car.
