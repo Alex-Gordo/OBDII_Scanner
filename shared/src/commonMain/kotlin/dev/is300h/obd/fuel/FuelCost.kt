@@ -1,5 +1,6 @@
 package dev.is300h.obd.fuel
 
+import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.trip.TripSummary
 
 /**
@@ -32,24 +33,29 @@ object FuelCost {
         return FuelPeriodCost(liters, liters * pricePerLiterIls, trips.size)
     }
 
-    fun yearlyCsv(trips: List<TripSummary>, year: Int, pricePerLiterIls: Double): String {
+    /**
+     * One row per trip plus a total. A trip keeps the cost it was saved with, so
+     * the price column shows that trip's price and the total is the sum of the rows.
+     * [settings] prices only trips saved without a cost.
+     */
+    fun yearlyCsv(trips: List<TripSummary>, year: Int, settings: FuelSettings): String {
+        val costs = trips.map { it.fuelCostIls ?: tripCost(it.fuelLiters, settings.pricePerLiterIls) }
         val header = "trip_id,profile,started_ms,distance_km,fuel_l,price_ils_per_l,cost_ils,ev_distance_pct"
-        val rows = trips.map { t ->
-            val cost = t.fuelCostIls ?: (t.fuelLiters * pricePerLiterIls)
+        val rows = trips.zip(costs) { t, cost ->
+            val price = if (t.fuelLiters > 0) cost / t.fuelLiters else settings.pricePerLiterIls
             listOf(
                 t.id,
                 t.profileId,
                 t.startedMs,
                 t.distanceKm,
                 t.fuelLiters,
-                pricePerLiterIls,
+                Fmt.fixed(price, 2),
                 cost,
                 t.evDistancePct,
             ).joinToString(",")
         }
         val totalL = trips.sumOf { it.fuelLiters }
-        val totalCost = totalL * pricePerLiterIls
-        return (listOf("# year=$year price_placeholder_note=${FuelSettings.PLACEHOLDER_LABEL}", header) + rows +
-            "TOTAL,,,,$totalL,$pricePerLiterIls,$totalCost,").joinToString("\n")
+        val note = if (settings.priceIsPlaceholder) " price_placeholder_note=${FuelSettings.PLACEHOLDER_LABEL}" else ""
+        return (listOf("# year=$year$note", header) + rows + "TOTAL,,,,$totalL,,${costs.sum()},").joinToString("\n")
     }
 }

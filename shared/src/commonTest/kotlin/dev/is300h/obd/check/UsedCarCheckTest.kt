@@ -49,4 +49,14 @@ class UsedCarCheckTest {
         assertTrue(lines.first { it.startsWith("Pending DTCs") }.contains("INCOMPLETE"))
         assertFalse(lines.first { it.startsWith("Permanent DTCs") }.contains("INCOMPLETE"))
     }
+
+    @Test
+    fun demoReportSaysSo() {
+        val profile = VehicleProfiles.GENERIC
+        val none = emptyList<DtcDecoder.Dtc>()
+        fun text(demo: Boolean) =
+            UsedCarCheck.build(1, profile, null, none, none, none, none, null, HybridSnapshot(), demo = demo).toText()
+        assertTrue(text(true).contains("DEMO"))
+        assertTrue(!text(false).contains("DEMO"))
+    }
 }

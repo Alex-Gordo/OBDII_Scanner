@@ -158,4 +158,15 @@ class AudioMathTest {
         assertTrue(filters.size <= 10)
         assertTrue(filters.isNotEmpty())
     }
+
+    @Test
+    fun balanceSeesALevelDifferenceBetweenTwoCaptures() {
+        fun tone(amplitude: Double) = ShortArray(8192) {
+            (amplitude * 32767 * kotlin.math.sin(2 * kotlin.math.PI * 1000.0 * it / 48_000)).toInt().toShort()
+        }
+        val left = HeadUnitAdvisor.levelDb(tone(0.5), 48_000)
+        val right = HeadUnitAdvisor.levelDb(tone(0.25), 48_000)
+        assertEquals(6.0, left - right, 0.3)
+        assertEquals(4, HeadUnitAdvisor.balance(left, right, null, null).balance)
+    }
 }

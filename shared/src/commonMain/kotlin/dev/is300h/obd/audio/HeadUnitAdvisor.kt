@@ -78,6 +78,13 @@ object HeadUnitAdvisor {
         return BalanceAdvice(balance, fader, leftDb, rightDb, frontDb, rearDb)
     }
 
+    /**
+     * Level of one capture, for comparing left with right. It must not go through
+     * [OctaveRta.normalizeMidband], which moves every capture to 0 dB.
+     */
+    fun levelDb(pcm: ShortArray, sampleRate: Int): Double =
+        overallDb(OctaveRta.analyze(OctaveRta.fitPowerOfTwo(ToneAnalysis.pcmToDouble(pcm)), sampleRate))
+
     fun overallDb(bands: List<RtaBand>): Double {
         val mid = bands.filter { it.centerHz in 250.0..4000.0 }
         return if (mid.isEmpty()) bands.map { it.db }.average() else mid.map { it.db }.average()

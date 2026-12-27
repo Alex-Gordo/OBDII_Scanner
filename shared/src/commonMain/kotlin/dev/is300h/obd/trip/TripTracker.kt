@@ -8,7 +8,8 @@ import kotlin.math.abs
  * Per-trip EV-mode and fuel accounting.
  *
  * EV mode: RPM ≈ 0 while speed > 0. Regen estimate integrates negative pack
- * current × pack voltage when those community PIDs respond. Both are unverified
+ * current × pack voltage while moving with the engine off. With the engine on,
+ * the generator charges the pack too, and that energy came from fuel. Both are unverified
  * on the owner's cars.
  */
 data class TripSample(
@@ -73,7 +74,7 @@ class TripTracker(
             val dKm = speed * (dtMs / 3_600_000.0)
             distanceKm += dKm
             movingTimeMs += dtMs
-            val engineOff = rpm != null && rpm < 50.0
+            val engineOff = rpm != null && rpm < ENGINE_OFF_RPM
             if (engineOff) {
                 evTimeMs += dtMs
                 evDistanceKm += dKm
@@ -97,7 +98,8 @@ class TripTracker(
             lastPackMs = sample.timestampMs
             val current = sample.packCurrentA
             val volts = sample.packVoltageV
-            if (current != null && volts != null && current < -0.5) {
+            val coasting = speed > 0 && rpm != null && rpm < ENGINE_OFF_RPM
+            if (current != null && volts != null && current < -0.5 && coasting) {
                 regenWh += abs(current) * volts * packHours
                 regenSamples++
             }
@@ -128,7 +130,7 @@ class TripTracker(
             evDistancePct = evDistPct,
             regenWh = regen,
             regenNote = if (regen != null) {
-                "Regen Wh ≈ ∫ |I|·V dt while pack current < 0. Community PIDs, unverified."
+                "Regen Wh ≈ ∫ |I|·V dt while moving, engine off, and pack current < 0. Community PIDs, unverified."
             } else {
                 "Regen not estimated (pack current/voltage unavailable)."
             },
@@ -141,6 +143,8 @@ class TripTracker(
     }
 
     companion object {
+        private const val ENGINE_OFF_RPM = 50.0
+
         fun sampleFrom(
             nowMs: Long,
             live: Mode01Decoder.LiveSample,

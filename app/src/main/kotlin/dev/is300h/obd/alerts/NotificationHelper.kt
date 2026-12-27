@@ -43,7 +43,8 @@ class NotificationHelper(private val context: Context) {
             .setContentIntent(openApp())
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(event.kind.ordinal + 100, notification)
+            // The title is the tag, so two new codes show as two notifications.
+            NotificationManagerCompat.from(context).notify(event.title, event.kind.ordinal + 100, notification)
         } catch (_: SecurityException) {
             // POST_NOTIFICATIONS not granted yet.
         }
