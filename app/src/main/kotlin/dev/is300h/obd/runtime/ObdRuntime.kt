@@ -146,6 +146,7 @@ class ObdRuntime(private val context: Context) {
     private var trip: TripTracker? = null
     private val enginePlayer = EngineSoundPlayer(context)
     private var engineDemoJob: Job? = null
+    private var leadSettleJob: Job? = null
     private var lastSoundRpm = 0f
     private var lastSoundRpmAtNs = 0L
     private var lastLedRpm = 0f
@@ -194,6 +195,8 @@ class ObdRuntime(private val context: Context) {
     fun setEngineForeground(foreground: Boolean) {
         engineForeground = foreground
         if (!foreground) {
+            leadSettleJob?.cancel()
+            leadSettleJob = null
             engineScope.launch { enginePlayer.stop() }
         } else {
             engineClosed = false
@@ -206,6 +209,8 @@ class ObdRuntime(private val context: Context) {
         engineClosed = true
         engineForeground = false
         engineDemoJob?.cancel()
+        leadSettleJob?.cancel()
+        leadSettleJob = null
         engineScope.launch { enginePlayer.stop() }
         unregisterEngineRouteCallback()
     }
@@ -655,6 +660,16 @@ class ObdRuntime(private val context: Context) {
         }
         enginePlayer.update(ledRpm, load, state.engineVolume, play)
         val wantPlay = engineForeground && !engineClosed && (state.engineSound || demo)
+        if (wantPlay && kotlin.math.abs(ledRpm - rpm) > 1f) {
+            leadSettleJob?.cancel()
+            leadSettleJob = engineScope.launch {
+                delay(420L)
+                syncEngineSound()
+            }
+        } else {
+            leadSettleJob?.cancel()
+            leadSettleJob = null
+        }
         engineScope.launch {
             if (wantPlay) enginePlayer.start() else enginePlayer.stop()
         }
