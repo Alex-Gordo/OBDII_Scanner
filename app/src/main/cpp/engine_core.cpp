@@ -1,73 +1,8 @@
 #include "engine_core.h"
 
-#define FIRING_ORDER_NO_APP
-#include "third_party/firing-order/firing-order.cpp"
+#include "engine_state.h"
 
-#include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <mutex>
 #include <string>
-#include <vector>
-
-namespace {
-
-constexpr int kHoldFrames = 48;
-// The outside microphone is louder. This keeps full throttle under the limiter.
-constexpr float kOutsideMicTrim = 0.76f;
-// The exhaust barks when the spark is cut at high revs. Keep that from jumping out of the speakers.
-constexpr float kShiftGain = 0.55f;
-
-std::vector<EngineSpec>& specs() {
-    static std::vector<EngineSpec> list = makeEngines();
-    return list;
-}
-
-int clampEngine(int index) {
-    const int n = static_cast<int>(specs().size());
-    if (n <= 0) return 0;
-    if (index < 0) return 0;
-    if (index >= n) return n - 1;
-    return index;
-}
-
-struct Core {
-    std::mutex mu;
-    int engineIndex = 0;
-    Engine* engine = nullptr;
-    Studio studio;
-    // Targets are atomics, so setting them never makes the audio thread skip a buffer.
-    std::atomic<float> rpm{0.f};
-    std::atomic<float> load{0.2f};
-    std::atomic<float> volume{0.55f};
-    std::atomic<float> slewMs{40.f};
-    std::atomic<bool> audible{false};
-    std::atomic<bool> cut{false};
-    std::atomic<bool> gearIn{false};
-    float slewedRpm = 0;
-    float gate = 0;
-
-    explicit Core(int index) {
-        // The car around the listener is already a cabin. The Cabin microphone filters
-        // the sound a second time and leaves almost nothing above 1 kHz.
-        studio.mic = static_cast<int>(Mic::Outside);
-        studio.volume = 1.0;
-        rebuild(index);
-    }
-
-    ~Core() { delete engine; }
-
-    void rebuild(int index) {
-        engineIndex = clampEngine(index);
-        delete engine;
-        engine = new Engine(specs()[static_cast<size_t>(engineIndex)]);
-        engine->warmStart();
-        studio.forget();
-        slewedRpm = 0;
-    }
-};
-
-}  // namespace
 
 int fo_engine_count(void) { return static_cast<int>(specs().size()); }
 
@@ -94,7 +29,6 @@ int fo_default_engine(void) {
 }
 
 int fo_output_rate(void) { return RATE; }
-
 void fo_flush_denormals(void) { flushDenormals(); }
 
 void* fo_create(int engineIndex) {
@@ -160,18 +94,7 @@ void fo_render(void* handle, float* stereo, int frames) {
     // hold() fixes the speed until the next call. Short blocks keep a large device buffer from stepping the pitch.
     for (int done = 0; done < frames;) {
         const int n = std::min(kHoldFrames, frames - done);
-        const float slew = 1.f - std::exp(-static_cast<float>(n) / (slewMs * 0.001f * RATE));
-        core->slewedRpm += (target - core->slewedRpm) * slew;
-        const bool on = audible && core->slewedRpm >= 400.f;
-        core->engine->hold(core->slewedRpm, on ? load : 0.0, cut, on);
-        float* out = stereo + done * 2;
-        core->studio.render(*core->engine, out, n);
-        const float want = !on ? 0.f : cut ? kShiftGain : 1.f;
-        for (int i = 0; i < n; ++i) {
-            core->gate += (want - core->gate) * 0.0025f;
-            out[2 * i] *= core->gate;
-            out[2 * i + 1] *= core->gate;
-        }
+        core->renderBlock(stereo + done * 2, n, target, load, slewMs, audible, cut);
         done += n;
     }
 }

@@ -59,18 +59,25 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 
 | File | Role |
 | --- | --- |
-| `app/src/main/kotlin/dev/is300h/obd/audio/EngineSoundPlayer.kt` | Focus, route, native or fallback playback |
-| `app/src/main/kotlin/dev/is300h/obd/audio/NativeEngineSound.kt` | JNI entry |
-| `app/src/main/kotlin/dev/is300h/obd/ui/EngineSoundPanel.kt` | Settings controls |
-| `app/src/main/kotlin/dev/is300h/obd/runtime/ObdRuntime.kt` | Policy, lead RPM, lifecycle |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineSoundPolicy.kt` | Play / mute rules |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/VirtualGearbox.kt` | Simulated gears |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/PedalScale.kt` | Pedal sensor to 0..1 |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineDemoRun.kt` | Demo rev speed and pedal |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/session/DriveSampler.kt` | Quick speed and pedal readings |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/session/HybridSchedule.kt` | When the slower hybrid queries run |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/EngineSoundSync.kt` | Latency lead |
-| `shared/src/commonMain/kotlin/dev/is300h/obd/audio/V10Synth.kt` | Kotlin fallback |
+| `app/.../audio/EngineSoundPlayer.kt` | Start, stop and route |
+| `app/.../audio/EngineVoice.kt` | Worker loops that feed the native core or the fallback |
+| `app/.../audio/GearboxDriver.kt` | Runs the simulated gearbox in real time |
+| `app/.../audio/EngineAudioFocus.kt`, `EngineAudioRoute.kt` | Audio focus, output device |
+| `app/.../audio/FallbackTrack.kt` | `AudioTrack` output for the Kotlin fallback |
+| `app/.../audio/NativeEngineSound.kt` | JNI entry |
+| `app/.../ui/EngineSoundPanel.kt`, `EngineSoundSections.kt`, `EngineSoundRules.kt` | Settings controls |
+| `app/.../runtime/ObdRuntime.kt` | Policy, lead RPM, lifecycle |
+| `app/src/main/cpp/engine_core.cpp`, `engine_state.h` | Native core, no Android headers |
+| `app/src/main/cpp/oboe_player.cpp`, `oboe_stream.cpp`, `oboe_callback.h` | Oboe stream |
+| `shared/.../audio/EngineSoundPolicy.kt` | Play / mute rules |
+| `shared/.../audio/VirtualGearbox.kt` | Simulated gears |
+| `shared/.../audio/SpeedTracker.kt`, `ShiftSchedule.kt` | Smooth road speed, shift points |
+| `shared/.../audio/PedalScale.kt`, `PedalEstimate.kt` | Pedal sensor to 0..1, or an estimate |
+| `shared/.../audio/EngineDemoRun.kt` | Demo rev speed and pedal |
+| `shared/.../session/DriveSampler.kt` | Quick speed and pedal readings |
+| `shared/.../session/HybridSchedule.kt` | When the slower hybrid queries run |
+| `shared/.../audio/EngineSoundSync.kt` | Latency lead |
+| `shared/.../audio/V10Synth.kt`, `V10Pulses.kt`, `V10Overtones.kt`, `RevLimiter.kt`, `RevDrop.kt` | Kotlin fallback |
 
 ```bash
 ./gradlew :designshots:renderEngineDemo
