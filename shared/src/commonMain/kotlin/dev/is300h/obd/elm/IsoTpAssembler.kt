@@ -27,14 +27,17 @@ object IsoTpAssembler {
     data class AssembledMessage(
         val canId: String?,
         val payload: ByteArray,
+        /** False when a consecutive frame is missing, out of order, or the payload is short. */
+        val complete: Boolean = true,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is AssembledMessage) return false
-            return canId == other.canId && payload.contentEquals(other.payload)
+            return canId == other.canId && complete == other.complete && payload.contentEquals(other.payload)
         }
 
-        override fun hashCode(): Int = 31 * (canId?.hashCode() ?: 0) + payload.contentHashCode()
+        override fun hashCode(): Int =
+            31 * (31 * (canId?.hashCode() ?: 0) + payload.contentHashCode()) + complete.hashCode()
     }
 
     fun assemble(raw: String, echoCommand: String? = null): List<AssembledMessage> {
@@ -66,6 +69,7 @@ object IsoTpAssembler {
             messages
         }
         return ordered.firstOrNull { msg ->
+            if (!msg.complete) return@firstOrNull false
             if (msg.payload.size < 1 + pidBytes.size) return@firstOrNull false
             if (Hex.u8(msg.payload[0]) != positiveSid) return@firstOrNull false
             pidBytes.indices.all { i -> msg.payload[1 + i] == pidBytes[i] }
@@ -181,8 +185,11 @@ object IsoTpAssembler {
         if (dataFrames.any { it.cafIndex != null } || declared != null) {
             val ordered = dataFrames.sortedBy { it.cafIndex ?: 0 }
             val joined = ordered.fold(ByteArray(0)) { acc, f -> acc + f.data }
+            val cafFrames = ordered.filter { it.cafIndex != null }
+            val sequenceOk = cafFrames.isEmpty() || cafFrames.mapIndexed { index, frame -> frame.cafIndex == index }.all { it }
+            val short = declared != null && joined.size < declared
             val payload = if (declared != null && declared <= joined.size) joined.copyOf(declared) else joined
-            return AssembledMessage(canId, payload)
+            return AssembledMessage(canId, payload, complete = sequenceOk && !short)
         }
 
         val pciAware = dataFrames.any { frame ->
@@ -199,21 +206,31 @@ object IsoTpAssembler {
         return when (pci0 ushr 4) {
             0x0 -> {
                 val len = pci0 and 0x0F
+                val available = (first.data.size - 1).coerceAtLeast(0)
                 val body = first.data.drop(1).take(len).toByteArray()
-                AssembledMessage(canId, body)
+                AssembledMessage(canId, body, complete = available >= len)
             }
             0x1 -> {
                 if (first.data.size < 2) return null
                 val total = ((pci0 and 0x0F) shl 8) or Hex.u8(first.data[1])
                 val collected = ArrayList<Byte>(total)
                 collected.addAll(first.data.drop(2).map { it })
+                var expected = 1
+                var complete = true
                 for (frame in dataFrames.drop(1)) {
                     val pci = Hex.u8(frame.data[0])
                     if (pci ushr 4 != 0x2) continue
+                    val seq = pci and 0x0F
+                    if (seq != expected) {
+                        complete = false
+                        break
+                    }
+                    expected = (expected + 1) and 0x0F
                     collected.addAll(frame.data.drop(1).map { it })
                     if (collected.size >= total) break
                 }
-                AssembledMessage(canId, collected.take(total).toByteArray())
+                if (collected.size < total) complete = false
+                AssembledMessage(canId, collected.take(total).toByteArray(), complete = complete)
             }
             else -> AssembledMessage(canId, first.data)
         }

@@ -76,6 +76,7 @@ import dev.is300h.obd.trip.TripTracker
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.vehicle.VehicleProfiles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -87,6 +88,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.Executors
 import java.io.File
 import java.util.Calendar
@@ -160,6 +163,10 @@ class ObdRuntime(private val context: Context) {
     val healthSession = BatteryHealthSession()
     val explorer = PidExplorer()
     private var explorerJob: Job? = null
+    private var linkJob: Job? = null
+    private var reconnectJob: Job? = null
+    private val connectMutex = Mutex()
+    @Volatile private var reconnectWanted = false
     private var dtcTick = 0
     private val voltageTrend = VoltageTrend()
     @Volatile private var rattleMarkRequested = false
@@ -227,7 +234,11 @@ class ObdRuntime(private val context: Context) {
     fun setScreen(screen: AppScreen) = _state.update { it.copy(screen = screen) }
 
     fun startScan() {
-        scanner.start()
+        val error = scanner.start()
+        if (error != null) {
+            _state.update { it.copy(scanning = false, status = error) }
+            return
+        }
         _state.update { it.copy(scanning = true, status = "Scanning for BLE and Classic adapters…") }
     }
 
@@ -236,82 +247,143 @@ class ObdRuntime(private val context: Context) {
         _state.update { it.copy(scanning = false) }
     }
 
-    fun connectMock() = connect(MockObdTransport(_state.value.profile), persist = false)
+    fun connectMock() {
+        reconnectWanted = false
+        reconnectJob?.cancel()
+        scope.launch { connectNow(MockObdTransport(_state.value.profile), persist = false) }
+    }
 
     fun connectDevice(device: DiscoveredDevice) {
         val address = device.address ?: return
         val remote = scanner.remoteDevice(address) ?: bluetooth()?.getRemoteDevice(address) ?: return
         val next = when (device.kind) {
             TransportKind.BLE -> BleObdTransport(context, remote, device.name)
-            TransportKind.CLASSIC_SPP -> ClassicSppObdTransport(remote, device.name)
+            TransportKind.CLASSIC_SPP -> ClassicSppObdTransport(context, remote, device.name)
             TransportKind.MOCK -> MockObdTransport(_state.value.profile)
         }
         store.lastAdapterId = device.id
         store.lastAdapterKind = device.kind.name
         store.lastAdapterAddress = device.address
         store.lastAdapterName = device.name
-        connect(next, persist = true)
+        reconnectJob?.cancel()
+        scanner.stop()
+        scope.launch { connectNow(next, persist = true) }
     }
 
     fun reconnectLastAdapter() {
-        val address = store.lastAdapterAddress ?: return
-        val kind = store.lastAdapterKind ?: return
+        val next = lastAdapterTransport() ?: return
+        reconnectJob?.cancel()
+        scope.launch { connectNow(next, persist = true) }
+    }
+
+    private fun lastAdapterTransport(): ObdTransport? {
+        val address = store.lastAdapterAddress ?: return null
+        val kind = store.lastAdapterKind ?: return null
         val name = store.lastAdapterName ?: address
-        val remote = bluetooth()?.getRemoteDevice(address) ?: return
-        val next = when (kind) {
+        val remote = bluetooth()?.getRemoteDevice(address) ?: return null
+        return when (kind) {
             TransportKind.BLE.name -> BleObdTransport(context, remote, name)
-            TransportKind.CLASSIC_SPP.name -> ClassicSppObdTransport(remote, name)
-            else -> return
+            TransportKind.CLASSIC_SPP.name -> ClassicSppObdTransport(context, remote, name)
+            else -> null
         }
-        connect(next, persist = true)
     }
 
     private fun bluetooth() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
-    private fun connect(next: ObdTransport, persist: Boolean) {
-        scope.launch {
-            disconnectInternal(saveTrip = true)
-            _state.update { it.copy(connecting = true, status = "Connecting to ${next.displayName}…") }
-            try {
-                val session = Elm327Session(next, scope)
-                trafficJob = scope.launch {
-                    session.traffic.collect { line ->
-                        val prefix = when (line.direction) {
-                            Elm327Session.Direction.TX -> "> "
-                            Elm327Session.Direction.RX -> "< "
-                            Elm327Session.Direction.INFO -> "# "
-                        }
-                        _state.update { s ->
-                            s.copy(terminal = (s.terminal + (prefix + line.text)).takeLast(400))
-                        }
+    private suspend fun connectNow(next: ObdTransport, persist: Boolean): Boolean = connectMutex.withLock {
+        disconnectInternal(saveTrip = true)
+        _state.update { it.copy(connecting = true, status = "Connecting to ${next.displayName}…") }
+        var opened: Elm327Session? = null
+        try {
+            val session = Elm327Session(next, scope)
+            opened = session
+            trafficJob = scope.launch {
+                session.traffic.collect { line ->
+                    val prefix = when (line.direction) {
+                        Elm327Session.Direction.TX -> "> "
+                        Elm327Session.Direction.RX -> "< "
+                        Elm327Session.Direction.INFO -> "# "
+                    }
+                    _state.update { s ->
+                        s.copy(terminal = (s.terminal + (prefix + line.text)).takeLast(400))
                     }
                 }
-                session.open()
-                session.initialize()
-                transport = next
-                this@ObdRuntime.session = session
-                trip = TripTracker("trip_${System.currentTimeMillis()}", _state.value.profile.id, System.currentTimeMillis())
-                alertEngine = AlertEngine(store.alertSettings())
-                _state.update {
-                    it.copy(
-                        connecting = false,
-                        connectedName = next.displayName,
-                        status = "Connected. Polling live data.",
-                        screen = if (_state.value.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD,
-                    )
-                }
-                startPolling()
-                if (persist && store.autoStart) {
-                    // Service is started by the UI / receiver; runtime just keeps the session.
-                }
-            } catch (t: Throwable) {
-                _state.update { it.copy(connecting = false, status = "Connect failed: ${t.message}") }
             }
+            session.open()
+            session.initialize()
+            transport = next
+            this@ObdRuntime.session = session
+            trip = TripTracker("trip_${System.currentTimeMillis()}", _state.value.profile.id, System.currentTimeMillis())
+            alertEngine = AlertEngine(store.alertSettings())
+            reconnectWanted = persist && store.autoStart
+            watchLink(next)
+            _state.update {
+                it.copy(
+                    connecting = false,
+                    connectedName = next.displayName,
+                    status = "Connected. Polling live data.",
+                    screen = if (_state.value.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD,
+                )
+            }
+            startPolling()
+            true
+        } catch (cancelled: CancellationException) {
+            trafficJob?.cancel()
+            trafficJob = null
+            runCatching { opened?.close() }
+            _state.update { it.copy(connecting = false) }
+            throw cancelled
+        } catch (t: Throwable) {
+            trafficJob?.cancel()
+            trafficJob = null
+            runCatching { opened?.close() }
+            transport = null
+            this.session = null
+            _state.update { it.copy(connecting = false, connectedName = null, status = "Connect failed: ${t.message}") }
+            false
         }
     }
 
     fun disconnect() {
-        scope.launch { disconnectInternal(saveTrip = true) }
+        reconnectWanted = false
+        reconnectJob?.cancel()
+        reconnectJob = null
+        scope.launch {
+            connectMutex.withLock { disconnectInternal(saveTrip = true) }
+        }
+    }
+
+    private fun watchLink(next: ObdTransport) {
+        linkJob?.cancel()
+        linkJob = scope.launch {
+            next.linkDrops.collect { handleLinkDrop() }
+        }
+    }
+
+    private fun handleLinkDrop() {
+        scope.launch {
+            connectMutex.withLock {
+                if (session == null && transport == null) return@withLock
+                disconnectInternal(saveTrip = true)
+                _state.update { it.copy(status = "Adapter link lost") }
+            }
+            if (reconnectWanted && store.autoStart) startReconnect()
+        }
+    }
+
+    private fun startReconnect() {
+        if (reconnectJob?.isActive == true) return
+        reconnectJob = scope.launch {
+            var waitMs = 1_000L
+            while (isActive && reconnectWanted && store.autoStart && session == null) {
+                _state.update { it.copy(status = "Adapter link lost. Reconnecting in ${waitMs / 1000}s…") }
+                delay(waitMs)
+                if (!reconnectWanted || !store.autoStart || session != null) return@launch
+                val next = lastAdapterTransport() ?: return@launch
+                if (connectNow(next, persist = true)) return@launch
+                waitMs = (waitMs * 2).coerceAtMost(30_000L)
+            }
+        }
     }
 
     private suspend fun disconnectInternal(saveTrip: Boolean) {
@@ -321,6 +393,8 @@ class ObdRuntime(private val context: Context) {
         explorerJob = null
         trafficJob?.cancel()
         trafficJob = null
+        linkJob?.cancel()
+        linkJob = null
         if (saveTrip) finishTrip()
         runCatching { session?.close() }
         session = null
@@ -375,6 +449,8 @@ class ObdRuntime(private val context: Context) {
                     if (events.isNotEmpty()) {
                         _state.update { it.copy(alerts = (events + it.alerts).take(50), status = events.first().title) }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (t: Throwable) {
                     _state.update { it.copy(status = "Poll error: ${t.message}") }
                 }
@@ -384,17 +460,20 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun sendTerminal(command: String) {
-        scope.launch { session?.send(command, timeoutMs = 8_000) }
+        scope.launch {
+            val session = session ?: return@launch
+            session.withBus { session.send(command, timeoutMs = 8_000) }
+        }
     }
 
     fun startLogging() {
         val file = logger.start(_state.value.profile.id)
-        _state.update { it.copy(logging = true, lastLog = file, status = "Logging to ${file.name}") }
+        _state.update { it.copy(logging = true, lastLog = file, lastLogMime = "text/csv", status = "Logging to ${file.name}") }
     }
 
     fun stopLogging() {
         val file = logger.stop()
-        _state.update { it.copy(logging = false, lastLog = file, status = "Log saved") }
+        _state.update { it.copy(logging = false, lastLog = file, lastLogMime = "text/csv", status = "Log saved") }
     }
 
     fun shareFile(file: File, mime: String): Intent {
@@ -406,10 +485,15 @@ class ObdRuntime(private val context: Context) {
         }
     }
 
-    fun shareLogIntent(): Intent? = _state.value.lastLog?.let { logger.shareIntent(it) }
+    fun shareLogIntent(): Intent? = _state.value.lastLog?.let { shareFile(it, _state.value.lastLogMime) }
 
     fun setAutoStart(enabled: Boolean) {
         store.autoStart = enabled
+        reconnectWanted = enabled && session != null && transport?.kind != TransportKind.MOCK
+        if (!enabled) {
+            reconnectJob?.cancel()
+            reconnectJob = null
+        }
         _state.update { it.copy(autoStart = enabled) }
     }
 
@@ -646,7 +730,7 @@ class ObdRuntime(private val context: Context) {
         val textFile = store.writeExport("health_cert_${report.id}.txt", text)
         val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
         PdfReport.write(pdfFile, "Battery test certificate", text)
-        _state.update { it.copy(lastLog = pdfFile, status = "Health certificate saved") }
+        _state.update { it.copy(lastLog = pdfFile, lastLogMime = "application/pdf", status = "Health certificate saved") }
         return pdfFile
     }
 
@@ -678,7 +762,13 @@ class ObdRuntime(private val context: Context) {
             val pdfFile = File(textFile.parentFile, textFile.nameWithoutExtension + ".pdf")
             PdfReport.write(pdfFile, "Used-car check", report.toText())
             _state.update {
-                it.copy(usedCar = report, lastLog = pdfFile, status = "Used-car check saved", hybrid = hybrid)
+                it.copy(
+                    usedCar = report,
+                    lastLog = pdfFile,
+                    lastLogMime = "application/pdf",
+                    status = "Used-car check saved",
+                    hybrid = hybrid,
+                )
             }
         }
     }
@@ -690,19 +780,30 @@ class ObdRuntime(private val context: Context) {
             _state.update { it.copy(explorerMessage = decision.reason ?: "Blocked", status = decision.reason ?: "Blocked") }
             return
         }
+        val headerGate = SafetyFilter.checkHeader(header)
+        if (!headerGate.allowed) {
+            val reason = headerGate.reason ?: "CAN header rejected"
+            _state.update { it.copy(explorerMessage = reason, status = reason) }
+            return
+        }
+        val compact = request.replace(" ", "").uppercase()
+        val requests = if (!scanTo.isNullOrBlank() && compact.length >= 4 && compact.startsWith("21")) {
+            val from = compact.substring(2, 4).toIntOrNull(16)
+            val to = scanTo.trim().removePrefix("0x").removePrefix("0X").toIntOrNull(16)
+            if (from == null || to == null) {
+                val reason = "Scan range must be hex, for example 80 and 9F."
+                _state.update { it.copy(explorerMessage = reason, status = reason) }
+                return
+            }
+            dev.is300h.obd.explorer.mode21Range(from, to)
+        } else {
+            listOf(compact)
+        }
         explorer.clear()
         explorerJob = scope.launch {
             val session = session ?: return@launch
-            val requests = if (!scanTo.isNullOrBlank() && request.length >= 4 && request.startsWith("21")) {
-                val from = request.substring(2, 4).toInt(16)
-                val to = scanTo.toInt(16)
-                dev.is300h.obd.explorer.mode21Range(from, to)
-            } else {
-                listOf(request.replace(" ", "").uppercase())
-            }
             _state.update { it.copy(explorerMessage = "Polling ${requests.size} request(s) on $header", explorerRunning = true) }
             try {
-                session.selectEcu(header.uppercase(), responseHeaderFor(header))
                 while (isActive) {
                     for (req in requests) {
                         val gate = SafetyFilter.checkExplorer(req)
@@ -710,7 +811,13 @@ class ObdRuntime(private val context: Context) {
                             _state.update { it.copy(explorerMessage = gate.reason ?: "Blocked") }
                             return@launch
                         }
-                        val raw = session.send(req, timeoutMs = 4_000)
+                        // One request at a time so dashboard, hybrid, and alert polls can run between explorer reads.
+                        val raw = session.withBus {
+                            session.selectEcu(header.trim().uppercase(), responseHeaderFor(header.trim()))
+                            val reply = session.send(req, timeoutMs = 4_000)
+                            session.restoreFunctional()
+                            reply
+                        }
                         explorer.record(System.currentTimeMillis(), header, req, raw)
                         _state.update {
                             it.copy(
@@ -722,7 +829,12 @@ class ObdRuntime(private val context: Context) {
                     delay(300)
                 }
             } finally {
-                runCatching { session.restoreFunctional() }
+                try {
+                    session.withBus { session.restoreFunctional() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                }
                 _state.update { it.copy(explorerRunning = false) }
             }
         }
@@ -741,7 +853,7 @@ class ObdRuntime(private val context: Context) {
 
     fun exportExplorer(): File {
         val file = store.writeExport("explorer_${System.currentTimeMillis()}.csv", explorer.exportCsv())
-        _state.update { it.copy(lastLog = file) }
+        _state.update { it.copy(lastLog = file, lastLogMime = "text/csv") }
         return file
     }
 
@@ -753,7 +865,7 @@ class ObdRuntime(private val context: Context) {
         }
         val csv = FuelCost.yearlyCsv(trips, year, store.fuelSettings().pricePerLiterIls)
         val file = store.writeExport("fuel_$year.csv", csv)
-        _state.update { it.copy(lastLog = file, trips = store.loadTrips()) }
+        _state.update { it.copy(lastLog = file, lastLogMime = "text/csv", trips = store.loadTrips()) }
         return file
     }
 
@@ -957,7 +1069,10 @@ class ObdRuntime(private val context: Context) {
                     PolarityCheck.demoCapture(kind, config)
                 } else {
                     val tones = PolarityCheck.tones(kind)
-                    val pcm = CabinAudioEngine(context).playAndRecord(SignalGen.toneSequence(tones, 48_000))
+                    val pcm = CabinAudioEngine(context).playAndRecord(
+                        SignalGen.toneSequence(tones, 48_000),
+                        recordTailSeconds = 0.55,
+                    )
                     PolarityCheck.levelsFromMono(pcm, 48_000, tones).let {
                         dev.is300h.obd.audio.PolarityCapture(kind, config, it)
                     }
@@ -1033,26 +1148,31 @@ class ObdRuntime(private val context: Context) {
                 val chunk = 0.5
                 var elapsed = 0.0
                 val engine = if (demo) null else CabinAudioEngine(context)
-                while (elapsed < duration) {
-                    val hz = RattleFinder.sweepHz(elapsed + chunk / 2.0, duration)
-                    _state.update { it.copy(rattleHz = hz) }
-                    val samples = if (demo) {
-                        val n = 4096
-                        DoubleArray(n) { i ->
-                            val tone = 0.25 * kotlin.math.sin(2.0 * Math.PI * hz * i / 48_000.0)
-                            val buzz = if (hz in 75.0..90.0) 0.2 * kotlin.math.sin(2.0 * Math.PI * 113.0 * i / 48_000.0) else 0.0
-                            tone + buzz
+                val audio = engine?.open(48_000)
+                try {
+                    while (elapsed < duration) {
+                        val hz = RattleFinder.sweepHz(elapsed + chunk / 2.0, duration)
+                        _state.update { it.copy(rattleHz = hz) }
+                        val samples = if (demo) {
+                            val n = 4096
+                            DoubleArray(n) { i ->
+                                val tone = 0.25 * kotlin.math.sin(2.0 * Math.PI * hz * i / 48_000.0)
+                                val buzz = if (hz in 75.0..90.0) 0.2 * kotlin.math.sin(2.0 * Math.PI * 113.0 * i / 48_000.0) else 0.0
+                                tone + buzz
+                            }
+                        } else {
+                            val frames = (chunk * 48_000).toInt()
+                            ToneAnalysis.pcmToDouble(audio!!.playAndRecord(SignalGen.sine(frames, 48_000, hz, amplitude = 0.25)))
                         }
-                    } else {
-                        val frames = (chunk * 48_000).toInt()
-                        ToneAnalysis.pcmToDouble(engine!!.playAndRecord(SignalGen.sine(frames, 48_000, hz, amplitude = 0.25)))
+                        val heard = rattleMarkRequested
+                        rattleMarkRequested = false
+                        RattleFinder.analyzeWindow(samples, 48_000, hz, heard)?.let { markers += it }
+                        elapsed += chunk
                     }
-                    val heard = rattleMarkRequested
-                    rattleMarkRequested = false
-                    RattleFinder.analyzeWindow(samples, 48_000, hz, heard)?.let { markers += it }
-                    elapsed += chunk
+                    RattleFinder.report(markers)
+                } finally {
+                    audio?.close()
                 }
-                RattleFinder.report(markers)
             }
             _state.update { current ->
                 result.fold(

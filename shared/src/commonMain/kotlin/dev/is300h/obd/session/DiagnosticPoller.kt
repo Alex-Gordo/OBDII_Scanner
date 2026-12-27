@@ -6,6 +6,7 @@ import dev.is300h.obd.pid.DtcDecoder
 import dev.is300h.obd.pid.Mode01Decoder
 import dev.is300h.obd.pid.ReadinessDecoder
 import dev.is300h.obd.vehicle.VehicleProfile
+import kotlinx.coroutines.CancellationException
 
 /**
  * Read-only diagnostic helpers: DTCs, readiness, distance since clear.
@@ -14,7 +15,11 @@ import dev.is300h.obd.vehicle.VehicleProfile
 class DiagnosticPoller(
     private val session: Elm327Session,
 ) {
-    suspend fun readDtcs(profile: VehicleProfile): DtcBundle {
+    suspend fun readDtcs(profile: VehicleProfile): DtcBundle = session.withBus {
+        readDtcsLocked(profile)
+    }
+
+    private suspend fun readDtcsLocked(profile: VehicleProfile): DtcBundle {
         session.restoreFunctional()
         val stored = readKind("03", DtcDecoder.Kind.STORED, "mode03")
         val pending = readKind("07", DtcDecoder.Kind.PENDING, "mode07")
@@ -23,21 +28,33 @@ class DiagnosticPoller(
         return DtcBundle(stored, pending, permanent, toyota)
     }
 
-    suspend fun readReadiness(): ReadinessDecoder.Status? {
+    suspend fun readReadiness(): ReadinessDecoder.Status? = session.withBus {
+        readReadinessLocked()
+    }
+
+    private suspend fun readReadinessLocked(): ReadinessDecoder.Status? {
         session.restoreFunctional()
         val raw = session.send("0101")
         if (ElmText.isNoData(raw)) return null
         return ReadinessDecoder.decodeFromRaw(raw)
     }
 
-    suspend fun readDistanceSinceClear(): Int? {
+    suspend fun readDistanceSinceClear(): Int? = session.withBus {
+        readDistanceSinceClearLocked()
+    }
+
+    private suspend fun readDistanceSinceClearLocked(): Int? {
         session.restoreFunctional()
         val raw = session.send("0131")
         if (ElmText.isNoData(raw)) return null
         return Mode01Decoder.decodeFromRaw(0x31, raw)?.toInt()
     }
 
-    suspend fun pollTripPids(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
+    suspend fun pollTripPids(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample = session.withBus {
+        pollTripPidsLocked(previous)
+    }
+
+    private suspend fun pollTripPidsLocked(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
         var sample = previous
         session.restoreFunctional()
         for (pid in Mode01Decoder.TRIP_PIDS) {
@@ -68,8 +85,15 @@ class DiagnosticPoller(
             session.restoreFunctional()
             if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) emptyList()
             else DtcDecoder.decodeFromRaw(raw, DtcDecoder.Kind.TOYOTA_ENHANCED, "toyota13", "7EA")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
-            runCatching { session.restoreFunctional() }
+            try {
+                session.restoreFunctional()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+            }
             emptyList()
         }
     }

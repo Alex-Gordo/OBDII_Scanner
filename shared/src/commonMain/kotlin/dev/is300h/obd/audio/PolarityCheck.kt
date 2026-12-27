@@ -61,7 +61,9 @@ object PolarityCheck {
     ): List<ToneLevel> {
         val toneFrames = (toneSeconds * sampleRate).toInt()
         val gapFrames = (gapSeconds * sampleRate).toInt()
-        var offset = 0
+        // Bluetooth output can lag the capture by a few hundred milliseconds.
+        // Measure from the first tone onset, not from the start of the buffer.
+        var offset = toneOnset(pcm, sampleRate)
         return tonesHz.map { hz ->
             val start = (offset + toneFrames / 4).coerceAtMost(pcm.size)
             val end = (offset + toneFrames * 3 / 4).coerceAtMost(pcm.size)
@@ -69,6 +71,28 @@ object PolarityCheck {
             offset += toneFrames + gapFrames
             ToneLevel(hz, ToneAnalysis.levelDb(slice, sampleRate, hz))
         }
+    }
+
+    /** First window whose energy rises above the leading noise floor. */
+    internal fun toneOnset(pcm: ShortArray, sampleRate: Int): Int {
+        if (pcm.isEmpty() || sampleRate <= 0) return 0
+        val win = (sampleRate / 100).coerceAtLeast(32)
+        val windows = pcm.size / win
+        if (windows < 3) return 0
+        val energy = DoubleArray(windows) { index ->
+            var sum = 0.0
+            val start = index * win
+            for (i in start until start + win) {
+                val v = pcm[i] / 32768.0
+                sum += v * v
+            }
+            sum / win
+        }
+        val lead = energy.take(minOf(8, windows)).sorted()
+        val floor = lead[lead.size / 2].coerceAtLeast(1e-8)
+        val threshold = floor * 8.0
+        val hit = energy.indexOfFirst { it > threshold && it > 1e-5 }
+        return if (hit <= 0) 0 else hit * win
     }
 
     fun demoCapture(kind: PolarityTestKind, config: PolarityConfig): PolarityCapture {

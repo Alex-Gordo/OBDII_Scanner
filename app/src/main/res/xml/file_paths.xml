@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- CSV session logs live under filesDir/logs and getExternalFilesDir("logs"). -->
+    <!-- Shared exports live under filesDir/logs and getExternalFilesDir("logs"). -->
     <files-path
         name="logs"
         path="logs/" />
-    <files-path
-        name="root"
-        path="." />
     <external-files-path
         name="external_logs"
         path="logs/" />

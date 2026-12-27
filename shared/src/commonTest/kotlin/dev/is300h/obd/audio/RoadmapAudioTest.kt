@@ -21,6 +21,21 @@ class RoadmapAudioTest {
     }
 
     @Test
+    fun polarityOnsetIgnoresBluetoothDelay() {
+        val sr = 48_000
+        val tones = listOf(500.0, 2500.0)
+        val tone = SignalGen.toneSequence(tones, sr)
+        val delay = (0.30 * sr).toInt()
+        val pcm = ShortArray(delay + tone.size / 2)
+        for (i in 0 until tone.size / 2) pcm[delay + i] = tone[i * 2]
+        val levels = PolarityCheck.levelsFromMono(pcm, sr, tones)
+        assertEquals(2, levels.size)
+        assertTrue(levels[0].db > -40.0, "500 Hz tone was ${levels[0].db}")
+        assertTrue(levels[1].db > -40.0, "2500 Hz tone was ${levels[1].db}")
+        assertTrue(PolarityCheck.toneOnset(pcm, sr) in (delay - sr / 50)..(delay + sr / 50))
+    }
+
+    @Test
     fun polarityRecommendKeepsLouderConfig() {
         val a = PolarityCapture(
             PolarityTestKind.DOOR_AB,

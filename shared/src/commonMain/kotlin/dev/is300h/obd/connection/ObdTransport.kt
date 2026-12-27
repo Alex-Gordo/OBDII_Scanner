@@ -1,6 +1,7 @@
 package dev.is300h.obd.connection
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Byte pipe to an ELM327-compatible adapter.
@@ -21,6 +22,13 @@ interface ObdTransport {
     val incoming: Flow<ByteArray>
 
     val isConnected: Boolean
+
+    /**
+     * Unexpected loss of an established link. A local [disconnect] does not emit.
+     * Default is empty so test fakes stay small.
+     */
+    val linkDrops: Flow<Unit>
+        get() = emptyFlow()
 
     suspend fun connect()
     suspend fun disconnect()

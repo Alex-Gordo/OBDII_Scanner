@@ -42,9 +42,15 @@ class BleObdTransport(
     private val _incoming = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
     override val incoming: Flow<ByteArray> = _incoming
 
+    private val _linkDrops = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val linkDrops: Flow<Unit> = _linkDrops
+
     @Volatile
     override var isConnected: Boolean = false
         private set
+
+    @Volatile
+    private var closing = false
 
     private var gatt: BluetoothGatt? = null
     private var tx: BluetoothGattCharacteristic? = null
@@ -60,8 +66,10 @@ class BleObdTransport(
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                val established = isConnected
                 isConnected = false
                 connectWait?.completeExceptionally(IllegalStateException("BLE disconnected (status=$status)"))
+                if (established && !closing) _linkDrops.tryEmit(Unit)
             }
         }
 
@@ -130,6 +138,7 @@ class BleObdTransport(
     @SuppressLint("MissingPermission")
     override suspend fun connect() {
         disconnect()
+        closing = false
         val waiter = CompletableDeferred<Unit>()
         connectWait = waiter
         val manager = context.getSystemService(BluetoothManager::class.java)
@@ -151,6 +160,7 @@ class BleObdTransport(
 
     @SuppressLint("MissingPermission")
     override suspend fun disconnect() {
+        closing = true
         isConnected = false
         try {
             gatt?.disconnect()
@@ -185,7 +195,10 @@ class BleObdTransport(
     private fun enableNotifications(g: BluetoothGatt, rx: BluetoothGattCharacteristic) {
         g.setCharacteristicNotification(rx, true)
         val cccd = rx.getDescriptor(BleSerialProfile.CCCD)
-            ?: error("RX characteristic has no CCCD descriptor")
+        if (cccd == null) {
+            connectWait?.completeExceptionally(IllegalStateException("RX characteristic has no CCCD descriptor"))
+            return
+        }
         val enable = if (rx.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0 &&
             rx.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0
         ) {

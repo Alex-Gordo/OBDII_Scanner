@@ -9,6 +9,7 @@ import dev.is300h.obd.pid.ToyotaPowertrainDecoder
 import dev.is300h.obd.vehicle.HybridDecoderKind
 import dev.is300h.obd.vehicle.HybridQuery
 import dev.is300h.obd.vehicle.VehicleProfile
+import kotlinx.coroutines.CancellationException
 
 /**
  * Runs a profile's hybrid queries and degrades per PID.
@@ -20,7 +21,11 @@ class HybridPoller(
     private val session: Elm327Session,
     private val profile: VehicleProfile,
 ) {
-    suspend fun poll(includePowertrain: Boolean = true): HybridSnapshot {
+    suspend fun poll(includePowertrain: Boolean = true): HybridSnapshot = session.withBus {
+        pollLocked(includePowertrain)
+    }
+
+    private suspend fun pollLocked(includePowertrain: Boolean): HybridSnapshot {
         if (!profile.hybridSupported) {
             return HybridSnapshot(notes = listOf("This profile has no hybrid battery PIDs."))
         }
@@ -36,7 +41,12 @@ class HybridPoller(
                 snap = snap.merge(runQuery(query))
             }
         } finally {
-            runCatching { session.restoreFunctional() }
+            try {
+                session.restoreFunctional()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+            }
         }
         return snap
     }
@@ -44,6 +54,8 @@ class HybridPoller(
     private suspend fun runQuery(query: HybridQuery): HybridSnapshot {
         val raw = try {
             session.send(query.request, timeoutMs = if (profile.hasCentralGateway) 6_000 else 4_000)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (t: Throwable) {
             return HybridSnapshot(
                 pidStatus = mapOf(query.id to "error: ${t.message}"),
