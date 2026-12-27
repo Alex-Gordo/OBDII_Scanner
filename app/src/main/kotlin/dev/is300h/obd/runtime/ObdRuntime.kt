@@ -83,6 +83,8 @@ import dev.is300h.obd.trip.TripSummary
 import dev.is300h.obd.trip.TripTracker
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.ObdUiState
+import dev.is300h.obd.ui.forNewConnection
+import dev.is300h.obd.ui.withoutLiveReadings
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
