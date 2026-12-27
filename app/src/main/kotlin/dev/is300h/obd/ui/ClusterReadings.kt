@@ -1,7 +1,7 @@
 package dev.is300h.obd.ui
 
+import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
-import dev.is300h.obd.lfa.ClusterAlert
 import dev.is300h.obd.lfa.ClusterReading
 
 /** Live values for the dial. Anything the car did not answer stays null and shows as "—". */
@@ -28,7 +28,7 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         blockMin = hybrid.minBlockV?.toFloat(),
         blockMax = hybrid.maxBlockV?.toFloat(),
         blockDelta = hybrid.deltaBlockV?.toFloat(),
-        healthScore = state.lastHealth?.score,
+        health = liveHealth(state),
         blocks = hybrid.blockVolts.map { it.toFloat() },
         tripKm = state.tripLive?.distanceKm?.toFloat(),
         tripMin = state.tripLive?.let { (it.durationMs / 60_000L).toInt() },
@@ -48,16 +48,10 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         audioAdvice = "—",
         rtaDb = emptyList(),
         targetDb = emptyList(),
-        alerts = state.alerts.map {
-            val severity = when (it.kind) {
-                AlertKind.HV_TEMP, AlertKind.NEW_DTC -> "HIGH"
-                else -> "WATCH"
-            }
-            ClusterAlert(severity, it.title, it.message)
-        },
+        alerts = liveAlerts(state),
         warnBattery = state.alerts.any { it.kind == AlertKind.TWELVE_VOLT } ||
-            ((live.controlModuleVoltage ?: hybrid.auxBatteryV)?.let { it < 12.1 } == true),
+            ((live.controlModuleVoltage ?: hybrid.auxBatteryV)?.let { it < AlertGuide.TWELVE_VOLT_LAMP } == true),
         warnCheckEngine = state.alerts.any { it.kind == AlertKind.NEW_DTC },
-        warnCoolant = (live.coolantC ?: 0) >= 105,
+        warnCoolant = (live.coolantC ?: 0) >= AlertGuide.COOLANT_HOT_C,
     )
 }

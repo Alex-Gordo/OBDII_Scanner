@@ -52,16 +52,16 @@ class DialScreenTest {
     }
 
     @Test
-    fun theMenuButtonOpensTheMenuAndRowsOpenInPlace() {
+    fun theMenuButtonOpensTheMenuAndTabsSwitchPages() {
         show()
         compose.onNodeWithText("Menu").performClick()
         assertEquals(ClusterMenu.HYBRID, menu)
-        compose.onNodeWithText("Battery").performScrollTo().performClick()
+        compose.onNodeWithText("Battery").performClick()
         compose.onNodeWithText("MIN / MAX").assertExists()
-        compose.onNodeWithText("Trip").performScrollTo().performClick()
+        compose.onNodeWithText("Trip").performClick()
         compose.onNodeWithText("DISTANCE").assertExists()
         compose.onNodeWithText("MIN / MAX").assertDoesNotExist()
-        compose.onNodeWithText("Dashboard").performScrollTo().performClick()
+        compose.onNodeWithText("Dial").performClick()
         assertEquals(ClusterMenu.DASHBOARD, menu)
     }
 

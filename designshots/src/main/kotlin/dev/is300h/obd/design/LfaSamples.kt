@@ -1,14 +1,17 @@
 package dev.is300h.obd.design
 
+import dev.is300h.obd.alerts.AlertGuide
+import dev.is300h.obd.alerts.AlertKind
 import dev.is300h.obd.lfa.ClusterAlert
 import dev.is300h.obd.lfa.ClusterReading
+import dev.is300h.obd.lfa.demoAlert
 import kotlin.math.sin
 
 /** A connected car that answered nothing: every value must read "—", never a demo number. */
 internal fun noReplyReading() = ClusterReading(
     rpmKnown = false, speedKnown = false, coolantC = null, volts = null, soc = null, packKw = null, fuelRate = null,
     evShare = null, mg1Rpm = null, mg2Rpm = null, mg2Torque = null, hvTempC = null, blockMin = null, blockMax = null,
-    blockDelta = null, healthScore = null, blocks = emptyList(), tripKm = null, tripMin = null, consumption = null,
+    blockDelta = null, health = null, blocks = emptyList(), tripKm = null, tripMin = null, consumption = null,
     odometerKm = null, fuelPct = null, outsideC = null, inverterC = null, gear = "—", demo = false,
     rtaDb = emptyList(), targetDb = emptyList(), alerts = emptyList(),
 )
@@ -24,10 +27,9 @@ internal fun warningReading() = ClusterReading(
     warnCheckEngine = true,
     warnCoolant = true,
     alerts = listOf(
-        ClusterAlert("HIGH", "Coolant 108 °C", "Above 105 °C"),
-        ClusterAlert("HIGH", "12 V system 11.70 V", "Below 12.1 V"),
-        ClusterAlert("HIGH", "Check engine", "Stored DTC present"),
-        ClusterAlert("WATCH", "HV battery 46 °C", "Above 45 °C threshold"),
+        AlertGuide.coolant.let { ClusterAlert("HIGH", "Engine coolant hot", "Reading 108 °C. The lamp lights from 105 °C.", it.meaning, it.action, "Happening now") },
+        demoAlert("HIGH", AlertKind.NEW_DTC, "New DTC P0420", "A diagnostic code appeared.", "P0420"),
+        demoAlert("WATCH", AlertKind.TWELVE_VOLT, "12 V system low", "Reading 11.70 V (threshold 12.0 V)."),
     ),
 )
 

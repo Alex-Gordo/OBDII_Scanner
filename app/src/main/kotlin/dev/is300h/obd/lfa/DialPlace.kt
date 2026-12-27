@@ -3,6 +3,7 @@ package dev.is300h.obd.lfa
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import kotlin.math.min
 
 internal val StripHeight = 34.dp
@@ -35,16 +36,21 @@ internal fun dialPlace(width: Float, height: Float, slide: Float, density: Densi
         val panel = width * MENU_WIDTH
         // Side gauges and their labels need this much room on each side of the bezel.
         val label = 62.dp.toPx()
-        val open = min(h * 0.415f, (width - panel - 2f * label) / 2f / 1.16f)
+        val open = min(h * 0.415f, max((width - panel - 2f * label) / 2f / 1.16f, h * 0.18f))
         DialPlace(
             Offset(mix(width / 2f, panel + (width - panel) / 2f + 4.dp.toPx(), slide), h * 0.505f),
             mix(rest, open, settled),
         )
     } else {
         val rest = min(width * 0.40f, h * 0.30f)
-        val open = min(width * 0.33f, h * 0.22f)
+        // The drawer takes two fifths of the screen on every page, so the dial stays large and still.
+        // A split screen is too short for both, so there the drawer gives way and scrolls.
+        val wanted = max(h * 0.40f, min(250.dp.toPx(), h * 0.50f))
+        val top = 66.dp.toPx()
+        val open = min(rest, max((h - wanted - top) / 2.05f, h * 0.18f))
+        val drawer = min(wanted, h - top - open * 2.05f)
         val restY = (h - PodHeight.toPx()) * 0.50f
-        val openY = open * 1.02f + 54.dp.toPx()
+        val openY = h - drawer - open * 1.03f - 12.dp.toPx()
         // The drawer covers the overshoot, so the lift only bounces a little.
         DialPlace(Offset(width / 2f, mix(restY, openY, slide.coerceIn(-0.03f, 1.03f))), mix(rest, open, settled))
     }
