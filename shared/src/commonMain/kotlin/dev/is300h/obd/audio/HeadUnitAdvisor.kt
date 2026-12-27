@@ -83,7 +83,7 @@ object HeadUnitAdvisor {
      * [OctaveRta.normalizeMidband], which moves every capture to 0 dB.
      */
     fun levelDb(pcm: ShortArray, sampleRate: Int): Double =
-        overallDb(OctaveRta.analyze(OctaveRta.fitPowerOfTwo(ToneAnalysis.pcmToDouble(pcm)), sampleRate))
+        overallDb(OctaveRta.analyzeCapture(ToneAnalysis.pcmToDouble(pcm), sampleRate))
 
     fun overallDb(bands: List<RtaBand>): Double {
         val mid = bands.filter { it.centerHz in 250.0..4000.0 }
