@@ -44,6 +44,22 @@ Sideload:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+### Updating an installed debug build
+
+Android installs a newer APK over an older one only when both have the same signing key, and every computer makes its own debug key. To keep one key across computers, pass a debug keystore with the standard Android debug passwords:
+
+```bash
+./gradlew assembleDebug -PobdDebugKeystore=/path/to/debug.keystore
+```
+
+The environment variable `OBD_DEBUG_KEYSTORE` does the same. Without either, the build uses this computer's own debug key, and so does GitHub Actions. Never commit the keystore: this repository is public.
+
+If an install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app has another key. The emulator may only say "Could not parse error string". Uninstall the app once, which also deletes its saved trips and settings, and install again:
+
+```bash
+adb uninstall dev.is300h.obd
+```
+
 On the phone: enable install from unknown sources for the file manager or `adb`, then open **OBDII Scanner**. Grant Bluetooth Scan/Connect (Android 12+) and Notifications (Android 13+).
 
 ## Use
