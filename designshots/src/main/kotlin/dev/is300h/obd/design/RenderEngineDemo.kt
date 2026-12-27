@@ -6,10 +6,8 @@ import dev.is300h.obd.audio.V10Synth
 import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.LfaCluster
-import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import org.jetbrains.skia.EncodedImageFormat
 
 private const val FPS = 30
 private const val SAMPLE_RATE = 48_000
@@ -19,7 +17,7 @@ fun main(args: Array<String>) {
     val out = File(args.firstOrNull() ?: "engine-demo").apply { mkdirs() }
     val frames = File(out, "frames").apply { mkdirs() }
     val wav = File(out, "v10-demo.wav")
-    writeWav(wav, renderAudio())
+    writeWav(wav, renderAudio(), SAMPLE_RATE)
     if (args.getOrNull(1) == "audio") {
         println(wav.absolutePath)
         return
@@ -87,25 +85,4 @@ private fun still(dir: File, name: String, reading: ClusterReading) {
     } finally {
         scene.close()
     }
-}
-
-private fun writeWav(file: File, samples: ShortArray) {
-    val dataBytes = samples.size * 2
-    val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-    header.put("RIFF".toByteArray())
-    header.putInt(36 + dataBytes)
-    header.put("WAVE".toByteArray())
-    header.put("fmt ".toByteArray())
-    header.putInt(16)
-    header.putShort(1)
-    header.putShort(1)
-    header.putInt(SAMPLE_RATE)
-    header.putInt(SAMPLE_RATE * 2)
-    header.putShort(2)
-    header.putShort(16)
-    header.put("data".toByteArray())
-    header.putInt(dataBytes)
-    val pcm = ByteBuffer.allocate(dataBytes).order(ByteOrder.LITTLE_ENDIAN)
-    samples.forEach { pcm.putShort(it) }
-    file.writeBytes(header.array() + pcm.array())
 }

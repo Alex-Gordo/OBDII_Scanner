@@ -1,10 +1,9 @@
 package dev.is300h.obd.store
 
 import android.content.Context
-import android.content.SharedPreferences
+import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.AudioSessionCodec
-import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.fuel.FuelSettings
 import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthReportCodec
@@ -17,70 +16,44 @@ class AndroidStore(context: Context) {
     private val prefs = context.getSharedPreferences("obd", Context.MODE_PRIVATE)
     private val root = context.filesDir
 
-    var profileId: String
-        get() = prefs.getString("profile", "is300h_2019") ?: "is300h_2019"
-        set(value) { prefs.edit().putString("profile", value).apply() }
-
-    var autoStart: Boolean
-        get() = prefs.getBoolean("autostart", false)
-        set(value) { prefs.edit().putBoolean("autostart", value).apply() }
+    var profileId by prefs.string("profile", "is300h_2019")
+    var autoStart by prefs.boolean("autostart", false)
 
     /** New key on purpose: an "off" saved for the old optional cluster must not hide the new dial. */
-    var lfaCluster: Boolean
-        get() = prefs.getBoolean("open_on_dial", true)
-        set(value) { prefs.edit().putBoolean("open_on_dial", value).apply() }
+    var lfaCluster by prefs.boolean("open_on_dial", true)
+    var lfaSport by prefs.boolean("lfa_sport", false)
 
-    var lfaSport: Boolean
-        get() = prefs.getBoolean("lfa_sport", false)
-        set(value) { prefs.edit().putBoolean("lfa_sport", value).apply() }
+    var engineSound by prefs.boolean("engine_sound", false)
+    var engineVolume by prefs.float("engine_volume", 0.55f)
+    var engineParkedOnly by prefs.boolean("engine_parked_only", true)
+    var engineAllowDriving by prefs.boolean("engine_allow_driving", false)
+    var engineGears by prefs.boolean("engine_gears", true)
+    var engineSyncAuto by prefs.boolean("engine_sync_auto", true)
+    var engineSyncMs by prefs.float("engine_sync_ms", 200f)
+    var engineIndex by prefs.int("engine_index", -1)
 
-    var engineSound: Boolean
-        get() = prefs.getBoolean("engine_sound", false)
-        set(value) { prefs.edit().putBoolean("engine_sound", value).apply() }
+    var lastAdapterId by prefs.optionalString("adapter_id")
+    var lastAdapterKind by prefs.optionalString("adapter_kind")
+    var lastAdapterAddress by prefs.optionalString("adapter_address")
+    var lastAdapterName by prefs.optionalString("adapter_name")
 
-    var engineVolume: Float
-        get() = prefs.getFloat("engine_volume", 0.55f)
-        set(value) { prefs.edit().putFloat("engine_volume", value).apply() }
+    var audioStage by prefs.string("audio_stage", "STAGE1_HU")
+    var audioCalibration by prefs.string("audio_cal", "")
 
-    var engineParkedOnly: Boolean
-        get() = prefs.getBoolean("engine_parked_only", true)
-        set(value) { prefs.edit().putBoolean("engine_parked_only", value).apply() }
+    private val health = CsvFile(
+        File(root, "health.csv"), HealthReportCodec::header, HealthReportCodec::encode, HealthReportCodec::decode,
+    )
+    private val trips = CsvFile(File(root, "trips.csv"), TripCodec::header, TripCodec::encode, TripCodec::decode)
+    private val audio = CsvFile(
+        File(root, "audio.csv"), AudioSessionCodec::header, AudioSessionCodec::encode, AudioSessionCodec::decode,
+    )
 
-    var engineAllowDriving: Boolean
-        get() = prefs.getBoolean("engine_allow_driving", false)
-        set(value) { prefs.edit().putBoolean("engine_allow_driving", value).apply() }
-
-    var engineGears: Boolean
-        get() = prefs.getBoolean("engine_gears", true)
-        set(value) { prefs.edit().putBoolean("engine_gears", value).apply() }
-
-    var engineSyncAuto: Boolean
-        get() = prefs.getBoolean("engine_sync_auto", true)
-        set(value) { prefs.edit().putBoolean("engine_sync_auto", value).apply() }
-
-    var engineSyncMs: Float
-        get() = prefs.getFloat("engine_sync_ms", 200f)
-        set(value) { prefs.edit().putFloat("engine_sync_ms", value).apply() }
-
-    var engineIndex: Int
-        get() = prefs.getInt("engine_index", -1)
-        set(value) { prefs.edit().putInt("engine_index", value).apply() }
-
-    var lastAdapterId: String?
-        get() = prefs.getString("adapter_id", null)
-        set(value) { prefs.edit().putString("adapter_id", value).apply() }
-
-    var lastAdapterKind: String?
-        get() = prefs.getString("adapter_kind", null)
-        set(value) { prefs.edit().putString("adapter_kind", value).apply() }
-
-    var lastAdapterAddress: String?
-        get() = prefs.getString("adapter_address", null)
-        set(value) { prefs.edit().putString("adapter_address", value).apply() }
-
-    var lastAdapterName: String?
-        get() = prefs.getString("adapter_name", null)
-        set(value) { prefs.edit().putString("adapter_name", value).apply() }
+    fun saveHealth(report: BatteryHealthReport) = health.append(report)
+    fun loadHealth(): List<BatteryHealthReport> = health.load()
+    fun saveTrip(trip: TripSummary) = trips.append(trip)
+    fun loadTrips(): List<TripSummary> = trips.load()
+    fun saveAudio(measurement: AudioMeasurement) = audio.append(measurement)
+    fun loadAudio(): List<AudioMeasurement> = audio.load()
 
     fun alertSettings(): AlertSettings = AlertSettings(
         hvTempC = prefs.getDecimal("alert_hv", 45f),
@@ -110,56 +83,8 @@ class AndroidStore(context: Context) {
             .apply()
     }
 
-    fun saveHealth(report: BatteryHealthReport) {
-        val file = File(root, "health.csv")
-        if (!file.exists()) file.writeText(HealthReportCodec.header() + "\n")
-        file.appendText(HealthReportCodec.encode(report) + "\n")
-    }
-
-    fun loadHealth(): List<BatteryHealthReport> {
-        val file = File(root, "health.csv")
-        if (!file.exists()) return emptyList()
-        return file.readLines().drop(1).mapNotNull { HealthReportCodec.decode(it) }
-    }
-
-    fun saveTrip(trip: TripSummary) {
-        val file = File(root, "trips.csv")
-        if (!file.exists()) file.writeText(TripCodec.header() + "\n")
-        file.appendText(TripCodec.encode(trip) + "\n")
-    }
-
-    fun loadTrips(): List<TripSummary> {
-        val file = File(root, "trips.csv")
-        if (!file.exists()) return emptyList()
-        return file.readLines().drop(1).mapNotNull { TripCodec.decode(it) }
-    }
-
-    var audioStage: String
-        get() = prefs.getString("audio_stage", "STAGE1_HU") ?: "STAGE1_HU"
-        set(value) { prefs.edit().putString("audio_stage", value).apply() }
-
-    var audioCalibration: String
-        get() = prefs.getString("audio_cal", "") ?: ""
-        set(value) { prefs.edit().putString("audio_cal", value).apply() }
-
-    fun saveAudio(measurement: AudioMeasurement) {
-        val file = File(root, "audio.csv")
-        if (!file.exists()) file.writeText(AudioSessionCodec.header() + "\n")
-        file.appendText(AudioSessionCodec.encode(measurement) + "\n")
-    }
-
-    fun loadAudio(): List<AudioMeasurement> {
-        val file = File(root, "audio.csv")
-        if (!file.exists()) return emptyList()
-        return file.readLines().drop(1).mapNotNull { AudioSessionCodec.decode(it) }
-    }
-
     fun writeExport(name: String, body: String): File {
         val dir = File(root, "logs").apply { mkdirs() }
         return File(dir, name).also { it.writeText(body) }
     }
 }
-
-/** Float to Double through text: 0.3f.toDouble() is 0.30000001192092896, which users saw in the text fields. */
-private fun SharedPreferences.getDecimal(key: String, default: Float): Double =
-    getFloat(key, default).toString().toDouble()
