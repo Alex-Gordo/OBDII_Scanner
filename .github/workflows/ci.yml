@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      # The runner image has the Android SDK. Gradle downloads the platform,
+      # NDK, and CMake versions from app/build.gradle.kts when they are missing.
+      - name: Unit tests and debug APK
+        run: >
+          ./gradlew --continue --console=plain
+          :shared:jvmTest
+          :app:testDebugUnitTest
+          :app:assembleDebug
+          :designshots:needlePlateCheck
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: obdii-scanner-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests
+            shared/build/reports/tests
