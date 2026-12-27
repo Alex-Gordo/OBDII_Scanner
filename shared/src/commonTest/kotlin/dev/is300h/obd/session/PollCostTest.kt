@@ -1,0 +1,50 @@
+package dev.is300h.obd.session
+
+import dev.is300h.obd.connection.MockObdTransport
+import dev.is300h.obd.connection.ObdTransport
+import dev.is300h.obd.elm.Elm327Session
+import dev.is300h.obd.vehicle.VehicleProfiles
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Every command costs one Bluetooth round trip, so the number per poll cycle sets the refresh rate. */
+class PollCostTest {
+    private class Counting(private val inner: ObdTransport) : ObdTransport by inner {
+        var writes = 0
+
+        override suspend fun write(data: ByteArray) {
+            writes++
+            inner.write(data)
+        }
+    }
+
+    private fun commandsInSecondCycle(withHybrid: Boolean) = runBlocking {
+        val profile = VehicleProfiles.IS_300H_2019
+        val transport = Counting(MockObdTransport(profile))
+        val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
+        session.open()
+        session.initialize()
+        suspend fun cycle() {
+            DiagnosticPoller(session).pollTripPids(DashboardPoller(session).poll())
+            if (withHybrid) HybridPoller(session, profile).poll(includePowertrain = false)
+        }
+        cycle()
+        val before = transport.writes
+        cycle()
+        (transport.writes - before).also { session.close() }
+    }
+
+    @Test
+    fun aCycleWithoutHybridDataOnlyAsksForReadings() {
+        assertEquals(11, commandsInSecondCycle(withHybrid = false))
+    }
+
+    @Test
+    fun aHybridCycleSelectsAndRestoresOnce() {
+        // 11 readings, 5 to select the hybrid ECU, 6 hybrid queries, 3 to restore.
+        assertEquals(25, commandsInSecondCycle(withHybrid = true))
+    }
+}

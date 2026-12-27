@@ -18,6 +18,9 @@ internal class ElmLink(private val transport: ObdTransport) {
     private val buffer = ReplyBuffer()
     private var needsResync = false
 
+    /** True while the adapter is known to ask every ECU. Any doubt clears it. */
+    var functional = false
+
     private val _traffic = MutableSharedFlow<TrafficLine>(extraBufferCapacity = 128)
     val traffic: SharedFlow<TrafficLine> = _traffic
 
@@ -26,6 +29,7 @@ internal class ElmLink(private val transport: ObdTransport) {
     suspend fun note(text: String) = _traffic.emit(TrafficLine(Direction.INFO, text))
 
     suspend fun reset() {
+        functional = false
         needsResync = false
         buffer.reset()
     }
@@ -36,6 +40,8 @@ internal class ElmLink(private val transport: ObdTransport) {
             note(reason)
             return@withLock reason
         }
+        val wasFunctional = functional
+        functional = false
         if (needsResync) resync()
         val waiter = buffer.expectReply()
         _traffic.emit(TrafficLine(Direction.TX, command))
@@ -64,6 +70,8 @@ internal class ElmLink(private val transport: ObdTransport) {
             // The lock is held, so nobody else is waiting for a reply.
             buffer.forgetReply()
         }
+        // A start-up banner in the reply means the adapter restarted and lost its setup.
+        functional = wasFunctional && !command.startsWith("AT", ignoreCase = true) && !raw.contains("ELM")
         _traffic.emit(TrafficLine(Direction.RX, raw.replace("\r", "\n").trim()))
         raw
     }

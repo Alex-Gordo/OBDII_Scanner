@@ -74,9 +74,7 @@ class Elm327Session(
      * [initialize], and every parser depends on it, so it is applied again.
      */
     suspend fun sendTyped(command: String, timeoutMs: Long = 8_000): String = withBus {
-        val raw = send(command, timeoutMs = timeoutMs)
-        if (command.replace(" ", "").equals("ATZ", ignoreCase = true)) initialize()
-        raw
+        send(command, timeoutMs).also { if (command.replace(" ", "").equals("ATZ", ignoreCase = true)) initialize() }
     }
 
     /**
@@ -93,6 +91,9 @@ class Elm327Session(
         selectCommands(requestHeader, responseHeader).forEach { send(it) }
     }
 
-    /** Restore functional addressing used by Mode 01. */
-    suspend fun restoreFunctional() = FUNCTIONAL_COMMANDS.forEach { send(it) }
+    /** Restore functional addressing used by Mode 01. Sends nothing when it is still in place. */
+    suspend fun restoreFunctional() {
+        if (link.functional) return
+        link.functional = FUNCTIONAL_COMMANDS.map { send(it) }.all { it.contains("OK") }
+    }
 }
