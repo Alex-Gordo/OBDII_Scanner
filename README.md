@@ -29,9 +29,12 @@ Requirements: JDK 17+, Android SDK with platform 37. The native engine sound als
 ```bash
 # from the repo root
 ./gradlew :shared:jvmTest
+./gradlew :app:testDebugUnitTest
 ./gradlew assembleDebug
 ./gradlew :designshots:needlePlateCheck
 ```
+
+GitHub Actions runs the same four steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 
