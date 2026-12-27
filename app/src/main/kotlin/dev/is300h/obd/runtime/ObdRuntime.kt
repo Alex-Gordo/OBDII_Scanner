@@ -459,12 +459,13 @@ class ObdRuntime(
             val dash = DashboardPoller(session)
             val drive = DriveSampler(session)
             val hybridSchedule = HybridSchedule()
+            val slowSchedule = HybridSchedule()
             val diag = DiagnosticPoller(session)
             while (isActive) {
                 val screen = _state.value.screen
                 try {
                     val followDrive = followsDrive()
-                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = engineForeground) { sample ->
+                    var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = showsTach()) { sample ->
                         _state.update { it.copy(live = sample) }
                     }
                     live = diag.pollTripPids(live)
@@ -477,16 +478,23 @@ class ObdRuntime(
                     val includePowertrain = screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID
                     // The hybrid queries take the bus for a while. While the engine sound follows the
                     // car they run less often, unless a test or a log needs every reading.
-                    val everyCycle = !followDrive || logger.isLogging ||
-                        (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE)
+                    val everyReading = logger.isLogging || healthTestRuns()
+                    val everyCycle = !followDrive || everyReading
                     val reuseHybrid = needHybrid && !hybridSchedule.due(everyCycle, screen)
                     val hybrid = when {
                         reuseHybrid -> _state.value.hybrid
-                        needHybrid -> HybridPoller(session, _state.value.profile).poll(includePowertrain)
-                        else -> HybridSnapshot().also { hybridSchedule.reset() }
+                        needHybrid -> {
+                            val readAll = slowSchedule.due(everyReading || followDrive, screen to _state.value.profile.id)
+                            val slowFrom = _state.value.hybrid.takeUnless { readAll }
+                            HybridPoller(session, _state.value.profile).poll(includePowertrain, slowFrom)
+                        }
+                        else -> HybridSnapshot().also {
+                            hybridSchedule.reset()
+                            slowSchedule.reset()
+                        }
                     }
                     _state.update { it.copy(hybrid = hybrid) }
-                    if (healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE) {
+                    if (healthTestRuns()) {
                         healthSession.record(now(), hybrid)
                         _state.update {
                             it.copy(
@@ -517,6 +525,7 @@ class ObdRuntime(
                     throw cancelled
                 } catch (t: Throwable) {
                     hybridSchedule.reset()
+                    slowSchedule.reset()
                     _state.update { it.withoutLiveReadings().copy(status = "Poll error: ${t.message}") }
                     // Count the gap as "no data" instead of filling it in from the next reading.
                     trip?.add(TripTracker.sampleFrom(now(), Mode01Decoder.LiveSample(), HybridSnapshot()))
@@ -524,7 +533,7 @@ class ObdRuntime(
                 val pause = if (_state.value.profile.hasCentralGateway) 400L else 250L
                 when {
                     followsDrive() -> followDrive(drive, pause)
-                    engineForeground -> followRpm(dash, pause)
+                    showsTach() -> followRpm(dash, pause)
                     else -> delay(pause)
                 }
             }
@@ -547,6 +556,12 @@ class ObdRuntime(
         }
         delay(pauseMs / (readings + 1))
     }
+
+    /** A battery test shows no tach, and needs its block voltages as often as possible. */
+    private fun showsTach(): Boolean = engineForeground && !healthTestRuns()
+
+    private fun healthTestRuns(): Boolean =
+        healthSession.phase != HealthPhase.IDLE && healthSession.phase != HealthPhase.DONE
 
     /** One engine speed reading in the middle of the pause, so the tach keeps moving. */
     private suspend fun followRpm(dash: DashboardPoller, pauseMs: Long) {
