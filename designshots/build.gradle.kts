@@ -40,6 +40,17 @@ tasks.register<JavaExec>("renderEngineDemo") {
     if (project.hasProperty("audioOnly")) args("audio")
 }
 
+tasks.register<JavaExec>("needlePlateCheck") {
+    group = "verification"
+    description = "Fail if the tach needle paints over the centre readouts or breaks along its axis."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("dev.is300h.obd.design.NeedlePlateCheckKt")
+}
+
+tasks.named("check") {
+    dependsOn("needlePlateCheck")
+}
+
 tasks.register<JavaExec>("renderLfaCluster") {
     group = "design"
     description = "Render the LFA cluster prototype stills and frame sequence."
@@ -48,4 +59,6 @@ tasks.register<JavaExec>("renderLfaCluster") {
     val outDir = layout.buildDirectory.dir("lfa-shots")
     outputs.dir(outDir)
     args(outDir.get().asFile.absolutePath)
+    if (project.hasProperty("stills")) args("stills")
+    if (project.hasProperty("motion")) args("motion")
 }

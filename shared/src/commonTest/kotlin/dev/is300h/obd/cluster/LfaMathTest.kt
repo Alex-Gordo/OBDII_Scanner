@@ -28,6 +28,18 @@ class LfaMathTest {
     }
 
     @Test
+    fun needleSpringSettlesWithoutChangingDirectionForever() {
+        var pos = 0f
+        var vel = 0f
+        repeat(40) {
+            val next = LfaMath.needleSpring(pos, vel, 3_000f, 1f / 60f)
+            pos = next.first
+            vel = next.second
+        }
+        assertTrue(pos in 2_850f..3_150f, "needle should settle near the target, was $pos")
+    }
+
+    @Test
     fun evBelowThreshold() {
         assertTrue(LfaMath.isEv(0f))
         assertTrue(LfaMath.isEv(399f))
@@ -52,11 +64,11 @@ class LfaMathTest {
     fun slideOvershootsThenSettles() {
         assertEquals(0f, LfaMath.slideOut(0f), 0.001f)
         val peak = LfaMath.slideOut(LfaMath.SLIDE_PEAK_MS.toFloat())
-        assertTrue(peak in 1.24f..1.32f, "peak should overshoot by about 28%, was $peak")
-        assertEquals(1f, LfaMath.slideOut(LfaMath.SLIDE_OUT_MS.toFloat()), 0.001f)
-        assertTrue(LfaMath.slideOut(1_000f) > 1f)
-        assertEquals(0f, LfaMath.slideBack(LfaMath.SLIDE_BACK_MS.toFloat()), 0.001f)
-        assertTrue(LfaMath.SLIDE_BACK_MS < 1_000)
+        assertTrue(peak in 1.25f..1.30f, "spring peak should overshoot by 25-30%, was $peak")
+        assertTrue(LfaMath.slideOut(1_000f) < 1f, "return should bounce through the target")
+        assertTrue(LfaMath.slideBack(LfaMath.SLIDE_PEAK_MS.toFloat()) < 0f)
+        assertTrue(kotlin.math.abs(LfaMath.slideOut(LfaMath.slideSettledMs().toFloat()) - 1f) < 0.02f)
+        assertTrue(LfaMath.slideSettledMs() in 1_150..1_250)
     }
 
     @Test

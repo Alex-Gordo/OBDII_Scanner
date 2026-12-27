@@ -65,6 +65,7 @@ data class ObdUiState(
     val audioDspText: String = "",
     val audioDspMode: Boolean = false,
     val lfaCluster: Boolean = false,
+    val lfaSport: Boolean = false,
     val engineSound: Boolean = false,
     val engineVolume: Float = 0.55f,
     val engineParkedOnly: Boolean = true,
@@ -117,6 +118,15 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun shareFile(file: File, mime: String) = runtime.shareFile(file, mime)
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
     fun setLfaCluster(enabled: Boolean) = runtime.setLfaCluster(enabled)
+    fun setLfaSport(enabled: Boolean) = runtime.setLfaSport(enabled)
+
+    var lfaStartupPlayed: Boolean = false
+        private set
+
+    fun markLfaStartupPlayed() {
+        lfaStartupPlayed = true
+    }
+
     fun setEngineSound(enabled: Boolean) = runtime.setEngineSound(enabled)
     fun setEngineForeground(foreground: Boolean) = runtime.setEngineForeground(foreground)
     fun setEngineVolume(volume: Float) = runtime.setEngineVolume(volume)

@@ -101,7 +101,7 @@ import java.util.Calendar
 class ObdRuntime(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val engineAudio = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "engine-sound-ctl")
+        Thread(runnable, "engine-sound-ctl").apply { isDaemon = true }
     }.asCoroutineDispatcher()
     private val engineScope = CoroutineScope(SupervisorJob() + engineAudio)
     val store = AndroidStore(context)
@@ -114,6 +114,7 @@ class ObdRuntime(private val context: Context) {
             profile = VehicleProfiles.byId(store.profileId),
             autoStart = store.autoStart,
             lfaCluster = store.lfaCluster,
+            lfaSport = store.lfaSport,
             engineSound = store.engineSound,
             engineVolume = store.engineVolume,
             engineParkedOnly = store.engineParkedOnly,
@@ -502,6 +503,11 @@ class ObdRuntime(private val context: Context) {
         _state.update { it.copy(lfaCluster = enabled) }
     }
 
+    fun setLfaSport(enabled: Boolean) {
+        store.lfaSport = enabled
+        _state.update { it.copy(lfaSport = enabled) }
+    }
+
     fun setEngineSound(enabled: Boolean) {
         store.engineSound = enabled
         _state.update { it.copy(engineSound = enabled) }
@@ -555,12 +561,14 @@ class ObdRuntime(private val context: Context) {
     }
 
     fun setEngineIndex(index: Int) {
-        val names = NativeEngineSound.engineNames
-        val wrapped = if (names.isEmpty()) 0 else ((index % names.size) + names.size) % names.size
-        store.engineIndex = wrapped
-        enginePlayer.setEngine(wrapped)
-        _state.update { it.copy(engineIndex = wrapped, engineName = engineNameFor(wrapped)) }
-        syncEngineSound()
+        engineScope.launch {
+            val names = NativeEngineSound.engineNames
+            val wrapped = if (names.isEmpty()) 0 else ((index % names.size) + names.size) % names.size
+            store.engineIndex = wrapped
+            enginePlayer.setEngine(wrapped)
+            _state.update { it.copy(engineIndex = wrapped, engineName = engineNameFor(wrapped)) }
+            scope.launch { syncEngineSound() }
+        }
     }
 
     private fun resolvedEngineIndex(): Int {
@@ -642,6 +650,7 @@ class ObdRuntime(private val context: Context) {
                 lastLedRpm = it
             }
         } else {
+            if (now - lastSoundRpmAtNs > 400_000_000L) lastLedRpm = rpm
             lastLedRpm
         }
         enginePlayer.update(ledRpm, load, state.engineVolume, play)

@@ -28,6 +28,10 @@ class AndroidStore(context: Context) {
         get() = prefs.getBoolean("lfa_cluster", false)
         set(value) { prefs.edit().putBoolean("lfa_cluster", value).apply() }
 
+    var lfaSport: Boolean
+        get() = prefs.getBoolean("lfa_sport", false)
+        set(value) { prefs.edit().putBoolean("lfa_sport", value).apply() }
+
     var engineSound: Boolean
         get() = prefs.getBoolean("engine_sound", false)
         set(value) { prefs.edit().putBoolean("engine_sound", value).apply() }
