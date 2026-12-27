@@ -66,7 +66,8 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `app/.../audio/FallbackTrack.kt` | `AudioTrack` output for the Kotlin fallback |
 | `app/.../audio/NativeEngineSound.kt` | JNI entry |
 | `app/.../ui/EngineSoundPanel.kt`, `EngineSoundSections.kt`, `EngineSoundRules.kt` | Settings controls |
-| `app/.../runtime/ObdRuntime.kt` | Policy, lead RPM, lifecycle |
+| `app/.../runtime/EngineSoundControl.kt`, `EngineOutput.kt`, `EngineLead.kt` | Policy, lead RPM, lifecycle |
+| `app/.../runtime/EngineSoundSettings.kt`, `EngineDemoRev.kt`, `EngineRouteWatcher.kt` | Settings, demo rev, Bluetooth output changes |
 | `app/src/main/cpp/engine_core.cpp`, `engine_state.h` | Native core, no Android headers |
 | `app/src/main/cpp/oboe_player.cpp`, `oboe_stream.cpp`, `oboe_callback.h` | Oboe stream |
 | `shared/.../audio/EngineSoundPolicy.kt` | Play / mute rules |

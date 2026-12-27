@@ -1,0 +1,60 @@
+package dev.is300h.obd.runtime
+
+import android.content.Context
+import dev.is300h.obd.audio.EngineDrive
+import dev.is300h.obd.audio.EngineSoundPlayer
+import dev.is300h.obd.audio.EngineSoundSync
+import dev.is300h.obd.ui.ObdUiState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.concurrent.Executors
+
+/** The last values the car gave for the engine sound. */
+internal class CarInput(val rpm: Float, val speedKmh: Float?, val load: Float, val drive: EngineDrive?)
+
+internal fun latencyMs(state: ObdUiState): Float = EngineSoundSync.effectiveLatencyMs(
+    auto = state.engineSyncAuto,
+    measuredMs = state.engineLatencyMs,
+    bluetooth = state.engineOutputBluetooth,
+    manualMs = state.engineSyncMs,
+)
+
+/** The player and the one background thread that starts, stops and changes it. */
+internal class EngineOutput(context: Context) {
+    val player = EngineSoundPlayer(context)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "engine-sound-ctl").apply { isDaemon = true }
+        }.asCoroutineDispatcher(),
+    )
+    private var settleJob: Job? = null
+
+    fun run(block: () -> Unit) {
+        scope.launch { block() }
+    }
+
+    fun play(on: Boolean) = run { if (on) player.start() else player.stop() }
+
+    fun stop() {
+        cancelSettle()
+        play(false)
+    }
+
+    /** Runs [sync] once more after the needle has settled. */
+    fun settleLater(sync: () -> Unit) {
+        settleJob?.cancel()
+        settleJob = scope.launch {
+            delay(420L)
+            sync()
+        }
+    }
+
+    fun cancelSettle() {
+        settleJob?.cancel()
+        settleJob = null
+    }
+}

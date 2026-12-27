@@ -19,7 +19,7 @@ class LiveTachPollingTest {
         runtime.setEngineForeground(visible)
         runtime.connectDevice(VEEPEAK)
         runFor(5_000)
-        if (healthTest) runtime.startHealthTest()
+        if (healthTest) runtime.health.start()
         val sent = adapters.created.single().sent
         runFor(1_000)
         sent.clear()

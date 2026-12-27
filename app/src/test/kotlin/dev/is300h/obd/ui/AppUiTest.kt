@@ -25,7 +25,7 @@ abstract class AppUiTest {
 
     init {
         // These tests are about the classic screens. The app opens on the dial otherwise.
-        runtime.setLfaCluster(false)
+        runtime.display.setLfaCluster(false)
     }
 
     protected fun tab(label: String) = compose.onNode(hasText(label) and hasClickAction()).performClick()

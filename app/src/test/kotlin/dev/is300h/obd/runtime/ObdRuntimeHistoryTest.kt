@@ -23,10 +23,10 @@ class ObdRuntimeHistoryTest {
         ObdRuntime(app, FakeAdapters { FakeAdapter(car) }, ::simulatedNow)
 
     private fun ObdRuntime.runHealthTest() {
-        startHealthTest()
+        health.start()
         repeat(3) {
             runFor(8_000)
-            advanceHealthTest()
+            health.advance()
         }
     }
 
@@ -71,6 +71,6 @@ class ObdRuntimeHistoryTest {
         assertNull(state.lastHealth!!.score)
         assertEquals(HealthScore.NOT_ENOUGH_DATA, state.healthInstruction)
         assertTrue(runtime.store.loadHealth().isEmpty())
-        assertNull(runtime.exportHealthCertificate())
+        assertNull(runtime.reports.exportHealthCertificate())
     }
 }

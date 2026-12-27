@@ -31,8 +31,8 @@ class ToolScreensTest : AppUiTest() {
         open(AppScreen.HEALTH)
         compose.onNodeWithText("Start").assertIsEnabled().performClick()
         for (next in listOf(HealthPhase.LOAD, HealthPhase.REST_AFTER, HealthPhase.DONE)) {
-            val seen = runtime.healthSession.recorded.size
-            waitFor { runtime.healthSession.recorded.size > seen }
+            val seen = runtime.health.session.recorded.size
+            waitFor { runtime.health.session.recorded.size > seen }
             compose.onNodeWithText("Next phase").performClick()
             compose.waitForIdle()
             assertEquals(next, state.healthPhase)

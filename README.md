@@ -85,7 +85,7 @@ Optional, off by default, parked-only by default. Six simulated gears that follo
 ```
 Compose UI / Foreground service
         │
-   ObdRuntime (Android)
+   ObdRuntime (Android), one class per part of the app
         │
    Elm327Session  ── ObdTransport
         │                 ├── BleObdTransport (app)

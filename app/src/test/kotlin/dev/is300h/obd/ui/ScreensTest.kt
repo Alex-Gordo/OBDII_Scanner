@@ -44,11 +44,11 @@ class ScreensTest : AppUiTest() {
     @Test
     fun lfaClusterOpensOverALiveConnection() {
         connectDemo()
-        runtime.setLfaCluster(true)
+        runtime.display.setLfaCluster(true)
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(5_000)
         compose.onNodeWithText("Vehicle profile").assertDoesNotExist()
-        runtime.setLfaCluster(false)
+        runtime.display.setLfaCluster(false)
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("OBDII Scanner").assertExists()
     }
