@@ -1,34 +1,36 @@
 # OBDII Scanner
 
-Lexus Hybrid OBD starter for the IS 300h and ES 300h. This repository is the home of the app.
+Lexus Hybrid OBD app for the IS 300h and ES 300h. This repository is the home of the app.
 
-Starter Android app for a Veepeak OBDCheck BLE+ (ELM327 v2.2, BLE + Classic SPP) on:
+Android app for a Veepeak OBDCheck BLE+ (ELM327 v2.2, BLE + Classic SPP) on:
 
 - 2019 Lexus IS 300h (XE30, 2AR-FSE)
 - 2019+ / 2021 Lexus ES 300h (XZ10, A25A-FXS) via a selectable profile
-- Generic OBD-II (Mode 01 only)
+- Generic OBD-II fallback (Mode 01)
 
 The phone target is a OnePlus 12 (Android 14+). Business logic lives in a Kotlin Multiplatform `shared` module so an iOS client can reuse it later.
 
-This app is **read-only**. It never clears codes and never sends write/actuation services.
+This app is **read-only**. It never clears codes and never sends write, coding, or actuation services.
 
 ## Modules
 
 | Module | Role |
 | --- | --- |
-| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, Kotlin V10 fallback synth. Unit tests in `commonTest`. |
-| `app` | Android UI (Jetpack Compose), BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF. |
+| `shared` | KMP `commonMain`: ELM327 session/queue, ISO-TP, parsers, PIDs, vehicle profiles, CSV, mock adapter, alerts, battery health, trips, fuel cost, used-car check, PID explorer, power-flow, audio FFT/RTA/advisor, LFA math, engine-sound policy, Kotlin V10 fallback synth. Unit tests in `commonTest`. |
+| `app` | Android UI (Jetpack Compose), classic dashboard, LFA Cluster 1.2, BLE + Classic SPP transports, foreground trip service, notifications, local files/PDF, native firing-order engine sound. |
+| `designshots` | Desktop Compose renders and the needle-plate check. Reuses the `app` LFA sources. |
 
 `shared` also declares `jvm()`, `iosArm64()`, and `iosSimulatorArm64()` and an XCFramework named `Shared`. Android talks to the car through the common `ObdTransport` interface.
 
 ## Build
 
-Requirements: JDK 17+, Android SDK with platform 37.
+Requirements: JDK 17+, Android SDK with platform 37. The native engine sound also needs the NDK and CMake versions declared in `app/build.gradle.kts`.
 
 ```bash
 # from the repo root
 ./gradlew :shared:jvmTest
 ./gradlew assembleDebug
+./gradlew :designshots:needlePlateCheck
 ```
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
@@ -39,7 +41,7 @@ Sideload:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-On the phone: enable install from unknown sources for the file manager or `adb`, then open **Lexus Hybrid OBD**. Grant Bluetooth Scan/Connect (Android 12+) and Notifications (Android 13+).
+On the phone: enable install from unknown sources for the file manager or `adb`, then open **OBDII Scanner**. Grant Bluetooth Scan/Connect (Android 12+) and Notifications (Android 13+).
 
 ## Use
 
@@ -50,10 +52,10 @@ On the phone: enable install from unknown sources for the file manager or `adb`,
 5. **Overview** is a one-screen engine + hybrid view (ICE/MG RPM and torque, inverter temps, SOC, HV V/A/kW) plus a power-flow sketch. **HV** is the block monitor with a voltage-diff lamp. Missing PIDs show `no response`.
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked.
 7. CSV session log can be shared from the Log screen.
+8. Optional **LFA cluster theme** replaces the classic dashboard. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
+9. Optional **Engine sound** follows the tach. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools (More)
-
-Priority implemented in this starter:
 
 1. **Alerts** — new DTCs (Mode 03/07/0A, optional Toyota Mode 13), HV temperature, 12 V low, block-delta drift. Thresholds are editable. Local notifications. Codes are never cleared.
 2. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently.
@@ -61,9 +63,17 @@ Priority implemented in this starter:
 4. **Used-car check** — one tap: MIL, readiness (`0101`), stored/pending/permanent DTCs, distance since clear (`0131`), hybrid snapshot. Share PDF or text.
 5. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh estimate from pack current/voltage when those community PIDs respond.
 6. **Fuel cost in ₪** — liters from `015E` fuel rate, else MAF estimate. Price per liter is user-set. Default **7.00 ₪/L is a labelled placeholder**, not a claim about the current regulated 95-octane price. Yearly CSV export.
-7. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight changing bytes, annotate, export CSV. Read-only: modes 01/03/07/09/0A/21/22. Blocks 2E, 2F, 31, 3B, 3D, 10, 27, 14, 04 with a clear message.
+7. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight changing bytes, annotate, export CSV. Read-only: modes 01/03/07/09/0A/13/21/22.
 
 Family dashboard / cloud sync is intentionally omitted.
+
+## LFA Cluster 1.2
+
+Optional theme. Normal is the dark metallic face. Sport is the white ring with a green → amber → red rev-band. Menus slide the ring; landscape keeps the two left arcs, and portrait opens a drawer below the warning lamps. Details: [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md). Design history: [DESIGN.md](DESIGN.md).
+
+## Engine sound
+
+Optional, off by default, parked-only by default. Native firing-order synthesis with a Kotlin fallback, Bluetooth A2DP media routing, and latency sync. Details: [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ## Architecture
 
@@ -134,48 +144,15 @@ The dashboard shows a Mode 01 `0142` 12 V trend. That reading is relevant if a S
 
 ## Safety
 
-Allowed: AT commands, Mode 01/03/07/09/0A, Toyota Mode 21 reads, UDS Mode 22 reads.
+`SafetyFilter` is a read allowlist. Anything not on it is rejected, including services that were only on older denylists.
 
-Blocked: `04`/`14` clear, `10` programming session, `11` reset, `27` security access, `2E`/`3B`/`3D` writes, `2F` IO control, `31` routines, `34`/`36`/`37` download.
+Allowed reads: Mode `01`, `02`, `03`, `05`, `06`, `07`, `09`, `0A`, Toyota `13`, Toyota `21`, and UDS `22`.
 
-## Engine sound
+AT commands are allowed only as a single line of `AT` plus letters, digits, or `?`. A line break is rejected so a second request cannot follow.
 
-An optional cabin sound follows the tach. The default source is [Meenic/firing-order](https://github.com/Meenic/firing-order) 1.3.0, an MIT C++ engine simulation (Copyright (c) 2026 Meenic). The app compiles that core with `FIRING_ORDER_NO_APP`, drives it from JNI, and plays it with Oboe, which uses AAudio when the phone provides it. Output is 48 kHz stereo; the simulation itself runs at 96 kHz. Exotic V10 is the default engine, and Previous/Next picks any of the firing-order engines. The portable C API in `app/src/main/cpp/engine_core.*` has no Android headers, so an iOS client can compile the same core later.
+Explorer, used-car, and health tools may send only `01` / `03` / `07` / `09` / `0A` / `13` / `21` / `22`. They do not send AT commands.
 
-The sound is off by default. Parked-only is the default: the sound mutes while speed is above zero unless you explicitly turn on Play while driving. In the IS 300h the real engine is often off; the sound stays silent in EV unless Virtual engine maps speed and pack power to a synthetic RPM. RPM from the tach is held on the simulator, and throttle follows engine load.
-
-If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
-
-The vendored source is `app/src/main/cpp/third_party/firing-order/`. The MIT license text is in that folder. The only local source change is `FO_OUTPUT_RATE`, so a slower phone can be rebuilt at a lower output rate. The default stays 48000. The Oboe stream asks for that same rate and will not start if the opened stream reports a different rate, so the Kotlin fallback plays instead of a pitched-wrong simulation.
-
-### Bluetooth speakers
-
-The player uses `USAGE_MEDIA` and `CONTENT_TYPE_MUSIC`, so Android routes it to the connected A2DP device automatically. Pair the phone to the Lexus head unit as a Bluetooth media device, then set the head unit to its **Bluetooth audio** source. If the head unit is on radio, USB, or another source, the car speakers stay silent even though the phone is paired.
-
-Settings and the LFA cluster menu show the current output: **Phone speaker**, or the Bluetooth device name when A2DP is the route. **Choose output** opens the system output switcher on Android 14 and later, and Bluetooth settings on older phones. Route changes are followed while the sound is playing: unplugging or disconnecting the head unit falls back to the phone speaker, and connecting A2DP moves the stream to the car.
-
-Audio focus is requested as media. A navigation prompt that allows ducking lowers the engine sound. A call or another exclusive prompt pauses it. The sound returns when focus comes back.
-
-Bluetooth A2DP usually adds about 150–300 ms. While the firing-order stream is playing, the app reads the Oboe output latency. The Kotlin fallback reads `AudioTrack.getTimestamp` and compares presented frames with frames already written. **Auto sync**, the default, leads the synth RPM by that measured latency times the recent RPM slope, so the speakers line up with the tach. If the reading only covers the phone buffer while Bluetooth is the route, auto uses 200 ms until a larger measurement arrives. The slider sets the lead by hand from 0 to 400 ms and turns auto off.
-
-The Veepeak stays on Bluetooth LE GATT. Engine sound stays on A2DP media and never starts a SCO voice link or `MODE_IN_COMMUNICATION`, so the OBD connection and car audio can run together. Classic SPP shares the Bluetooth radio with A2DP more tightly; BLE is the adapter path to use with the head unit.
-
-The app does not use recordings of the Lexus LFA. firing-order is a simulation, not a sample of that car.
-
-### Real-time headroom
-
-Measured on this Linux VM, Exotic V10, cabin mic, RPM held from 900 upward:
-
-| Build | Output rate | Render time for 4.0 s of audio | Real-time factor | One-core load |
-| --- | --- | --- | --- | --- |
-| Host x86_64 `-O2` | 48 kHz | 1.41 s | 2.84x | 35% |
-| Host x86_64 `-O2` | 24 kHz | 0.60 s | 6.66x | 15% |
-| qemu-aarch64 static `-O2` | 48 kHz | 21.2 s | 0.19x | n/a, emulated |
-| qemu-aarch64 static `-O2` | 24 kHz | 11.7 s | 0.34x | n/a, emulated |
-
-This VM has no ARM phone and no KVM, so the qemu rows are not OnePlus 12 timings. A floating-point loop on the same VM was 11.8x slower under qemu-aarch64 than native x86_64. Scaling the qemu 48 kHz result by that factor puts a native ARM build near 2.2x real time, in the same range as the host. Treat that as an estimate. Confirm on the phone: if the audio callback underruns, rebuild with `-DFO_OUTPUT_RATE=32000` or `24000`, or leave the Kotlin fallback in place. The 24 kHz sim still cleared real time on the host with margin.
-
-Do not use this app to actuate the car.
+Blocked examples: `04` / `14` clear, `08` component control, `10` programming session, `11` reset, `27` security access, `28` communication control, `2E` / `3B` / `3D` writes, `2F` IO control, `31` routines, `34` / `36` / `37` download.
 
 ## iOS later
 
@@ -183,20 +160,25 @@ iOS allows **BLE only**. There is no Classic SPP API. The Veepeak OBDCheck BLE+ 
 
 Keep using `shared`:
 
-1. On a Mac, `./gradlew :shared:assembleSharedXCFramework` (or the `Shared` XCFramework task) produces `Shared.xcframework` from `iosArm64` + `iosSimulatorArm64`.
+1. On a Mac, `./gradlew :shared:assembleSharedXCFramework` produces `Shared.xcframework` from `iosArm64` + `iosSimulatorArm64`.
 2. An iOS app implements `ObdTransport` with CoreBluetooth: scan for `VEEPEAK` / `OBDII` / `IOS-Vlink`, discover the serial service, subscribe to the notify characteristic, write to the write characteristic, and expose bytes as the incoming flow.
 3. Create `Elm327Session` with that transport and call the same pollers, profiles, and formatters.
 4. UI can be SwiftUI calling the XCFramework, or Compose Multiplatform if you later add an iOS UI target. This repo does **not** include an iOS app.
 
-On this Linux VM, `compileKotlinIosArm64` and `compileKotlinIosSimulatorArm64` succeed, so `commonMain` is iOS-clean. Linking `Shared.xcframework` is skipped here because Apple frameworks need macOS/Xcode. Run `./gradlew :shared:assembleSharedXCFramework` on a Mac. Android `jvmTest`, `testAndroidHostTest`, and `assembleDebug` are the required green checks on Linux.
+On this Linux VM, `compileKotlinIosArm64` and `compileKotlinIosSimulatorArm64` succeed, so `commonMain` is iOS-clean. Linking `Shared.xcframework` is skipped here because Apple frameworks need macOS/Xcode. Run `./gradlew :shared:assembleSharedXCFramework` on a Mac. Android `:shared:jvmTest`, `:shared:testAndroidHostTest`, and `assembleDebug` are the required green checks on Linux.
 
-## Remaining car tests
+## Real-car verification
 
-- Confirm BLE UART UUIDs on the owner's Veepeak BLE+.
-- Confirm Classic SPP pairing and RFCOMM.
-- Verify IS 300h `2181` block count and formula on the car, plus MG/inverter Mode 21 PIDs.
+Use this when the Veepeak OBDCheck BLE+ arrives. Do not send write or clear commands.
+
+- Confirm BLE UART UUIDs, then Classic SPP pairing and RFCOMM.
+- Verify IS 300h `2181` block count and formula, plus MG/inverter Mode 21 PIDs.
 - Verify ES 300h chemistry (NiMH vs Li-ion), headers (`7E2` vs `7D2`/`747`), mixed sense-block widths, and CGW behaviour.
 - Confirm whether `019A` answers on `7E2` for each car.
 - Confirm `015E` / `0110` support for fuel cost.
 - Confirm Toyota Mode 13 enhanced DTCs.
 - Drive the battery-health and EV-mode screens on a safe route.
+- On a connected car, confirm the LFA cluster shows live values or `—`, not demo alerts or demo block voltages.
+- Confirm a single live alert lights only its matching warning lamp.
+- Pair the head unit, play engine sound on Bluetooth audio, and confirm the Veepeak BLE link stays up.
+- With Parked only on, confirm the sound mutes once the car moves, and that Demo rev does not play while a connected car is moving.
