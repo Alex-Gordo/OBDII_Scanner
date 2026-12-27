@@ -29,7 +29,7 @@ class CancelConnectionTest {
     private fun show(adapters: FakeAdapters): ObdRuntime {
         val app = ApplicationProvider.getApplicationContext<LexusObdApp>()
         val runtime = app.startRuntime(adapters)
-        runtime.setLfaCluster(false)
+        runtime.display.setLfaCluster(false)
         val viewModel = ObdViewModel(app)
         compose.setContent { ObdApp(viewModel) }
         compose.onNodeWithText("Cancel").assertDoesNotExist()
