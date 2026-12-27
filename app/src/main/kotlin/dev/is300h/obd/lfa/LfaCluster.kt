@@ -99,7 +99,13 @@ fun LfaCluster(
         val menuOpen = slide > 0.04f && pose.menu != ClusterMenu.DASHBOARD
 
         // Ring stays the same size in the menu state. Labels sit outside the side arcs.
-        val diameter = if (landscape) h * 0.57f else w * 0.62f
+        // Portrait dashboard shrinks ~28 dp so the cards and alerts can sit unclipped.
+        // Portrait menu shrinks ~18 dp and leaves room for the warning-lamp row.
+        val diameter = when {
+            landscape -> h * 0.57f
+            menuOpen -> (w * 0.62f - with(density) { 18.dp.toPx() }).coerceAtLeast(w * 0.52f)
+            else -> (w * 0.62f - with(density) { 28.dp.toPx() }).coerceAtLeast(w * 0.52f)
+        }
         val radius = diameter / 2f
         val gaugeExtent = radius * 1.48f
         val margin = with(density) { 8.dp.toPx() }
@@ -168,8 +174,8 @@ fun LfaCluster(
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
-                        top = with(density) { (centerY + gaugeExtent + margin + radius * 0.16f).toDp() },
-                        bottom = 58.dp,
+                        top = with(density) { (centerY + radius * 1.58f + radius * 0.10f + 10.dp.toPx()).toDp() },
+                        bottom = 36.dp,
                     ),
             )
         }
@@ -186,7 +192,13 @@ fun LfaCluster(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = with(density) { (centerY + gaugeExtent + margin).toDp() })
+                    .padding(
+                        top = with(density) {
+                            val lampBottom = centerY + radius * 1.58f + radius * 0.09f
+                            val belowFuel = centerY + radius * 1.46f + 26.dp.toPx()
+                            maxOf(lampBottom + 8.dp.toPx(), belowFuel).toDp()
+                        },
+                    )
                     .fillMaxHeight()
                     .graphicsLayer { alpha = slide.coerceIn(0f, 1f) },
             )
@@ -307,13 +319,18 @@ private fun DrawScope.drawDial(startup: Float, sport: Boolean, rpm: Float) {
             drawCircle(Color.White.copy(alpha = 0.22f * join), radius = radius * 0.80f, center = c, style = Stroke(radius * 0.045f))
         }
 
-        val tick = if (sport) Color(0xFF1A1F24) else Color(0xFF1A1F24)
+        val tick = Color(0xFF1A1F24)
         for (i in 0..40) {
             val rpmTick = i * (LfaMath.RPM_MAX / 40f)
             val major = i % 5 == 0
             val rad = Math.toRadians(LfaMath.needleDegrees(rpmTick).toDouble())
-            val innerR = radius * if (major) 0.745f else 0.765f
-            val outerR = radius * 0.845f
+            // Sport ticks stay on the outer rim of the white band so they never cross the numerals.
+            val innerR = if (sport) {
+                radius * if (major) 0.888f else 0.902f
+            } else {
+                radius * if (major) 0.745f else 0.765f
+            }
+            val outerR = radius * if (sport) 0.948f else 0.845f
             drawLine(
                 tick.copy(alpha = (if (sport) 0.88f else 0.80f) * join),
                 Offset(c.x + cos(rad).toFloat() * innerR, c.y + sin(rad).toFloat() * innerR),
@@ -450,7 +467,7 @@ private fun DrawScope.drawNumerals(
     measurer: TextMeasurer,
     sport: Boolean,
 ) {
-    val numeralR = radius * if (sport) 0.82f else 0.70f
+    val numeralR = radius * if (sport) 0.792f else 0.70f
     val fontPx = radius * 0.11f
     val bandLit = LfaMath.ringJoin(startup) > 0.55f
     val style = TextStyle(
@@ -1065,25 +1082,24 @@ private fun GapReadout(
 private fun PortraitInfo(reading: ClusterReading, modifier: Modifier) {
     val active = reading.alerts.filter { it.severity != "OK" }
     BoxWithConstraints(modifier) {
-        val tight = maxHeight < 620.dp
-        val gap = if (tight) 8.dp else 12.dp
+        val gap = 8.dp
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
             Text("HYBRID FLOW", color = Muted, fontSize = 13.sp, letterSpacing = 1.sp)
-            PowerFlowStrip(reading, compact = tight)
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoCard("TRIP", "${reading.tripKm?.let { "%.1f".format(it) } ?: "—"} km", "EV ${reading.evShare?.roundToInt() ?: "—"}%", Modifier.weight(1f).fillMaxHeight(), compact = tight)
-                InfoCard("FUEL", "${reading.consumption?.let { "%.1f".format(it) } ?: "—"} L/100", reading.fuelRate?.let { "%.1f L/h".format(it) } ?: "—", Modifier.weight(1f).fillMaxHeight(), compact = tight)
-                InfoCard("HV BATT", "${reading.soc?.let { "%.0f".format(it) } ?: "—"}%", "Δ ${reading.blockDelta?.let { "%.2f".format(it) } ?: "—"} V", Modifier.weight(1f).fillMaxHeight(), compact = tight)
+            PowerFlowStrip(reading, compact = true)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoCard("TRIP", "${reading.tripKm?.let { "%.1f".format(it) } ?: "—"} km", "EV ${reading.evShare?.roundToInt() ?: "—"}%", Modifier.weight(1f), compact = true)
+                InfoCard("FUEL", "${reading.consumption?.let { "%.1f".format(it) } ?: "—"} L/100", reading.fuelRate?.let { "%.1f L/h".format(it) } ?: "—", Modifier.weight(1f), compact = true)
+                InfoCard("HV BATT", "${reading.soc?.let { "%.0f".format(it) } ?: "—"}%", "Δ ${reading.blockDelta?.let { "%.2f".format(it) } ?: "—"} V", Modifier.weight(1f), compact = true)
             }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoCard("COOLANT", reading.coolantC?.let { "${it.roundToInt()} °C" } ?: "—", "Engine", Modifier.weight(1f).fillMaxHeight(), compact = tight, extraBottom = 4.dp)
-                InfoCard("12 V", reading.volts?.let { "%.2f V".format(it) } ?: "—", "Aux battery", Modifier.weight(1f).fillMaxHeight(), compact = tight, extraBottom = 4.dp)
-                InfoCard("INVERTER", reading.inverterC?.let { "${it.roundToInt()} °C" } ?: "—", "Power control", Modifier.weight(1f).fillMaxHeight(), compact = tight, extraBottom = 4.dp)
-                InfoCard("HV TEMP", reading.hvTempC?.let { "${it.roundToInt()} °C" } ?: "—", "Pack", Modifier.weight(1f).fillMaxHeight(), compact = tight, extraBottom = 4.dp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoCard("COOLANT", reading.coolantC?.let { "${it.roundToInt()} °C" } ?: "—", "Engine", Modifier.weight(1f), compact = true, extraBottom = 6.dp)
+                InfoCard("12 V", reading.volts?.let { "%.2f V".format(it) } ?: "—", "Aux battery", Modifier.weight(1f), compact = true, extraBottom = 6.dp)
+                InfoCard("INVERTER", reading.inverterC?.let { "${it.roundToInt()} °C" } ?: "—", "Power control", Modifier.weight(1f), compact = true, extraBottom = 6.dp)
+                InfoCard("HV TEMP", reading.hvTempC?.let { "${it.roundToInt()} °C" } ?: "—", "Pack", Modifier.weight(1f), compact = true, extraBottom = 6.dp)
             }
             Column(
-                Modifier.fillMaxWidth().weight(1.15f).background(Color(0xFF10161C)).padding(if (tight) 10.dp else 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().background(Color(0xFF10161C)).padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text("ALERTS", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
                 if (active.isEmpty()) {
@@ -1121,7 +1137,7 @@ private fun PowerFlowStrip(reading: ClusterReading, compact: Boolean = false) {
         FlowNode("MG2", reading.mg2Rpm?.let { "${it.roundToInt()} r/min" } ?: "—", FlowIcon.MG, (reading.mg2Rpm ?: 0f) > 50f),
         FlowNode("WHL", "${reading.speedKmh.roundToInt()} km/h", FlowIcon.WHEEL, reading.speedKmh > 1f),
     )
-    Canvas(Modifier.fillMaxWidth().height(if (compact) 92.dp else 112.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(if (compact) 70.dp else 112.dp)) {
         val n = nodes.size
         val slot = size.width / n
         val cy = size.height * 0.46f
@@ -1209,13 +1225,14 @@ private fun InfoCard(
     compact: Boolean = false,
     extraBottom: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
-    val padV = if (compact) 8.dp else 12.dp
+    val padTop = if (compact) 8.dp else 10.dp
+    val padBottom = (if (compact) 8.dp else 10.dp) + extraBottom
     Column(
         modifier.background(Color(0xFF10161C)).padding(
-            start = 12.dp,
-            end = 12.dp,
-            top = padV,
-            bottom = padV + extraBottom,
+            start = 10.dp,
+            end = 10.dp,
+            top = padTop,
+            bottom = padBottom,
         ),
     ) {
         Text(title, color = Muted, fontSize = 12.sp, maxLines = 1)
