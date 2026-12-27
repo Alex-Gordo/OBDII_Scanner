@@ -81,26 +81,3 @@ object AudioSessionCodec {
     fun header(): String =
         "label,timestamp_ms,profile,target,bands,bass,mid,treble,balance,fader,demo,calibrated,id"
 }
-
-object DemoMeasurement {
-    /**
-     * Synthetic cabin: bass bump, treble dip, slight left-heavy balance.
-     * Used when the phone has no car audio path.
-     */
-    fun bands(target: TargetCurveKind): List<RtaBand> {
-        val curve = TargetCurve.bands(target)
-        return curve.map { band ->
-            val bassBump = if (band.centerHz in 50.0..125.0) 3.2 else 0.0
-            val trebleDip = if (band.centerHz >= 8000.0) -2.4 else 0.0
-            val mid = if (band.centerHz in 800.0..1250.0) 0.6 else 0.0
-            band.copy(db = band.db + bassBump + trebleDip + mid)
-        }
-    }
-
-    fun measurement(profileId: String, target: TargetCurveKind, nowMs: Long, label: String = "demo"): AudioMeasurement {
-        val bands = bands(target)
-        val tone = HeadUnitAdvisor.tone(bands, TargetCurve.bands(target))
-        val balance = HeadUnitAdvisor.balance(leftDb = -18.0, rightDb = -20.2, frontDb = -19.0, rearDb = -21.0)
-        return AudioMeasurement(label, nowMs, profileId, target, bands, tone, balance, demo = true, calibrated = false)
-    }
-}

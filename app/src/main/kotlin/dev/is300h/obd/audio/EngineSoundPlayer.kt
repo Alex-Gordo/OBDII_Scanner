@@ -55,9 +55,10 @@ class EngineSoundPlayer(context: Context) {
         focus.request()
         audioManager.registerAudioDeviceCallback(deviceCallback, main)
         publishRoute()
-        nativeActive = NativeEngineSound.start(engineIndex)
+        // The worker keeps its own copy: stop() clears nativeActive, maybe before the worker has started.
+        val native = NativeEngineSound.start(engineIndex).also { nativeActive = it }
         worker = thread(name = "engine-sound", isDaemon = true) {
-            if (nativeActive) voice.driveNative { engineIndex } else playFallback()
+            if (native) voice.driveNative { engineIndex } else playFallback()
         }
     }
 

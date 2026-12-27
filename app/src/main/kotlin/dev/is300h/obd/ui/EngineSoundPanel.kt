@@ -24,6 +24,7 @@ fun EngineSoundPanel(
     Column(
         modifier
             .fillMaxWidth()
+            // Both hosts already scroll. A second scroll inside them crashes the app.
             .then(if (dark) Modifier.background(Color(0xE6080B10)).padding(12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

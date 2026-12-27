@@ -37,13 +37,8 @@ private val DialColors = darkColorScheme(primary = Color(0xFF63C3F5), onPrimary 
 @Composable
 fun LfaHost(state: ObdUiState, viewModel: ObdViewModel, onConnect: () -> Unit, onClassic: () -> Unit) {
     var menu by rememberSaveable { mutableStateOf(ClusterMenu.DASHBOARD) }
-    // The demo stops for good once an adapter has connected. After a lost link the dial
-    // must read "—", not a made-up drive.
-    var demoDrive by rememberSaveable { mutableStateOf(state.connectedName == null) }
-    LaunchedEffect(state.connectedName) {
-        if (state.connectedName != null) demoDrive = false
-    }
-    val demo = demoDrive && state.connectedName == null
+    // After a lost link the dial must read "—", not a made-up drive.
+    val demo = !state.hadCar
     val startup by rememberStartup(viewModel)
     val slide by rememberMenuSlide(menu)
     val clock by rememberClock()
@@ -53,7 +48,7 @@ fun LfaHost(state: ObdUiState, viewModel: ObdViewModel, onConnect: () -> Unit, o
     val reading = state.engineDemoRpm?.let { base.copy(rpm = it, rpmKnown = true) } ?: base
     val needle = rememberNeedle(LfaStartup.needleRpm(startup, reading.rpm))
     LaunchedEffect(menu, state.connectedName) {
-        // Motor speeds are only read from the car while the hybrid screen asks for them.
+        // A classic screen visited earlier may have stopped the motor speed readings. This restarts them.
         val wanted = menu == ClusterMenu.HYBRID && state.connectedName != null && state.profile.hybridSupported
         if (wanted) viewModel.setScreen(AppScreen.HYBRID)
     }
