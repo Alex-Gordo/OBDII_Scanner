@@ -12,6 +12,7 @@ endif()
 add_library(engine_sound SHARED
     engine_core.cpp
     oboe_player.cpp
+    oboe_stream.cpp
     jni_bridge.cpp
 )
 
