@@ -1,6 +1,6 @@
 # Hybrid PID tables — IS 300h and ES 300h
 
-This file records **publicly documented** diagnostic requests used by the starter app. It is a research cross-check, not a Toyota service manual. Nothing here was copied from Dr. Prius, Hybrid Assistant, Car Scanner, or Torque Pro binaries. Formulas below are the same community/SAE equations those tools publish in PID lists and forum posts.
+This file records **publicly documented** diagnostic requests used by the app. It is a research cross-check, not a Toyota service manual. Nothing here was copied from Dr. Prius, Hybrid Assistant, Car Scanner, or Torque Pro binaries. Formulas below are the same community/SAE equations those tools publish in PID lists and forum posts.
 
 **None of the manufacturer PIDs have been verified on the owner's cars.** Missing replies show as `no response`.
 
@@ -69,7 +69,7 @@ Mode 06 self-test results: `0600`, `0620` up to `06A0` list the supported monito
 
 Brake (`7B0`, reply `7B8`) and airbag (`780`, reply `788`) codes are read with Toyota Mode 13, once per check and only while parked. **Low**: the brake address is in [ELM327-emulator](https://github.com/Ircama/ELM327-emulator), the airbag address in [openpilot](https://docs.comma.ai/_modules/selfdrive/car/toyota/values.html), and neither shows that these cars answer Mode 13 there. A reply that does not have exactly the announced number of codes is shown as unclear, with its bytes. A unit that does not answer is asked once more with UDS `19020D` ([format](https://uds-simulation.vercel.app/docs/sid_0x19), [status bits](https://pyudskit.readthedocs.io/en/latest/reference/dtc-status-bits/)): failing, pending, and confirmed codes. This is the standard request of newer cars, also unconfirmed here. The app shows the code without its failure type byte.
 
-Plain-language code meanings were checked against the [2AR-FXE list](https://toyota-club.net/files/techdata/dtc/ems_2arfxe.htm) (the IS 300h engine), a [Prius brake list](https://prius.ecrostech.com/GenInfo/DTCs/Brake.htm), and public [P0Axx](https://en.avtotachki.com/kody-neispravnostey-gibrida-p0axx/) and [hybrid](https://thehybridgeek.happyfox.com/kb/article/13-hybrid-battery-system-trouble-codes-explained-what-they-mean-and-what-to-do) lists. The `U` codes follow a [network code list](https://www.aa1car.com/trouble-codes/can_codes.htm).
+Plain-language code meanings were checked against the [2AR-FXE list](https://toyota-club.net/files/techdata/dtc/ems_2arfxe.htm) (a related engine: the IS 300h has the 2AR-FSE), a [Prius brake list](https://prius.ecrostech.com/GenInfo/DTCs/Brake.htm), and public [P0Axx](https://en.avtotachki.com/kody-neispravnostey-gibrida-p0axx/) and [hybrid](https://thehybridgeek.happyfox.com/kb/article/13-hybrid-battery-system-trouble-codes-explained-what-they-mean-and-what-to-do) lists. The `U` codes follow a [network code list](https://www.aa1car.com/trouble-codes/can_codes.htm).
 
 `ATRV` asks the adapter, not the car, for the voltage at the plug.
 
