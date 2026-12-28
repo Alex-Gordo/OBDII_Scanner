@@ -18,6 +18,9 @@ internal class MockCar(
     var silentPids: Set<Int> = emptySet()
     var suspectedCodes: List<Int> = emptyList()
     var tick = 0
+
+    /** Codes of the brake control unit. Null when it does not know the question. */
+    var brakeCodes: List<Int>? = emptyList()
     var restingVoltage = "12.3V"
     private var awake = false
 
@@ -53,10 +56,16 @@ internal class MockCar(
         }
         cmd == "07" -> codesReply(0x47, suspectedCodes)
         cmd == "0A" -> frame("7E8", byteArrayOf(0x4A, 0x00, 0x00))
+        cmd == "13" && adapter.header == "7B0" -> brakeReply()
         cmd == "13" -> if (onHybridEcu) frame("7EA", byteArrayOf(0x53, 0x00, 0x00)) else NO_DATA
         cmd.startsWith("21") -> mode21(cmd)
         cmd.startsWith("22") -> mode22(cmd)
         else -> NO_DATA
+    }
+
+    private fun brakeReply(): String {
+        val codes = brakeCodes ?: return frame("7B8", byteArrayOf(0x7F, 0x13, 0x11))
+        return frame("7B8", byteArrayOf(0x53, codes.size.toByte()) + words(codes))
     }
 
     /** CAN reply to Mode 03 or 07: SID, number of codes, then two bytes per code. */

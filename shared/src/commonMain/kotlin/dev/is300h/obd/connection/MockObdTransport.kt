@@ -39,7 +39,7 @@ class MockObdTransport(
         private set
 
     private val adapter = MockAdapter()
-    private val car = MockCar(profile, storedCodes, adapter)
+    internal val car = MockCar(profile, storedCodes, adapter)
 
     /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
     var silentPids: Set<Int> by car::silentPids

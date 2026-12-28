@@ -67,6 +67,8 @@ Mode 02 freeze frame 0 uses the same formulas: request `02 PID 00`, reply `42 PI
 
 Mode 06 self-test results: `0600`, `0620` up to `06A0` list the supported monitors, and `06 MID` reads one. Each result is nine bytes: monitor, test, unit, value, minimum, maximum. Monitors `A2` to `AD` are misfires of cylinders 1 to 12, where test `0B` is the average over ten drives and `0C` the current drive. Units from `80` up are signed. SAE, with the tables cross-checked against [python-OBD](https://github.com/brendan-w/python-OBD). Unverified on the owner's cars. Tests numbered `80` and up are the maker's own, so the app shows their limits but does not name them.
 
+Brake (`7B0`, reply `7B8`) and airbag (`780`, reply `788`) codes are read with Toyota Mode 13, once per check and only while parked. **Low**: the brake address is in [ELM327-emulator](https://github.com/Ircama/ELM327-emulator), the airbag address in [openpilot](https://docs.comma.ai/_modules/selfdrive/car/toyota/values.html), and neither shows that these cars answer Mode 13 there. A reply that does not have exactly the announced number of codes is shown as unclear, with its bytes. Newer cars may need UDS `19 02`, which the safety filter blocks.
+
 `ATRV` asks the adapter, not the car, for the voltage at the plug.
 
 Mode 03 / 07 / 0A DTCs are SAE. Toyota Mode 13 on `7E2` is community and **Low**.
