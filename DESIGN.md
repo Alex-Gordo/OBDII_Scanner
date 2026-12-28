@@ -2,7 +2,7 @@
 
 ## The dial (shipping)
 
-The owner chose the F-Sport / LFA direction, then confirmed the pictures and video in `docs/Mockups` as the look to build. The dial is now the screen the app opens on, and the classic screens remain one menu away. Details are in [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
+The owner chose the F-Sport / LFA direction, then confirmed the pictures and video in `docs/Mockups` as the look to build. The dial is now the screen the app opens on, and every other page shares its look (28 December 2026). Details are in [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
 
 Differences from the mockups, on purpose: missing values read `—`, the gear is not invented at a standstill, and odometer and outdoor temperature are left out on a real car, which does not report them.
 
