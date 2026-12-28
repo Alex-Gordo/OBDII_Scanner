@@ -1,6 +1,7 @@
 package dev.is300h.obd.runtime
 
 import dev.is300h.obd.connection.ObdTransport
+import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.forNewConnection
@@ -36,10 +37,12 @@ internal class Connector(
             terminal.follow(session)
             session.open()
             session.initialize()
+            parts.alerts.reset()
+            parts.resting.measureOnConnect(session, demo = next.kind == TransportKind.MOCK)
+            // Nothing may wait from here to poll.start(), or a cancel would leave a half-open connection.
             link.transport = next
             link.session = session
             parts.trips.start()
-            parts.alerts.reset()
             onOpen()
             showConnected(next.displayName)
             poll.start()

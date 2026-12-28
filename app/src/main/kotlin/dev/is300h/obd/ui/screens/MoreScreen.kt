@@ -20,6 +20,7 @@ internal fun MoreScreen(viewModel: ObdViewModel) {
         Text("Tools", style = MaterialTheme.typography.titleMedium)
         listOf(
             AppScreen.FAULTS to "Why is the light on?",
+            AppScreen.BATTERY12V to "12 V battery",
             AppScreen.HEALTH to "Battery health test",
             AppScreen.USEDCAR to "Used-car check",
             AppScreen.EXPLORER to "CAN / PID explorer",

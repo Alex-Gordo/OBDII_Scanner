@@ -18,6 +18,11 @@ internal class MockCar(
     var silentPids: Set<Int> = emptySet()
     var suspectedCodes: List<Int> = emptyList()
     var tick = 0
+    var restingVoltage = "12.3V"
+    private var awake = false
+
+    /** The car rests until the first request wakes it. Then it charges its 12 V battery. */
+    val plugVoltage: String get() = if (awake) "14.2V" else restingVoltage
 
     val drive: DriveSample get() = mockDrive(tick, profile)
     val isEs: Boolean get() = profile.id == VehicleProfiles.ES_300H_2019.id
@@ -32,7 +37,12 @@ internal class MockCar(
 
     fun socByte(): Byte = (drive.soc * 255.0 / 100.0).toInt().toByte()
 
-    fun reply(cmd: String): String = when {
+    fun reply(cmd: String): String {
+        awake = true
+        return answer(cmd)
+    }
+
+    private fun answer(cmd: String): String = when {
         cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
         cmd.startsWith("02") -> mode02(cmd)
         cmd == "03" -> codesReply(0x43, storedCodes)

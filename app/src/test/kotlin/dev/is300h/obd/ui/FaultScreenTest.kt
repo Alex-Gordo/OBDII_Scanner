@@ -35,6 +35,6 @@ class FaultScreenTest : AppUiTest() {
         assertNull(state.checks.faults)
         open(AppScreen.CONNECT)
         connectDemo()
-        assertEquals(CarChecks(), state.checks.copy(lightOn = null))
+        assertEquals(CarChecks(), state.checks.copy(lightOn = null, plugVoltage = null))
     }
 }

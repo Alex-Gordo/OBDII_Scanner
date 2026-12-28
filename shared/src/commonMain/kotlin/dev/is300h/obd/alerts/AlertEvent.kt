@@ -8,7 +8,7 @@ data class AlertSettings(
     val notifyNewDtcs: Boolean = true,
 )
 
-enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA, COOLANT, INVERTER }
+enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA, COOLANT, INVERTER, TWELVE_VOLT_REST }
 
 data class AlertEvent(
     val kind: AlertKind,

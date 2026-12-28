@@ -21,8 +21,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
  *  - Custom flow control (ATFCSM1): a multi-frame reply stops after its first
  *    frame unless ATFCSH points at the ECU that is answering.
  *
- * After a short warm-up the demo cycles EV → assist → charge → regen so the
- * overview and power-flow screens move without a real car.
+ * After a short warm-up the demo cycles EV → assist → charge → regen, so the screens move.
  */
 class MockObdTransport(
     private val profile: VehicleProfile = VehicleProfiles.IS_300H_2019,
@@ -50,6 +49,9 @@ class MockObdTransport(
 
     /** The adapter works but gets nothing from the car, for example with the ignition off. */
     var unreachableCar: Boolean = false
+
+    /** What the adapter measures at the plug before the car wakes up. */
+    var restingVoltage: String by car::restingVoltage
 
     /** What the simulated engine ECU still holds. Empty after a clear request gets through. */
     val storedCodes: List<Int> get() = car.storedCodes
@@ -82,6 +84,7 @@ class MockObdTransport(
 
     private fun respond(command: String): String {
         val cmd = command.replace(" ", "").uppercase()
+        if (cmd == "ATRV") return car.plugVoltage
         if (cmd.startsWith("AT")) return adapter.at(cmd)
         if (unreachableCar) return "UNABLE TO CONNECT"
         return if (adapter.autoFormat) car.reply(cmd) else rawFrame(cmd)
