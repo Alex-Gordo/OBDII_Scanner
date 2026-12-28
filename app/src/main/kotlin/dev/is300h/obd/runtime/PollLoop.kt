@@ -13,6 +13,7 @@ internal class PollParts(
     val alerts: AlertControl,
     val log: SessionLog,
     val faults: FaultControl,
+    val selfTests: SelfTestControl,
     val resting: RestingVoltageControl,
 )
 

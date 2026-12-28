@@ -79,6 +79,7 @@ internal class Connector(
         poll.stop()
         explorer.cancel()
         parts.faults.cancel()
+        parts.selfTests.cancel()
         terminal.stop()
         watch.stop()
         parts.trips.finish()
