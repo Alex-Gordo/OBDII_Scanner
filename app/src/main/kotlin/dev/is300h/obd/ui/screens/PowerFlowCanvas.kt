@@ -51,7 +51,7 @@ internal fun PowerFlowCard(flow: PowerFlowState) = PanelCard {
     val measurer = rememberTextMeasurer()
     Text(flow.summary, color = Silver, fontSize = 15.sp)
     Canvas(Modifier.fillMaxWidth().height(190.dp)) {
-        path(Engine, Mg1, flow.engineToMg1, false)
+        path(Engine, Mg1, flow.engineToMg1, false, if (flow.mg1ToBattery) EvGreen else Ice)
         path(Mg1, Battery, flow.mg1ToBattery, false, EvGreen)
         path(Battery, Mg2, flow.batteryToMg2, flow.mg2ToBattery)
         path(Mg2, Wheels, flow.mg2ToWheels, flow.wheelsToMg2)

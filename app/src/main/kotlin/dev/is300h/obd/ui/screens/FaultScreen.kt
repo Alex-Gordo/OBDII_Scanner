@@ -1,7 +1,10 @@
 package dev.is300h.obd.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,18 +33,18 @@ internal fun FaultScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     checks.faults?.let { FaultVerdict(it) }
     Hint("Asks the car about its engine light, its trouble codes, and what was happening when a fault was stored. Nothing is cleared.")
     val report = checks.faults
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DialButton(
             if (checks.readingFaults) "Asking the car…" else if (report == null) "Check now" else "Check again",
             viewModel.faults::check,
-            Modifier.weight(1f),
+            Modifier.weight(1f).fillMaxHeight(),
             enabled = state.connectedName != null && !checks.readingFaults,
             main = report == null,
         )
         if (report != null) {
             DialButton("Share for the workshop", {
                 viewModel.faults.export()?.let { context.share(viewModel, it, "application/pdf", "Share fault report") }
-            }, Modifier.weight(1f))
+            }, Modifier.weight(1f).fillMaxHeight())
         }
     }
     if (state.connectedName == null) Text("Connect to a car first.", color = Amber)

@@ -2,9 +2,7 @@ package dev.is300h.obd.ui.screens
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
-import dev.is300h.obd.lfa.Amber
 import dev.is300h.obd.lfa.BlockBars
 import dev.is300h.obd.lfa.Explained
 import dev.is300h.obd.lfa.Hint
@@ -29,6 +27,7 @@ internal fun HybridScreen(state: ObdUiState) = Page {
     }
     val hybrid = state.hybrid
     val diff = VoltageDiff.evaluate(hybrid.blockVolts)
+    Caveat()
     HeroRow(
         HeroValue(num(hybrid.socPercent, 0), "%", "Charge"),
         HeroValue(num(hybrid.packPowerKw, 1), "kW", "Power"),
@@ -49,7 +48,7 @@ internal fun HybridScreen(state: ObdUiState) = Page {
     Sources(state)
 }
 
-/** Every block as a bar and as a number, with the lowest and highest in amber. */
+/** Every block as a bar and as a number. */
 @Composable
 private fun Blocks(hybrid: HybridSnapshot) {
     val volts = hybrid.blockVolts
@@ -59,11 +58,11 @@ private fun Blocks(hybrid: HybridSnapshot) {
         return
     }
     BlockBars(volts.map { it.toFloat() })
-    val edge = if (volts.max() > volts.min()) setOf(volts.min(), volts.max()) else emptySet()
+    Hint("One column per block. Amber only marks the highest and the lowest. The scale is stretched to make small differences visible.")
     val ohms = hybrid.blockResistancesOhm
     StatGrid(
         *volts.mapIndexed { i, v ->
-            Stat("${hybrid.blockLabel.uppercase()} ${i + 1}", "%.3f".format(v), "V", if (v in edge) Amber else Color.White)
+            Stat("${hybrid.blockLabel.uppercase()} ${i + 1}", "%.3f".format(v), "V")
         }.toTypedArray(),
     )
     if (ohms.isNotEmpty()) {
@@ -73,11 +72,14 @@ private fun Blocks(hybrid: HybridSnapshot) {
 }
 
 @Composable
+internal fun Caveat() = Hint("Community-sourced, verify on the car. A dash means no response.")
+
+@Composable
 private fun Sources(state: ObdUiState) = Explained(
     startOpen = false,
     headline = {
         Text("Where these numbers come from", color = Silver, fontSize = 15.sp)
-        Text("Community-sourced, verify on the car", color = Amber, fontSize = 13.sp)
+        Hint("Requests and which of them the car answered")
     },
 ) {
     if (state.profile.hasCentralGateway) Hint("CGW note: some TNGA addresses differ. Use Terminal or Explorer if a PID stays silent.")

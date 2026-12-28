@@ -68,14 +68,14 @@ private fun HeaderButton(icon: LfaIcon, text: String, note: String?, tint: Color
     val shape = RoundedCornerShape(10.dp)
     Row(
         Modifier.heightIn(min = 48.dp).clip(shape).background(Color(0xFF12171C)).border(1.dp, Color(0xFF343C44), shape)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         LfaGlyph(icon, tint, size = 20.dp)
         Column {
-            Text(text, color = Silver, fontSize = 15.sp, maxLines = 1)
-            note?.let { Text(it, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp)) }
+            Text(text, color = Silver, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 1)
+            note?.let { Text(it, color = Muted, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp)) }
         }
     }
 }

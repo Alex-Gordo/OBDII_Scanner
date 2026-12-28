@@ -26,6 +26,7 @@ internal fun OverviewScreen(state: ObdUiState) = Page {
     val live = state.live
     val hybrid = state.hybrid
     val flow = PowerFlow.compute(live, hybrid)
+    Caveat()
     HeroRow(
         HeroValue(live.speedKmh?.toString() ?: "—", "km/h", "Speed"),
         HeroValue(num(live.rpm, 0), "r/min", "Engine"),
@@ -44,10 +45,12 @@ internal fun OverviewScreen(state: ObdUiState) = Page {
     )
     val diff = VoltageDiff.evaluate(hybrid.blockVolts)
     VoltageDiffLamp(hybrid.deltaBlockV ?: diff.pairDeltaV, diff)
-    if (hybrid.blockVolts.isNotEmpty()) BlockBars(hybrid.blockVolts.map { it.toFloat() })
+    if (hybrid.blockVolts.isNotEmpty()) {
+        BlockBars(hybrid.blockVolts.map { it.toFloat() })
+        Hint("One column per block. Amber only marks the highest and the lowest.")
+    }
     Hint(
-        "Battery power is plus while it helps and minus while it charges. The charge limit is negative for the same reason. " +
-            "A dash means that the car gave no response. Community PIDs, verify on the car. See PIDS.md.",
+        "Battery power is plus while it helps and minus while it charges. The charge limit is negative for the same reason. See PIDS.md.",
     )
 }
 
