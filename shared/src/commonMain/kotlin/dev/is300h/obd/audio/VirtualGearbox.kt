@@ -48,7 +48,7 @@ class VirtualGearbox(private val redline: Float, private val idle: Float) {
         var load = if (pedal < LIFTED) 0f else 0.12f + 0.88f * pedal.pow(0.65f)
         // Blip the throttle to match revs on the way down.
         if (!upshift && sinceShift < ShiftMotion.DOWNSHIFT_SEC && fromRpm < target) load = max(load, 0.55f)
-        val cut = upshift && sinceShift < ShiftMotion.UPSHIFT_SEC
+        val cut = upshift && sinceShift < ShiftMotion.CUT_SEC
         return Output((rpm * ShiftMotion.shake(sinceShift, upshift)).coerceIn(0f, redline * 0.985f), load, cut, gearIn, gear)
     }
 
@@ -76,9 +76,8 @@ class VirtualGearbox(private val redline: Float, private val idle: Float) {
         val freeRev = idle + pedal.pow(0.8f) * ((if (road.speed < 1f) 0.55f else 0.38f) * redline - idle)
         val slipping = targetGear == 1 && geared < freeRev
         val target = if (slipping) freeRev else max(geared, idle)
-        if (upshift && sinceShift < ShiftMotion.gripSec(true)) {
-            // The clutch drags the engine down to the next gear in a near straight line, not along a soft curve.
-            rpm = fromRpm + (target - fromRpm) * ShiftMotion.dropped(sinceShift)
+        if (upshift && sinceShift < ShiftMotion.UPSHIFT_SEC) {
+            rpm = ShiftMotion.upshiftRpm(sinceShift, fromRpm, target)
             return target
         }
         val lag = if (slipping) 0.16f else if (!upshift && sinceShift < 0.35f) 0.045f else 0.03f

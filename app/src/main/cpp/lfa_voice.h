@@ -25,7 +25,7 @@ public:
             const int side = i % 2;
             const double x = stereo[i];
             const double damped = 0.72 * damper_[side].run(x);
-            const double free = 0.88 * (x + 0.35 * duct_[side].run(x));
+            const double free = 0.88 * (x + 0.355 * duct_[side].run(x));
             stereo[i] = static_cast<float>(damped + (free - damped) * open_);
         }
     }
