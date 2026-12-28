@@ -1,10 +1,5 @@
 package dev.is300h.obd.selftest
 
-/** Misfires of one cylinder. A null means that the car did not give that count. */
-data class CylinderMisfires(val cylinder: Int, val thisDrive: Int?, val average: Int?) {
-    val any: Boolean get() = (thisDrive ?: 0) > 0 || (average ?: 0) > 0
-}
-
 /** What the car measured in its own self-tests. These numbers move before a trouble code appears. */
 data class SelfTestReport(
     val timestampMs: Long,
@@ -12,43 +7,52 @@ data class SelfTestReport(
     val results: List<MonitorResult>,
     /** False when the car did not say which tests it has. */
     val answered: Boolean = true,
-    /** Tests the car has, but gave no readable result for. */
-    val unread: List<String> = emptyList(),
+    /** Monitors that the car lists, but gave no readable result for. */
+    val unread: List<Int> = emptyList(),
     val demo: Boolean = false,
 ) {
-    val misfires: List<CylinderMisfires> = results.filter { it.monitor in MonitorNames.MISFIRE_CYLINDERS }
-        .groupBy { MonitorNames.cylinder(it.monitor) }
-        .map { (cylinder, counts) ->
-            fun count(test: Int) = counts.firstOrNull { it.test == test }?.raw
-            CylinderMisfires(cylinder, count(THIS_DRIVE), count(AVERAGE))
-        }
-        .filter { it.thisDrive != null || it.average != null }.sortedBy { it.cylinder }
+    val misfires: List<MisfireCount> = MisfireCount.from(results)
 
     /** Everything except the misfire counts, worst first. */
-    val tests: List<MonitorResult> = results
-        .filterNot { it.monitor in MonitorNames.MISFIRE_CYLINDERS || it.monitor == MonitorNames.MISFIRE_ALL }
-        .sortedBy { it.state }
+    val tests: List<MonitorResult> = results.filterNot(MisfireCount::isCount).sortedBy { it.state }
+
+    val unreadNames: List<String> get() = unread.map(MonitorNames::of)
+
+    /** A listed misfire monitor without a count. "No misfires" cannot be said then. */
+    private val countsMissing: Boolean get() = misfires.any { !it.known } || unread.any(MisfireCount::isMisfire)
 
     val headline: String get() {
-        val failed = tests.filter { it.state == MonitorState.FAILED }.map { it.name }.distinct()
-        val misfiring = misfires.filter { it.any }.map { "${it.cylinder}" }
+        if (!answered) return "The car did not share its self-test results."
+        val problems = problems()
+        if (problems.isNotEmpty()) return (problems + listOfNotNull(MISSING.takeIf { countsMissing })).joinToString(" ")
         val finished = tests.any { it.state != MonitorState.NO_RESULT }
+        val passed = when {
+            !finished -> "The self-tests have no results yet."
+            unread.any { !MisfireCount.isMisfire(it) } -> "Some self-tests could not be read. The other finished ones passed."
+            else -> "Every finished self-test passed."
+        }
         return when {
-            !answered -> "The car did not share its self-test results."
-            failed.isNotEmpty() || misfiring.isNotEmpty() -> listOfNotNull(
-                "Outside the car's own limits: ${failed.joinToString("; ")}.".takeIf { failed.isNotEmpty() },
-                "Misfires were counted in cylinder ${misfiring.joinToString()}.".takeIf { misfiring.isNotEmpty() },
-            ).joinToString(" ")
-            !finished && misfires.isEmpty() -> "The car has no self-test results yet."
-            misfires.isEmpty() -> "Every finished self-test passed. The car gave no misfire counts."
-            !finished -> "No misfires were counted. The other self-tests have no results yet."
-            else -> "Every finished self-test passed, and no misfires were counted."
+            misfires.none { it.known } -> if (finished) "$passed The car gave no misfire counts." else "The car has no self-test results yet."
+            countsMissing -> "$passed $MISSING"
+            else -> "$passed No misfires were counted."
         }
     }
 
+    private fun problems(): List<String> {
+        val failed = tests.filter { it.state == MonitorState.FAILED }.map { it.name }.distinct()
+        val over = misfires.filter { it.overLimit }
+        val counted = misfires.filter { it.any && !it.overLimit }
+            // The total adds nothing once a cylinder is named.
+            .filter { it.cylinder != null || misfires.none { other -> other.cylinder != null && other.any } }
+        fun named(counts: List<MisfireCount>) = counts.joinToString { it.label.lowercase() }
+        return listOfNotNull(
+            failed.takeIf { it.isNotEmpty() }?.let { "Outside the car's own limits: ${it.joinToString("; ")}." },
+            over.takeIf { it.isNotEmpty() }?.let { "More misfires than the car allows: ${named(it)}." },
+            counted.takeIf { it.isNotEmpty() }?.let { "Misfires were counted: ${named(it)}." },
+        )
+    }
+
     private companion object {
-        // SAE test numbers for the misfire monitors.
-        const val AVERAGE = 0x0B
-        const val THIS_DRIVE = 0x0C
+        const val MISSING = "Some misfire counts are missing."
     }
 }

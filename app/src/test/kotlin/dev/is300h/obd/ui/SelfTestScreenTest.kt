@@ -21,7 +21,7 @@ class SelfTestScreenTest : AppUiTest() {
         open(AppScreen.SELFTESTS)
         compose.onNodeWithText("Check now").assertIsEnabled().performClick()
         waitFor { state.checks.selfTests != null && !state.checks.readingSelfTests }
-        compose.onNodeWithText("Outside the car's own limits: Catalytic converter, bank 1. Misfires were counted in cylinder 3.").assertExists()
+        compose.onNodeWithText("Outside the car's own limits: Catalytic converter, bank 1. Misfires were counted: cylinder 3.").assertExists()
         compose.onNodeWithText("Measured 0.461, allowed at least 1.000").assertExists()
         compose.onNodeWithText("3 this drive · 0 on average").assertExists()
         compose.onNodeWithText("Check again").assertIsEnabled()

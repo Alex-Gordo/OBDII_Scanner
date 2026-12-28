@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.report.reportTime
-import dev.is300h.obd.selftest.CylinderMisfires
+import dev.is300h.obd.selftest.MisfireCount
 import dev.is300h.obd.selftest.MonitorState
 import dev.is300h.obd.selftest.SelfTestReport
 import dev.is300h.obd.ui.ObdUiState
@@ -48,7 +48,7 @@ private fun SelfTestAnswer(report: SelfTestReport) {
         ValueRows(listOf(name to worst.state.title))
         if (worst.state <= MonitorState.CLOSE) Text("Measured ${worst.measured}, allowed ${worst.allowed}", style = small)
     }
-    if (report.unread.isNotEmpty()) Text("Could not be read: ${report.unread.joinToString("; ")}.", style = small)
+    if (report.unread.isNotEmpty()) Text("Could not be read: ${report.unreadNames.joinToString("; ")}.", style = small)
     if (!report.answered) {
         Text("Some cars do not offer them. The engine light still warns as usual. Try once more with the ignition on.")
     } else {
@@ -61,10 +61,13 @@ private fun SelfTestAnswer(report: SelfTestReport) {
 }
 
 @Composable
-private fun MisfireCard(misfires: List<CylinderMisfires>) = Card(Modifier.fillMaxWidth()) {
+private fun MisfireCard(misfires: List<MisfireCount>) = Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Misfires", style = MaterialTheme.typography.titleMedium)
-        ValueRows(misfires.map { "Cylinder ${it.cylinder}" to "${it.thisDrive ?: "—"} this drive · ${it.average ?: "—"} on average" })
+        misfires.forEach {
+            ValueRows(listOf(it.label to "${it.thisDrive ?: "—"} this drive · ${it.average ?: "—"} on average"))
+            if (it.overLimit) Text("More than the car allows", color = MaterialTheme.colorScheme.error)
+        }
         Text(
             "A misfire is fuel that did not burn. A few now and then can be normal. If one cylinder keeps counting, " +
                 "have its spark plug and ignition coil checked. The average covers the last ten drives.",

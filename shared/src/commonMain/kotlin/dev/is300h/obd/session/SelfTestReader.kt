@@ -4,7 +4,6 @@ import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.elm.ElmText
 import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.selftest.Mode06Decoder
-import dev.is300h.obd.selftest.MonitorNames
 import dev.is300h.obd.selftest.MonitorResult
 import dev.is300h.obd.selftest.SelfTestReport
 import dev.is300h.obd.vehicle.VehicleProfile
@@ -17,10 +16,10 @@ class SelfTestReader(private val session: Elm327Session) {
     suspend fun read(profile: VehicleProfile, nowMs: Long, demo: Boolean): SelfTestReport {
         val monitors = supported()
         val results = mutableListOf<MonitorResult>()
-        val unread = mutableListOf<String>()
+        val unread = mutableListOf<Int>()
         for (monitor in monitors.sorted()) {
             val found = Mode06Decoder.results(monitor, ask(monitor))
-            if (found.isEmpty()) unread += MonitorNames.of(monitor) else results += found
+            if (found.isEmpty()) unread += monitor else results += found
         }
         return SelfTestReport(nowMs, profile.displayName, results, answered = monitors.isNotEmpty(), unread = unread, demo = demo)
     }
