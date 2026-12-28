@@ -3,5 +3,6 @@
     <exclude domain="file" path="trips.csv" />
     <exclude domain="file" path="health.csv" />
     <exclude domain="file" path="audio.csv" />
+    <exclude domain="file" path="battery12v.csv" />
     <exclude domain="file" path="logs/" />
 </full-backup-content>
