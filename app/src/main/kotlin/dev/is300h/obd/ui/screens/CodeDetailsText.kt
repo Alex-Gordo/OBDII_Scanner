@@ -2,40 +2,47 @@ package dev.is300h.obd.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.is300h.obd.alerts.CodeDetails
 import dev.is300h.obd.alerts.CodeLibrary
+import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.lfa.Ice
+import dev.is300h.obd.lfa.MenuLink
+import dev.is300h.obd.lfa.Muted
+import dev.is300h.obd.lfa.Silver
 
 /** The general description of a code: causes and signs first, the long text only on request. */
 @Composable
 internal fun CodeDetailsText(details: CodeDetails) {
     var open by rememberSaveable(details.title) { mutableStateOf(false) }
-    val small = MaterialTheme.typography.bodySmall
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (details.causes.isNotEmpty()) {
-            Text("Likely causes", style = MaterialTheme.typography.titleSmall)
-            details.causes.groupBy { it.likelihood }.forEach { (likelihood, causes) ->
-                Text(likelihood, style = small)
-                causes.forEach { Text("• ${it.text}") }
-            }
+        details.causes.groupBy { it.likelihood }.forEach { (likelihood, causes) ->
+            Text("Causes: ${likelihood.replaceFirstChar { it.lowercase() }}", color = Muted, fontSize = 12.sp)
+            causes.forEach { Bullet(it.text) }
         }
         if (details.symptoms.isNotEmpty()) {
-            Text("What you may notice", style = MaterialTheme.typography.titleSmall)
-            details.symptoms.forEach { Text("• $it") }
+            Text("What you may notice", color = Muted, fontSize = 12.sp)
+            details.symptoms.forEach { Bullet(it) }
         }
-        TextButton(onClick = { open = !open }) { Text(if (open) "Show less" else "More about this code") }
+        MenuLink(if (open) "Show less" else "More about this code", { open = !open })
         if (open) {
-            Text("Standard name: ${details.title}", style = small)
-            Text(details.description)
+            Hint("Standard name: ${details.title}")
+            Text(details.description, color = Silver, fontSize = 14.sp, lineHeight = 19.sp)
         }
-        Text(CodeLibrary.NOTE, style = small)
+        Hint(CodeLibrary.NOTE)
     }
+}
+
+@Composable
+private fun Bullet(text: String) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("•", color = Ice, fontSize = 14.sp)
+    Text(text, color = Silver, fontSize = 14.sp, lineHeight = 19.sp)
 }

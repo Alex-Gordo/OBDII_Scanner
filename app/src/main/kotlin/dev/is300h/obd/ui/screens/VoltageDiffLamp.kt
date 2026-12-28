@@ -1,44 +1,40 @@
 package dev.is300h.obd.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.is300h.obd.lfa.Amber
+import dev.is300h.obd.lfa.EvGreen
+import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.lfa.Hot
+import dev.is300h.obd.lfa.Muted
+import dev.is300h.obd.lfa.Silver
+import dev.is300h.obd.lfa.band
 import dev.is300h.obd.pid.VoltageDiff
+import dev.is300h.obd.ui.kit.PanelCard
+import dev.is300h.obd.ui.kit.StatusTag
 
 @Composable
-internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) {
+internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) = PanelCard {
     val band = VoltageDiff.bandFor(delta)
-    val color = when (band) {
-        VoltageDiff.Band.HEALTHY -> Color(0xFF2E7D32)
-        VoltageDiff.Band.WATCH -> Color(0xFFF9A825)
-        VoltageDiff.Band.HIGH -> Color(0xFFC62828)
-        VoltageDiff.Band.UNKNOWN -> MaterialTheme.colorScheme.outline
+    val tint = when (band) {
+        VoltageDiff.Band.HEALTHY -> EvGreen
+        VoltageDiff.Band.WATCH -> Amber
+        VoltageDiff.Band.HIGH -> Hot
+        VoltageDiff.Band.UNKNOWN -> Muted
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Voltage diff")
-                Text(
-                    "${delta?.let { "%.3f V".format(it) } ?: "—"} · ${VoltageDiff.label(band)}",
-                    color = color,
-                )
-            }
-            if (diff.mixedWidths) {
-                Text(
-                    "Mixed sense-block widths: pair Δ ${fmt(diff.pairDeltaV)}, raw Δ ${fmt(diff.rawDeltaV)}.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Text(VoltageDiff.GUIDANCE, style = MaterialTheme.typography.bodySmall)
-        }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Voltage diff", Modifier.weight(1f), color = Silver, fontSize = 15.sp)
+        Text(delta?.let { "%.3f V".format(it) } ?: "—", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        StatusTag(VoltageDiff.label(band), tint)
     }
+    if (diff.mixedWidths) Hint("Mixed sense-block widths: pair Δ ${fmt(diff.pairDeltaV)}, raw Δ ${fmt(diff.rawDeltaV)}.")
+    Hint(VoltageDiff.GUIDANCE)
 }
