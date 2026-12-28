@@ -6,7 +6,7 @@ import kotlin.math.abs
 internal class FuelMeter {
     var liters = 0.0
         private set
-    var source = "none"
+    var source = NO_SOURCE
         private set
 
     fun add(sample: TripSample, hours: Double) {
@@ -19,9 +19,13 @@ internal class FuelMeter {
                 // Gasoline: ~14.7 AFR, density ~0.745 kg/L. Estimate only.
                 val litersPerHour = (sample.mafGps * 3600.0) / (14.7 * 745.0)
                 liters += litersPerHour * hours
-                if (source == "none") source = "0110 MAF estimate"
+                if (source == NO_SOURCE) source = "0110 MAF estimate"
             }
         }
+    }
+
+    companion object {
+        const val NO_SOURCE = "none"
     }
 }
 

@@ -18,7 +18,7 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.DASHBOARD -> DashboardScreen(state)
         AppScreen.OVERVIEW -> OverviewScreen(state)
         AppScreen.HYBRID -> HybridScreen(state)
-        AppScreen.TRIP -> TripScreen(state, viewModel)
+        AppScreen.TRIP -> TripScreen(state, viewModel, onStats = { onTool(AppScreen.STATS) })
         AppScreen.MORE -> MoreScreen(onTool)
         AppScreen.TERMINAL -> TerminalScreen(state, viewModel)
         AppScreen.LOG -> LogScreen(state, viewModel)
@@ -31,5 +31,6 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.BATTERY12V -> StarterBatteryScreen(state)
         AppScreen.SETTINGS -> SettingsScreen(state, viewModel)
         AppScreen.AUDIO -> AudioScreen(state, viewModel)
+        AppScreen.STATS -> StatsScreen(state)
     }
 }

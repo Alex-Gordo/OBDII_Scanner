@@ -20,8 +20,8 @@ internal class TripControl(private val core: RuntimeCore) {
         savedMs = now()
     }
 
-    fun add(live: Mode01Decoder.LiveSample, hybrid: HybridSnapshot, packIsNew: Boolean = true) {
-        trip?.add(TripTracker.sampleFrom(now(), live, hybrid, packIsNew))
+    fun add(live: Mode01Decoder.LiveSample, hybrid: HybridSnapshot, packIsNew: Boolean = true, speedAtMs: Long = now()) {
+        trip?.add(TripTracker.sampleFrom(now(), live, hybrid, packIsNew, speedAtMs))
         saveSoFar()
     }
 

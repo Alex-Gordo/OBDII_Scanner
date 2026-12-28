@@ -27,7 +27,9 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
     suspend fun read() {
         val screen = _state.value.screen
         val followDrive = parts.engine.followsDrive()
-        var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = showsTach) { sample ->
+        var speedAtMs = core.now()
+        val speedRead = { speedAtMs = core.now() }
+        var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, showsTach, speedRead) { sample ->
             _state.update { it.copy(live = sample) }
         }
         live = diag.pollTripPids(live)
@@ -37,7 +39,7 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
         val hybrid = reading.hybrid
         _state.update { it.copy(hybrid = hybrid) }
         parts.health.record(hybrid)
-        parts.trips.add(live, hybrid, packIsNew = reading.isNew)
+        parts.trips.add(live, hybrid, packIsNew = reading.isNew, speedAtMs = speedAtMs)
         parts.trips.showLive()
         parts.log.append(live, hybrid)
         dtcTick++

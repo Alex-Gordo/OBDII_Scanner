@@ -33,29 +33,33 @@ object FuelCost {
         return FuelPeriodCost(liters, liters * pricePerLiterIls, trips.size)
     }
 
+    /** What the trip's fuel cost, or null when the car did not report fuel. */
+    fun cost(trip: TripSummary, pricePerLiterIls: Double): Double? =
+        if (trip.fuelKnown) trip.fuelCostIls ?: tripCost(trip.fuelLiters, pricePerLiterIls) else null
+
     /**
      * One row per trip plus a total. A trip keeps the cost it was saved with, so
      * the price column shows that trip's price and the total is the sum of the rows.
      * [settings] prices only trips saved without a cost.
      */
     fun yearlyCsv(trips: List<TripSummary>, year: Int, settings: FuelSettings): String {
-        val costs = trips.map { it.fuelCostIls ?: tripCost(it.fuelLiters, settings.pricePerLiterIls) }
+        val costs = trips.map { cost(it, settings.pricePerLiterIls) }
         val header = "trip_id,profile,started_ms,distance_km,fuel_l,price_ils_per_l,cost_ils,ev_distance_pct"
         val rows = trips.zip(costs) { t, cost ->
-            val price = if (t.fuelLiters > 0) cost / t.fuelLiters else settings.pricePerLiterIls
+            val price = if (cost != null && t.fuelLiters > 0) cost / t.fuelLiters else settings.pricePerLiterIls
             listOf(
                 t.id,
                 t.profileId,
                 t.startedMs,
                 t.distanceKm,
-                t.fuelLiters,
+                if (t.fuelKnown) t.fuelLiters else "",
                 Fmt.fixed(price, 2),
-                cost,
+                cost ?: "",
                 t.evDistancePct,
             ).joinToString(",")
         }
         val totalL = trips.sumOf { it.fuelLiters }
         val note = if (settings.priceIsPlaceholder) " price_placeholder_note=${FuelSettings.PLACEHOLDER_LABEL}" else ""
-        return (listOf("# year=$year$note", header) + rows + "TOTAL,,,,$totalL,,${costs.sum()},").joinToString("\n")
+        return (listOf("# year=$year$note", header) + rows + "TOTAL,,,,$totalL,,${costs.filterNotNull().sum()},").joinToString("\n")
     }
 }

@@ -67,7 +67,7 @@ Two boundaries matter when you add code:
 | `vehicle` | Vehicle profiles: which control unit to ask, what to ask, how to decode |
 | `alerts` | Alert rules, and the explanations of alerts and trouble codes |
 | `faults`, `selftest`, `battery` | "Why is the light on?", Mode 06 self-tests, the 12 V battery at rest |
-| `health`, `check`, `trip`, `fuel` | Hybrid battery test, used-car check, trips, fuel cost |
+| `health`, `check`, `trip`, `fuel`, `stats` | Hybrid battery test, used-car check, trips, fuel cost, driving statistics |
 | `explorer`, `logging` | CAN/PID explorer, CSV log rows |
 | `cluster` | Scale, start-up, slide, and light maths of the dial |
 | `audio` | Car audio analysis, simulated gears, sound rules, fallback synth |

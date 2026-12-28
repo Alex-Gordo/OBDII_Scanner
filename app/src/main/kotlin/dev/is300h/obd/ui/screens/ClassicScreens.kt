@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,9 +31,10 @@ import dev.is300h.obd.ui.ObdViewModel
 /** The classic screens: a title bar, the menu at the bottom, and the chosen screen between them. */
 @Composable
 internal fun ClassicScreens(state: ObdUiState, viewModel: ObdViewModel, onDial: () -> Unit) {
-    // Back from a tool returns to the list it was picked from. A tool opened from the dial goes back to the dial.
+    // Back from a tool returns to the screen it was picked from. A tool opened from the dial goes back to the dial.
     var pickedTool by rememberSaveable { mutableStateOf<AppScreen?>(null) }
-    BackHandler(enabled = pickedTool == state.screen) { viewModel.setScreen(AppScreen.MORE) }
+    var pickedFrom by rememberSaveable { mutableStateOf(AppScreen.MORE) }
+    BackHandler(enabled = pickedTool == state.screen) { viewModel.setScreen(pickedFrom) }
     // The bars would take the little room that the keyboard leaves, on a phone on its side almost all of it.
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val lowScreen = LocalConfiguration.current.screenHeightDp < 480
@@ -53,6 +52,7 @@ internal fun ClassicScreens(state: ObdUiState, viewModel: ObdViewModel, onDial: 
             Text(state.status, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             ChosenScreen(state, viewModel, onTool = {
+                pickedFrom = state.screen
                 pickedTool = it
                 viewModel.setScreen(it)
             })
@@ -76,25 +76,4 @@ private fun ClassicTopBar(state: ObdUiState, viewModel: ObdViewModel, onDial: ()
             }
         },
     )
-}
-
-@Composable
-private fun ClassicMenu(state: ObdUiState, viewModel: ObdViewModel) {
-    NavigationBar {
-        listOf(
-            AppScreen.CONNECT to "Link",
-            AppScreen.DASHBOARD to "Dash",
-            AppScreen.OVERVIEW to "Hyb",
-            AppScreen.HYBRID to "HV",
-            AppScreen.TRIP to "Trip",
-            AppScreen.MORE to "More",
-        ).forEach { (screen, label) ->
-            NavigationBarItem(
-                selected = state.screen == screen || (screen == AppScreen.MORE && state.screen.ordinal >= AppScreen.TERMINAL.ordinal),
-                onClick = { viewModel.setScreen(screen) },
-                icon = { Text(label.take(1)) },
-                label = { Text(label) },
-            )
-        }
-    }
 }

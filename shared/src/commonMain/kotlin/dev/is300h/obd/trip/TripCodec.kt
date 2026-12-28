@@ -2,7 +2,8 @@ package dev.is300h.obd.trip
 
 object TripCodec {
     fun header(): String =
-        "id,profile,started_ms,ended_ms,duration_ms,distance_km,ev_time_pct,ev_distance_pct,regen_wh,fuel_l,fuel_source,fuel_cost_ils,soc_start,soc_end"
+        "id,profile,started_ms,ended_ms,duration_ms,distance_km,ev_time_pct,ev_distance_pct,regen_wh,fuel_l,fuel_source,fuel_cost_ils,soc_start,soc_end," +
+            TripDriving.HEADER
 
     fun encode(t: TripSummary): String = listOf(
         t.id,
@@ -19,7 +20,7 @@ object TripCodec {
         t.fuelCostIls?.let { fmt(it) } ?: "",
         t.socStart?.let { fmt(it) } ?: "",
         t.socEnd?.let { fmt(it) } ?: "",
-    ).joinToString(",")
+    ).plus(t.driving?.encode().orEmpty()).joinToString(",")
 
     fun decode(line: String): TripSummary? {
         val p = line.split(',')
@@ -42,6 +43,7 @@ object TripCodec {
             fuelCostIls = p[11].toDoubleOrNull(),
             socStart = p.getOrNull(12)?.toDoubleOrNull(),
             socEnd = p.getOrNull(13)?.toDoubleOrNull(),
+            driving = TripDriving.decode(p.drop(14)),
         )
     }
 

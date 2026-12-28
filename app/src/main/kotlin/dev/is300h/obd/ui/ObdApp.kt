@@ -42,6 +42,7 @@ fun ObdApp(viewModel: ObdViewModel) {
             onBatteryTest = { visit(AppScreen.HEALTH) },
             onFaultCheck = { visit(AppScreen.FAULTS) },
             onAudio = { visit(AppScreen.AUDIO) },
+            onStats = { visit(AppScreen.STATS) },
         )
         return
     }

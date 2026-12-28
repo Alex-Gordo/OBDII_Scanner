@@ -33,6 +33,21 @@ class ToolNavigationTest : AppUiTest() {
     }
 
     @Test
+    fun backFromStatisticsReturnsToTheTripScreen() {
+        open(AppScreen.TRIP)
+        compose.onNodeWithText("Statistics").performClick()
+        compose.waitForIdle()
+        assertEquals(AppScreen.STATS, state.screen)
+        back()
+        assertEquals(AppScreen.TRIP, state.screen)
+        open(AppScreen.MORE)
+        compose.onNodeWithText("Statistics").performClick()
+        compose.waitForIdle()
+        back()
+        assertEquals(AppScreen.MORE, state.screen)
+    }
+
+    @Test
     fun theTerminalSendsOnlyWithAConnection() {
         open(AppScreen.TERMINAL)
         compose.onNodeWithText("Send").assertIsNotEnabled()
