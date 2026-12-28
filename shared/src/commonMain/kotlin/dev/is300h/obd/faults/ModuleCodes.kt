@@ -18,6 +18,8 @@ data class ModuleCodes(
     /** The bytes of an answer that the app cannot read. */
     val unclear: String? = null,
 ) {
+    val answered: Boolean get() = codes != null || unclear != null
+
     val summary: String get() = when {
         unclear != null -> "Unclear answer"
         codes == null -> "Did not answer"
@@ -43,7 +45,7 @@ data class ModuleCodes(
     }
 
     companion object {
-        const val NOTE = "Read with an unofficial Toyota request, so check it with a workshop. " +
+        const val NOTE = "Not yet confirmed to work on this car, so check it with a workshop. " +
             "\"Did not answer\" only means that the app could not ask. Trust the warning lights in the car."
         const val MOVING = "Brakes and airbags are only asked while the car stands still."
     }

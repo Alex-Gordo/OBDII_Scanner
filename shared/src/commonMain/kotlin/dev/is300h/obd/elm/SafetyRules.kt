@@ -17,6 +17,12 @@ internal object SafetyRules {
         0x22, // Read data by identifier
     )
 
+    /**
+     * Whole requests from services that stay blocked otherwise. "19 02" lists codes, and
+     * 0D asks for the failing, pending, and confirmed ones. Approved by the owner on 28 Dec 2026.
+     */
+    val ALLOWED_REQUESTS = setOf("19020D")
+
     val EXPLORER_SERVICES = setOf(0x01, 0x03, 0x07, 0x09, 0x0A, 0x13, 0x21, 0x22)
 
     /** Adapter setup this app needs, plus harmless identification reads. */
