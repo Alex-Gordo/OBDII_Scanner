@@ -33,6 +33,9 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
             }
             ClusterMenu.ALERTS -> {
                 AlertList(reading.activeAlerts)
+                if (reading.blindSpots.isNotEmpty()) {
+                    Hint("The car does not answer: ${reading.blindSpots.joinToString()}. The app cannot warn you about these.")
+                }
                 if (reading.connected && !reading.demo) MenuLink("Why is the light on?", actions.onFaultCheck)
             }
             ClusterMenu.TRIP -> TripDetails(reading)

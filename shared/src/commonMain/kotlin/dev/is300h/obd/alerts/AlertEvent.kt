@@ -8,7 +8,7 @@ data class AlertSettings(
     val notifyNewDtcs: Boolean = true,
 )
 
-enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA, COOLANT }
+enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA, COOLANT, INVERTER }
 
 data class AlertEvent(
     val kind: AlertKind,
@@ -17,4 +17,6 @@ data class AlertEvent(
     val timestampMs: Long,
     /** The trouble code behind a [AlertKind.NEW_DTC] alert. */
     val code: String? = null,
+    /** The driver should act now, so it may interrupt. */
+    val urgent: Boolean = false,
 )

@@ -4,6 +4,7 @@ import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
 import dev.is300h.obd.lfa.ClusterAlert
 import dev.is300h.obd.lfa.ClusterReading
+import dev.is300h.obd.lfa.UrgentNotice
 import dev.is300h.obd.lfa.demoAlert
 import kotlin.math.sin
 
@@ -31,6 +32,12 @@ internal fun warningReading() = ClusterReading(
         demoAlert("HIGH", AlertKind.NEW_DTC, "New DTC P0420", "A diagnostic code appeared.", "P0420"),
         demoAlert("WATCH", AlertKind.TWELVE_VOLT, "12 V system low", "Reading 11.70 V (threshold 12.0 V)."),
     ),
+)
+
+internal fun urgentReading() = midReading().copy(
+    demo = false,
+    hvTempC = 52f,
+    urgent = UrgentNotice("Hybrid battery overheating", AlertGuide.glance(AlertKind.HV_TEMP)),
 )
 
 internal fun driveReading(t: Float): ClusterReading {

@@ -44,7 +44,7 @@ class PollCostTest {
 
     @Test
     fun aHybridCycleSelectsAndRestoresOnce() {
-        // 11 readings, 5 to select the hybrid ECU, 6 hybrid queries, 3 to restore.
-        assertEquals(25, commandsInSecondCycle(withHybrid = true))
+        // 11 readings, 5 to select the hybrid ECU, 6 hybrid queries, 2 inverter temperatures, 3 to restore.
+        assertEquals(27, commandsInSecondCycle(withHybrid = true))
     }
 }

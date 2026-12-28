@@ -2,6 +2,7 @@ package dev.is300h.obd.ui
 
 import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
+import dev.is300h.obd.alerts.AlertRules
 import dev.is300h.obd.lfa.ClusterReading
 
 /** Live values for the dial. Anything the car did not answer stays null and shows as "—". */
@@ -49,6 +50,8 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         rtaDb = emptyList(),
         targetDb = emptyList(),
         alerts = liveAlerts(state),
+        urgent = liveUrgent(state),
+        blindSpots = AlertRules.blindSpots(live, hybrid),
         warnBattery = state.alerts.any { it.kind == AlertKind.TWELVE_VOLT } ||
             ((live.controlModuleVoltage ?: hybrid.auxBatteryV)?.let { it < AlertGuide.TWELVE_VOLT_LAMP } == true),
         warnCheckEngine = state.checks.lightOn ?: state.alerts.any { it.kind == AlertKind.NEW_DTC },

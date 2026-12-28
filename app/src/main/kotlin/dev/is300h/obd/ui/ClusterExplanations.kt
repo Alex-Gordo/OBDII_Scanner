@@ -4,10 +4,12 @@ import dev.is300h.obd.alerts.AlertAdvice
 import dev.is300h.obd.alerts.AlertEvent
 import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
+import dev.is300h.obd.alerts.AlertRules
 import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthStory
 import dev.is300h.obd.lfa.ClusterAlert
 import dev.is300h.obd.lfa.ClusterHealth
+import dev.is300h.obd.lfa.UrgentNotice
 import dev.is300h.obd.pid.Mode01Decoder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -52,11 +54,14 @@ internal fun liveAlerts(state: ObdUiState): List<ClusterAlert> {
     return live + logged
 }
 
+/** The most dangerous thing that is wrong right now, for the banner. */
+internal fun liveUrgent(state: ObdUiState): UrgentNotice? =
+    AlertRules.current(0L, state.live, state.hybrid, state.alertSettings).firstOrNull { it.urgent }
+        ?.let { UrgentNotice(it.title, AlertGuide.glance(it.kind)) }
+
 private fun line(event: AlertEvent, advice: AlertAdvice, seen: String): ClusterAlert {
-    val severity = when (event.kind) {
-        AlertKind.HV_TEMP, AlertKind.NEW_DTC, AlertKind.COOLANT -> "HIGH"
-        else -> "WATCH"
-    }
+    val high = event.urgent || event.kind == AlertKind.HV_TEMP || event.kind == AlertKind.NEW_DTC || event.kind == AlertKind.COOLANT
+    val severity = if (high) "HIGH" else "WATCH"
     return ClusterAlert(severity, event.title, event.message, advice.meaning, advice.action, seen)
 }
 
