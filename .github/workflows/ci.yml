@@ -4,13 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A run on main may be publishing, so let it finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -55,3 +57,35 @@ jobs:
           path: |
             app/build/reports/tests
             shared/build/reports/tests
+
+  # Publishes the APK that the job above tested. Only this job, and never a pull request, gets the signing key.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      HAS_KEY: ${{ secrets.OBD_DEBUG_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Say so when the signing key is missing
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::Not published. Add the repository secret OBD_DEBUG_KEYSTORE_BASE64."
+      - uses: actions/checkout@v7
+        if: env.HAS_KEY == 'true'
+      - uses: actions/download-artifact@v8
+        if: env.HAS_KEY == 'true'
+        with:
+          name: obdii-scanner-debug
+          path: tested
+      - name: Sign with the shared key
+        if: env.HAS_KEY == 'true'
+        env:
+          OBD_DEBUG_KEYSTORE_BASE64: ${{ secrets.OBD_DEBUG_KEYSTORE_BASE64 }}
+        run: ./scripts/sign-apk.sh tested/app-debug.apk obdii-scanner.apk
+      - name: Replace the published build
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/publish-apk.sh obdii-scanner.apk
