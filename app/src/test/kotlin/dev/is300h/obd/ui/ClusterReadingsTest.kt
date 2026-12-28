@@ -75,6 +75,15 @@ class ClusterReadingsTest {
     }
 
     @Test
+    fun theLightIsHappeningNowOnlyWhileTheCarAnswers() {
+        val answering = ObdUiState(connectedName = "Veepeak", live = Mode01Decoder.LiveSample(rpm = 900.0), checks = CarChecks(true))
+        fun seen(state: ObdUiState) = liveReading(state, "").alerts.single().seen
+        assertEquals("Happening now", seen(answering))
+        assertEquals("On when the car last answered", seen(answering.withoutLiveReadings()))
+        assertEquals("On when the car last answered", seen(answering.withoutLiveReadings().copy(connectedName = null)))
+    }
+
+    @Test
     fun aNewCodeLightsOnlyTheEngineLamp() {
         val state = ObdUiState(connectedName = "Veepeak", alerts = listOf(AlertEvent(AlertKind.NEW_DTC, "New code", "P0A80", 0L)))
         val reading = liveReading(state, "08:15")

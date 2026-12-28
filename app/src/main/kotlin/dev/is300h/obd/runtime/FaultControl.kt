@@ -19,7 +19,7 @@ internal class FaultControl(private val core: RuntimeCore) {
         show { it.copy(readingFaults = true) }
         val check = core.scope.launchReporting(onError = { core.reportFailure("Fault check failed", it) }) {
             val report = FaultReader(session).read(_state.value.profile, core.now(), demo = core.link.isDemo)
-            show { it.copy(faults = report, lightOn = report.lightOn) }
+            show { it.copy(faults = report).withLight(report.lightOn) }
         }
         job = check
         check.invokeOnCompletion { show { it.copy(readingFaults = false) } }

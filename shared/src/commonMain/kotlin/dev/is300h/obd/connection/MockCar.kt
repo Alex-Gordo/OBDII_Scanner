@@ -3,6 +3,9 @@ package dev.is300h.obd.connection
 import dev.is300h.obd.vehicle.VehicleProfile
 import dev.is300h.obd.vehicle.VehicleProfiles
 
+/** The demo car has a worn catalytic converter, so the fault screens have something to explain. */
+val DEMO_CODES: List<Int> = listOf(0x0420)
+
 internal const val NO_DATA = "NO DATA"
 
 /** The simulated ECUs. Replies are in MockMode01, MockMode02, MockMode21, and MockMode22. */
@@ -13,6 +16,7 @@ internal class MockCar(
     private val adapter: MockAdapter,
 ) {
     var silentPids: Set<Int> = emptySet()
+    var suspectedCodes: List<Int> = emptyList()
     var tick = 0
 
     val drive: DriveSample get() = mockDrive(tick, profile)
@@ -31,12 +35,12 @@ internal class MockCar(
     fun reply(cmd: String): String = when {
         cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
         cmd.startsWith("02") -> mode02(cmd)
-        cmd == "03" -> storedCodesReply()
+        cmd == "03" -> codesReply(0x43, storedCodes)
         cmd == "04" -> {
             storedCodes = emptyList()
             frame("7E8", byteArrayOf(0x44))
         }
-        cmd == "07" -> frame("7E8", byteArrayOf(0x47, 0x00, 0x00))
+        cmd == "07" -> codesReply(0x47, suspectedCodes)
         cmd == "0A" -> frame("7E8", byteArrayOf(0x4A, 0x00, 0x00))
         cmd == "13" -> if (onHybridEcu) frame("7EA", byteArrayOf(0x53, 0x00, 0x00)) else NO_DATA
         cmd.startsWith("21") -> mode21(cmd)
@@ -44,9 +48,9 @@ internal class MockCar(
         else -> NO_DATA
     }
 
-    /** CAN Mode 03 reply: SID, number of codes, then two bytes per code. */
-    private fun storedCodesReply(): String =
-        frame("7E8", byteArrayOf(0x43, storedCodes.size.toByte()) + words(storedCodes))
+    /** CAN reply to Mode 03 or 07: SID, number of codes, then two bytes per code. */
+    private fun codesReply(sid: Byte, codes: List<Int>): String =
+        frame("7E8", byteArrayOf(sid, codes.size.toByte()) + words(codes))
 }
 
 /** Big-endian 16-bit words, the way Toyota and SAE replies pack them. */

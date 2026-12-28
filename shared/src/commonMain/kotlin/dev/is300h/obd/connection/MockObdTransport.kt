@@ -45,6 +45,9 @@ class MockObdTransport(
     /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
     var silentPids: Set<Int> by car::silentPids
 
+    /** Codes the car only suspects (Mode 07). Its engine light stays off for these. */
+    var suspectedCodes: List<Int> by car::suspectedCodes
+
     /** The adapter works but gets nothing from the car, for example with the ignition off. */
     var unreachableCar: Boolean = false
 
@@ -82,11 +85,6 @@ class MockObdTransport(
         if (cmd.startsWith("AT")) return adapter.at(cmd)
         if (unreachableCar) return "UNABLE TO CONNECT"
         return if (adapter.autoFormat) car.reply(cmd) else rawFrame(cmd)
-    }
-
-    companion object {
-        /** The demo car has a worn catalytic converter, so the fault screens have something to explain. */
-        val DEMO_CODES = listOf(0x0420)
     }
 
     /** ATCAF0: the first byte is the ISO-TP length, the service follows it. */

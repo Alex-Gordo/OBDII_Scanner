@@ -8,7 +8,7 @@ import dev.is300h.obd.pid.Mode01Decoder
 import kotlinx.coroutines.flow.update
 
 /** Checks each cycle against the alert settings and notifies the user. */
-internal class AlertControl(core: RuntimeCore) {
+internal class AlertControl(private val core: RuntimeCore) {
     private val store = core.store
     private val now = core.now
     private val _state = core.state
@@ -29,7 +29,7 @@ internal class AlertControl(core: RuntimeCore) {
 
     fun evaluate(live: Mode01Decoder.LiveSample, hybrid: HybridSnapshot) {
         val events = alertEngine.evaluate(now(), live, hybrid, _state.value.lastDtcs)
-        events.forEach { notifications.notifyAlert(it) }
+        events.forEach { notifications.notifyAlert(it, demo = core.link.isDemo) }
         if (events.isNotEmpty()) {
             _state.update { it.copy(alerts = (events + it.alerts).take(50), status = events.first().title) }
         }
