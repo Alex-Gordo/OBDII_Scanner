@@ -47,6 +47,16 @@ class ClusterExplanationsTest {
     }
 
     @Test
+    fun aHotEngineIsOneLineNowAndStaysInTheListAfterwards() {
+        val logged = AlertEvent(AlertKind.COOLANT, "Engine coolant hot", "Reading 106 °C.", 1L)
+        val hot = ObdUiState(live = Mode01Decoder.LiveSample(coolantC = 108), alerts = listOf(logged))
+        assertEquals("Happening now", liveAlerts(hot).single().seen)
+        val cooled = liveAlerts(hot.copy(live = Mode01Decoder.LiveSample(coolantC = 92))).single()
+        assertTrue(cooled.seen, cooled.seen.startsWith("Last seen"))
+        assertEquals("HIGH", cooled.severity)
+    }
+
+    @Test
     fun aSavedTestExplainsItselfAfterARestart() {
         val own = ObdUiState().profile.id
         val health = liveHealth(ObdUiState(healthReports = listOf(report(1, own, 90), report(2, own), report(3, "another car"))))!!
