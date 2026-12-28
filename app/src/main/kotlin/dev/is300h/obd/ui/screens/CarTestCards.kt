@@ -63,7 +63,7 @@ private fun advice(test: CarTestState): Pair<String, String> = when {
     test.step == CarTestStep.NO_SPEED -> "You can drive now" to
         "The answers are recorded. The car does not report its speed, so the app cannot tell that it stands still. It leaves out ${test.left} questions."
     test.step == CarTestStep.TOO_SLOW -> "You can drive now" to
-        "This adapter is too slow for ${test.leftOut} of the questions, so the app leaves them out. The other answers are recorded. Leave the phone alone; its screen can be off."
+        "The adapter is too slow for ${test.left} questions about the hybrid system and the engine. The app tries them again when the car stands still. The rest is recorded while you drive. Leave the phone alone; its screen can be off."
     else -> "You can drive now" to "Everything is asked. The answers are recorded while you drive. Leave the phone alone; its screen can be off."
 }
 
@@ -74,8 +74,8 @@ internal fun CarTestAnswers(test: CarTestState) {
     Text(CarTestText.headline(test.results), style = MaterialTheme.typography.titleMedium)
     if (!test.running) {
         Text("An answer shows that the reading exists, not that its value is right. No answer is normal for many of them.", style = small)
-        if (test.left > 0) Text("Not asked: ${test.left}. The app asks new questions only while the car stands still.")
-        if (test.leftOut > 0) Text("Left out: ${test.leftOut}. The adapter is too slow for them.")
+        val why = if (test.tooSlow) "They are about the hybrid system and the engine, and the adapter was too slow for them." else "The app asks new questions only while the car stands still."
+        if (test.left > 0) Text("Not asked: ${test.left}. $why")
     }
     test.results.groupBy { it.probe.unit }.forEach { (unit, results) ->
         val answered = results.count { it.outcome == ProbeOutcome.ANSWERED }

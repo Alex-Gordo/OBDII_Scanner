@@ -46,19 +46,19 @@ internal class CarTestSlowTest {
         scope.cancel()
         assertEquals(CarTestStep.TOO_SLOW, run.test.step)
         assertEquals("You can drive. Recording the car test.", run.notice)
-        assertTrue(run.test.leftOut > 0 && run.show(CarTestState()).leftOut == run.test.leftOut)
+        assertTrue(run.show(CarTestState()).tooSlow)
         run.close(CarTestEnd.STOPPED)
-        assertTrue("Left out, because the adapter is too slow: ${run.test.leftOut}" in file.readText())
+        assertTrue("The adapter was too slow for the questions that are left.\n" in file.readText())
     }
 
     @Test
     fun thePageSaysToDriveAndWhatIsMissing() {
         compose.setContent {
-            CarTestProgress(CarTestState(running = true, step = CarTestStep.TOO_SLOW, leftOut = 64), onStop = {})
-            CarTestAnswers(CarTestState(leftOut = 64))
+            CarTestProgress(CarTestState(running = true, step = CarTestStep.TOO_SLOW, left = 64), onStop = {})
+            CarTestAnswers(CarTestState(left = 64, tooSlow = true))
         }
         compose.onNodeWithText("You can drive now").assertExists()
-        compose.onNodeWithText("too slow for 64 of the questions", substring = true).assertExists()
-        compose.onNodeWithText("Left out: 64", substring = true).assertExists()
+        compose.onNodeWithText("too slow for 64 questions", substring = true).assertExists()
+        compose.onNodeWithText("Not asked: 64. They are about the hybrid system", substring = true).assertExists()
     }
 }

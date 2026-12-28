@@ -19,6 +19,7 @@ class CarTest(
     private val queue = QuestionQueue()
     private val lists = ReadingLists()
     private var nextRound = 0
+    private var turns = 0
     private val speed = SpeedCheck(demo, now, asker)
 
     /** When the car last said something. */
@@ -26,15 +27,16 @@ class CarTest(
     val results: List<ProbeResult> get() = queue.results
     val left: Int get() = queue.left
 
-    /** Questions that a slow adapter leaves no time for. */
-    val leftOut: Int get() = queue.leftOut
+    /** The questions that are left need a faster adapter. */
+    val tooSlow: Boolean get() = queue.tooSlow
     val recorded: Int get() = asker.recorded
 
     val step: CarTestStep get() = when {
         !speed.answering -> CarTestStep.NO_CAR
-        lists.done && left == 0 -> if (leftOut > 0) CarTestStep.TOO_SLOW else CarTestStep.RECORDING
-        speed.standing -> if (speed.moved) CarTestStep.CATCHING_UP else CarTestStep.ASKING
+        lists.done && left == 0 -> CarTestStep.RECORDING
         speed.hidden -> CarTestStep.NO_SPEED
+        tooSlow -> CarTestStep.TOO_SLOW
+        speed.standing -> if (speed.moved) CarTestStep.CATCHING_UP else CarTestStep.ASKING
         !speed.known && !speed.moved -> CarTestStep.ASKING
         else -> CarTestStep.MOVING
     }
@@ -43,6 +45,7 @@ class CarTest(
     fun listenAgain() = speed.listenAgain()
 
     suspend fun turn(session: Elm327Session): Unit = session.withBus {
+        turns++
         try {
             session.restoreFunctional()
             speed.read(session)
@@ -53,7 +56,8 @@ class CarTest(
                 !lists.done -> lists.ask { pid -> asker.ask(session, CarQuestions.standard(pid)) }?.let { supported ->
                     queue.add((if (hybrid) CarQuestions.HYBRID else emptyList()) + CarQuestions.standardOf(supported))
                 }
-                speed.standing && left > 0 -> askNew(session)
+                // With a slow adapter most tries fail, so every other turn goes to what is known.
+                speed.standing && left > 0 && !(tooSlow && turns % 2 == 0) -> askNew(session)
                 else -> repeatKnown(session)
             }
         } finally {

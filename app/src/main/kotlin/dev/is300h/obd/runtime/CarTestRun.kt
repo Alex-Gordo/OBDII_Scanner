@@ -36,7 +36,7 @@ internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private va
     fun save(): Boolean = runCatching { file.appendText(unsaved.toString()) }.onSuccess { unsaved.clear() }.isSuccess
 
     fun close(end: CarTestEnd) {
-        if (test.leftOut > 0) note("Left out, because the adapter is too slow: ${test.leftOut}")
+        if (test.tooSlow) note("The adapter was too slow for the questions that are left.")
         unsaved.append(CarTestText.summary(test.results, test.left, end))
         save()
     }
@@ -74,7 +74,7 @@ internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private va
         startedMs = startedMs,
         elapsedMs = sinceStart(),
         left = test.left,
-        leftOut = test.leftOut,
+        tooSlow = test.tooSlow,
         recorded = test.recorded,
         results = test.results,
         ended = null,

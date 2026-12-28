@@ -17,7 +17,7 @@ enum class CarTestStep {
     /** Questions are left, and without a speed the app cannot tell that the car stands still. */
     NO_SPEED,
 
-    /** Like [RECORDING], but the adapter was too slow to ask the control units that need an address of their own. */
+    /** Like [RECORDING], but questions are left that the adapter is too slow for. */
     TOO_SLOW,
 
     /** Everything was asked. What the car answers is read again and again. */

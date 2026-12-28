@@ -16,8 +16,8 @@ data class CarTestState(
     val elapsedMs: Long = 0,
     /** Questions that were not asked yet. */
     val left: Int = 0,
-    /** Questions that the adapter is too slow for. */
-    val leftOut: Int = 0,
+    /** The questions that are left need a faster adapter. */
+    val tooSlow: Boolean = false,
     /** Replies with data in the recording. */
     val recorded: Int = 0,
     val results: List<ProbeResult> = emptyList(),
