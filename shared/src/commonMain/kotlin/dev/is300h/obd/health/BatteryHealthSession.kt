@@ -55,7 +55,7 @@ class BatteryHealthSession {
 
     fun buildReport(id: String, nowMs: Long, profileId: String, demo: Boolean = false): BatteryHealthReport {
         val rest = samples.filter { it.phase == HealthPhase.REST_BEFORE }
-        val load = samples.filter { it.phase == HealthPhase.LOAD }
+        val load = samples.filter { it.phase == HealthPhase.LOAD && (it.packCurrentA ?: 0.0) >= HealthScore.MIN_LOAD_A }
         val after = samples.filter { it.phase == HealthPhase.REST_AFTER }
         val restDelta = rest.mapNotNull { it.deltaV }.maxOrNull()
         val loadDelta = load.mapNotNull { it.deltaV }.maxOrNull()

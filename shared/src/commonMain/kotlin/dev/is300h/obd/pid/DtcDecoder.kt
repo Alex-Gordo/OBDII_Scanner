@@ -25,8 +25,9 @@ object DtcDecoder {
     /**
      * Codes from one request. When [complete] is false the reply was cut short:
      * [codes] holds only what arrived, so it must not be shown as the full list.
+     * [answered] is false when no control unit gave a positive reply.
      */
-    data class Reading(val codes: List<Dtc>, val complete: Boolean)
+    data class Reading(val codes: List<Dtc>, val complete: Boolean, val answered: Boolean = true)
 
     fun decodePair(a: Int, b: Int): String? {
         val raw = ((a and 0xFF) shl 8) or (b and 0xFF)
@@ -86,7 +87,8 @@ object DtcDecoder {
                 emptyList()
             }
         }.distinctBy { it.code + it.kind }
-        return Reading(codes, complete = messages.all { it.complete } && !wasInterrupted(raw) && !IsoTpAssembler.leftPending(raw))
+        val complete = messages.all { it.complete } && !wasInterrupted(raw) && !IsoTpAssembler.leftPending(raw)
+        return Reading(codes, complete, answered = messages.any { it.payload.isNotEmpty() && Hex.u8(it.payload[0]) == sid })
     }
 
     /** Adapter messages that mean some of the reply was dropped. */

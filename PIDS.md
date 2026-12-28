@@ -81,7 +81,7 @@ Working model: pre-TNGA, hybrid ECU `7E2`→`7EA`, NiMH 32 modules × 7.2 V = 23
 
 | Header | Request | Signal | Formula | Confidence | Sources |
 | --- | --- | --- | --- | --- | --- |
-| `7E2` | `2181` | Block voltages | `(256A+B)*79.99/65535` V; leading words until the first value outside the block window, then aux and pack | High | 2, 5, 6 (ES sibling) |
+| `7E2` | `2181` | Block voltages | `(256A+B)*79.99/65535` V; all words before the aux word, so a dead block (near 0 V) stays in the list, then aux and pack | High | 2, 5, 6 (ES sibling) |
 | `7E2` | `2181` | Aux 12 V | `(256A+B)*79.9/65535 - 40` | High | 2 |
 | `7E2` | `2181` | Pack VB | `(256A+B)/10` V | High | 2 |
 | `7E2` | `2187` | Intake + TB temps | `raw*255.9/65535 - 50` °C (Pelican `raw*0.0039047837-50`) | High | 2, 6 |
@@ -118,7 +118,7 @@ The app polls `7E2` Mode 21 first, then `7D2` / `747` Mode 22 fallbacks. A silen
 
 | Header | Request | Signal | Formula | Confidence | Sources |
 | --- | --- | --- | --- | --- | --- |
-| `7E2` | `2181` | Block voltages | same `*79.99/65535`; parse however many words land in 5–40 V | Medium | 4, 6, 12 |
+| `7E2` | `2181` | Block voltages | same `*79.99/65535`; all words before the aux word; zero slots at the end after block 11 are ignored | Medium | 4, 6, 12 |
 | `7E2` | `2187` | Pack temps | same as IS | Medium | 6 |
 | `7E2` | `2101` | SOC | bits 168–175 `*20/51` | Medium | 6 |
 | `7E2` | `2198` | Current / limits | same as IS | Medium | 2, 6 |

@@ -10,6 +10,7 @@ import dev.is300h.obd.session.DiagnosticPoller
 import dev.is300h.obd.session.HybridPoller
 import dev.is300h.obd.vehicle.VehicleProfiles
 import java.io.File
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 
 /** Reports the user can share: the battery certificate and the used-car check. */
@@ -18,6 +19,7 @@ internal class ReportControl(private val core: RuntimeCore) {
     private val store = core.store
     private val now = core.now
     private val _state = core.state
+    private var job: Job? = null
 
     fun exportHealthCertificate(): File? {
         val report = _state.value.lastHealth ?: _state.value.healthReports.lastOrNull() ?: return null
@@ -50,6 +52,8 @@ internal class ReportControl(private val core: RuntimeCore) {
             } else {
                 HybridSnapshot()
             }
+            // The poller turns a failed write into a status. Here it means that the adapter is gone.
+            check(hybrid.pidStatus.values.none { it.startsWith("error") }) { "the adapter stopped answering" }
             val report = UsedCarCheck.build(
                 nowMs = now(),
                 profile = _state.value.profile,
@@ -78,7 +82,14 @@ internal class ReportControl(private val core: RuntimeCore) {
                 )
             }
         }
+        job = check
         check.invokeOnCompletion { showRunning(false) }
+    }
+
+    /** The connection ends. A report from half a check would look like a finished one. */
+    fun cancel() {
+        job?.cancel()
+        job = null
     }
 
     private fun showRunning(running: Boolean) = _state.update { it.copy(checks = it.checks.copy(runningUsedCar = running)) }

@@ -14,17 +14,19 @@ internal class DtcReader(private val session: Elm327Session) {
         val pending = readKind("07", DtcDecoder.Kind.PENDING, "mode07")
         val permanent = readKind("0A", DtcDecoder.Kind.PERMANENT, "mode0A")
         val toyota = if (profile.hybridSupported) readToyotaEnhanced() else NO_CODES
+        val all = mapOf(
+            DtcDecoder.Kind.STORED to stored,
+            DtcDecoder.Kind.PENDING to pending,
+            DtcDecoder.Kind.PERMANENT to permanent,
+            DtcDecoder.Kind.TOYOTA_ENHANCED to toyota,
+        )
         return DtcBundle(
             stored = stored.codes,
             pending = pending.codes,
             permanent = permanent.codes,
             toyota = toyota.codes,
-            incomplete = buildSet {
-                if (!stored.complete) add(DtcDecoder.Kind.STORED)
-                if (!pending.complete) add(DtcDecoder.Kind.PENDING)
-                if (!permanent.complete) add(DtcDecoder.Kind.PERMANENT)
-                if (!toyota.complete) add(DtcDecoder.Kind.TOYOTA_ENHANCED)
-            },
+            incomplete = all.filterValues { !it.complete }.keys,
+            silent = all.filterValues { !it.answered }.keys,
         )
     }
 
@@ -34,8 +36,9 @@ internal class DtcReader(private val session: Elm327Session) {
     private fun decode(raw: String, kind: DtcDecoder.Kind, source: String, canId: String): DtcDecoder.Reading {
         // The adapter never answered or never reached the car. That is not "no codes".
         if (raw.contains("TIMEOUT") || raw.uppercase().contains("UNABLE TO CONNECT")) return NOT_READ
-        if (ElmText.isNoData(raw)) return NO_CODES
-        val reading = DtcDecoder.decodeFromRaw(raw, kind, source, canId)
+        val reading = if (ElmText.isNoData(raw)) SILENT else DtcDecoder.decodeFromRaw(raw, kind, source, canId)
+        // Every car must answer 03 and 07, also without codes. Silence there is a missed answer.
+        if (!reading.answered && kind in ALWAYS_ANSWERED) return NOT_READ
         // No prompt means the session timed out while the reply was still arriving.
         return if (raw.contains('>')) reading else reading.copy(complete = false)
     }
@@ -65,6 +68,8 @@ internal class DtcReader(private val session: Elm327Session) {
 
     private companion object {
         val NO_CODES = DtcDecoder.Reading(emptyList(), complete = true)
-        val NOT_READ = DtcDecoder.Reading(emptyList(), complete = false)
+        val NOT_READ = DtcDecoder.Reading(emptyList(), complete = false, answered = false)
+        val SILENT = DtcDecoder.Reading(emptyList(), complete = true, answered = false)
+        val ALWAYS_ANSWERED = setOf(DtcDecoder.Kind.STORED, DtcDecoder.Kind.PENDING)
     }
 }

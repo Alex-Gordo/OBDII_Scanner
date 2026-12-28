@@ -26,7 +26,7 @@ class ObdRuntime(
     now: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val store = AndroidStore(context)
+    val store = AndroidStore(context).apply { runCatching { recoverTrip() } }
 
     private val _state = MutableStateFlow(initialUiState(context, store))
     val state: StateFlow<ObdUiState> = _state
@@ -53,7 +53,7 @@ class ObdRuntime(
     internal val display = DisplaySettings(core)
     internal val terminal = TerminalControl(core)
     internal val explorer = ExplorerControl(core)
-    private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, selfTests, RestingVoltageControl(core, alerts))
+    private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, selfTests, reports, RestingVoltageControl(core, alerts))
     private val connection = ConnectionControl(core, Connector(core, parts, terminal, explorer), transports)
 
     fun setEngineForeground(foreground: Boolean) = engine.setForeground(foreground)

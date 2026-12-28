@@ -11,15 +11,27 @@ internal class TripControl(private val core: RuntimeCore) {
     private val now = core.now
     private val _state = core.state
     private var trip: TripTracker? = null
+    private var savedMs = 0L
 
     val runs: Boolean get() = trip != null
 
     fun start() {
         trip = TripTracker("trip_${now()}", _state.value.profile.id, now())
+        savedMs = now()
     }
 
     fun add(live: Mode01Decoder.LiveSample, hybrid: HybridSnapshot, packIsNew: Boolean = true) {
         trip?.add(TripTracker.sampleFrom(now(), live, hybrid, packIsNew))
+        saveSoFar()
+    }
+
+    /** Android can end the app without closing the connection. Then at most the last minute is lost. */
+    private fun saveSoFar() {
+        val tracker = trip ?: return
+        if (core.link.isDemo || now() - savedMs < SAVE_EVERY_MS) return
+        savedMs = now()
+        // A full disk must not stop the live readings.
+        runCatching { store.saveRunningTrip(tracker.snapshot(now(), store.fuelSettings().pricePerLiterIls)) }
     }
 
     fun showLive() =
@@ -33,5 +45,9 @@ internal class TripControl(private val core: RuntimeCore) {
             _state.update { it.copy(trips = store.loadTrips(), lastTrip = summary) }
         }
         trip = null
+    }
+
+    private companion object {
+        const val SAVE_EVERY_MS = 60_000L
     }
 }

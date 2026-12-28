@@ -34,7 +34,7 @@ class BatteryHealthTest {
         session.start()
         session.record(1, HybridSnapshot(blockVolts = listOf(14.4, 14.4), minBlockV = 14.4, maxBlockV = 14.4, deltaBlockV = 0.0))
         session.advance()
-        session.record(2, HybridSnapshot(blockVolts = listOf(13.8, 14.1), minBlockV = 13.8, maxBlockV = 14.1, deltaBlockV = 0.3))
+        session.record(2, HybridSnapshot(blockVolts = listOf(13.8, 14.1), minBlockV = 13.8, maxBlockV = 14.1, deltaBlockV = 0.3, packCurrentA = 60.0))
         session.advance()
         session.record(3, HybridSnapshot(blockVolts = listOf(14.3, 14.4), minBlockV = 14.3, maxBlockV = 14.4, deltaBlockV = 0.1))
         session.advance()
@@ -49,7 +49,7 @@ class BatteryHealthTest {
     }
 
     private val rest = HybridSnapshot(blockVolts = listOf(14.4, 14.4), minBlockV = 14.4, maxBlockV = 14.4, deltaBlockV = 0.0)
-    private val load = HybridSnapshot(blockVolts = listOf(13.8, 14.1), minBlockV = 13.8, maxBlockV = 14.1, deltaBlockV = 0.3)
+    private val load = HybridSnapshot(blockVolts = listOf(13.8, 14.1), minBlockV = 13.8, maxBlockV = 14.1, deltaBlockV = 0.3, packCurrentA = 60.0)
 
     private fun report(atRest: HybridSnapshot, underLoad: HybridSnapshot, demo: Boolean = false): BatteryHealthReport {
         val session = BatteryHealthSession()
@@ -63,9 +63,9 @@ class BatteryHealthTest {
     }
 
     @Test
-    fun missingReadingsGiveNoScoreAndNoCertificate() {
+    fun missingReadingsOrNoLoadGiveNoScoreAndNoCertificate() {
         val silent = HybridSnapshot()
-        for (report in listOf(report(silent, silent), report(rest, silent), report(silent, load))) {
+        for (report in listOf(report(silent, silent), report(rest, silent), report(silent, load), report(rest, load.copy(packCurrentA = 3.0)), report(rest, load.copy(packCurrentA = -60.0)))) {
             assertNull(report.score)
             assertTrue(HealthScore.NOT_ENOUGH_DATA in report.notes)
             assertNull(HealthCertificate.text(report, "IS 300h", "2026-12-28 07:05"))

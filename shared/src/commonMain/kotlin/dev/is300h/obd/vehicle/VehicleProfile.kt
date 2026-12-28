@@ -24,6 +24,8 @@ data class VehicleProfile(
 data class BlockDecodeStyle(
     val minV: Double,
     val maxV: Double,
+    /** The pack has at least this many blocks, so none of these may be left out as an empty slot. */
+    val minCount: Int = 0,
 )
 
 enum class HybridDecoderKind {

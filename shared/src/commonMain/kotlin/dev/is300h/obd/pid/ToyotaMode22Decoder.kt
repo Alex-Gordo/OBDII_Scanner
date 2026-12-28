@@ -23,14 +23,7 @@ object ToyotaMode22Decoder {
             return HybridSnapshot(pidStatus = mapOf("221819" to "unexpected header"))
         }
         val data = payload.copyOfRange(3, payload.size)
-        val blocks = mutableListOf<Double>()
-        var i = 0
-        while (i + 1 < data.size) {
-            val raw = Hex.u16(data[i], data[i + 1])
-            val v = raw / 12800.0
-            if (v in 2.5..5.0 || v in 5.0..40.0) blocks += v
-            i += 2
-        }
+        val blocks = keepDead(List(data.size / 2) { Hex.u16(data[2 * it], data[2 * it + 1]) / 12800.0 }, 2.5..40.0)
         return snapshotFromBlocks(blocks, "block avg", null, null, "221819")
     }
 
@@ -43,13 +36,7 @@ object ToyotaMode22Decoder {
             return HybridSnapshot(pidStatus = mapOf("22182E" to "unexpected header"))
         }
         val data = payload.copyOfRange(3, payload.size)
-        val cells = mutableListOf<Double>()
-        var i = 0
-        while (i + 1 < data.size) {
-            val v = Hex.u16(data[i], data[i + 1]) * 5.0 / 65535.0
-            if (v in 2.0..5.0) cells += v
-            i += 2
-        }
+        val cells = keepDead(List(data.size / 2) { Hex.u16(data[2 * it], data[2 * it + 1]) * 5.0 / 65535.0 }, 2.0..5.0)
         return snapshotFromBlocks(cells, "cell", null, null, "22182E")
     }
 
