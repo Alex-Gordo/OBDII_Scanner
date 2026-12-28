@@ -18,6 +18,7 @@ internal class CarTestRecordingTest : CarTestRig() {
         record()
         val service = shadowOf(app)
         assertTrue(generateSequence { service.nextStartedService }.any { it.component?.className == ObdForegroundService::class.java.name })
+        startService()
         val before = test.recorded
         adapters.created[0].breakLink()
         runFor(500)

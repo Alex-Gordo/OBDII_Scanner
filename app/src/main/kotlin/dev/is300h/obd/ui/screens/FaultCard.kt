@@ -44,7 +44,7 @@ internal fun FrameValues(frame: FreezeFrame) {
 
 @Composable
 internal fun ValueRows(rows: List<Pair<String, String>>) = rows.forEach { (label, value) ->
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, Modifier.weight(1f))
         Text(value)
     }

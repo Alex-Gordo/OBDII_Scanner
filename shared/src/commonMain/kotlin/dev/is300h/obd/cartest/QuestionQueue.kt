@@ -30,6 +30,11 @@ internal class QuestionQueue {
         }
     }
 
+    /** The car still answers, so its silence on the last few questions was real. */
+    fun trustLastBatch() {
+        lastBatch = emptyList()
+    }
+
     /** The car fell silent, so it may have been silent already when the last few questions got no answer. */
     fun doubtLastBatch() {
         val doubtful = lastBatch.filter { answers[it]?.outcome == ProbeOutcome.SILENT }

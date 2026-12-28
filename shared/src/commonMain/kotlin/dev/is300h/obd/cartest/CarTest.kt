@@ -1,7 +1,6 @@
 package dev.is300h.obd.cartest
 
 import dev.is300h.obd.elm.Elm327Session
-import dev.is300h.obd.pid.Mode01Decoder
 
 /**
  * One run of "Test my car". First it asks everything once, only while the car stands still. Then it reads what
@@ -12,47 +11,45 @@ import dev.is300h.obd.pid.Mode01Decoder
  */
 class CarTest(
     private val hybrid: Boolean,
-    private val demo: Boolean,
-    private val now: () -> Long,
+    demo: Boolean,
+    now: () -> Long,
     onReply: (CarProbe, String) -> Unit,
 ) {
     private val asker = Asker(onReply)
     private val queue = QuestionQueue()
     private val lists = ReadingLists()
     private var nextRound = 0
-    private var speedKmh: Double? = null
-    private var answering = false
+    private val speed = SpeedCheck(demo, now, asker)
 
     /** When the car last said something. */
-    var heardAtMs = now()
-        private set
-
+    val heardAtMs: Long get() = speed.heardAtMs
     val results: List<ProbeResult> get() = queue.results
     val left: Int get() = queue.left
     val recorded: Int get() = asker.recorded
 
-    // The demo car always drives.
-    private val standing: Boolean get() = demo || speedKmh == 0.0
-
     val step: CarTestStep get() = when {
-        !answering -> CarTestStep.NO_CAR
+        !speed.answering -> CarTestStep.NO_CAR
         lists.done && left == 0 -> CarTestStep.RECORDING
-        standing -> CarTestStep.ASKING
-        speedKmh == null -> CarTestStep.NO_SPEED
+        speed.standing -> if (speed.moved) CarTestStep.CATCHING_UP else CarTestStep.ASKING
+        !speed.known -> CarTestStep.NO_SPEED
         else -> CarTestStep.MOVING
     }
+
+    /** The adapter was away, so the car could not be heard. Its silence counts from now. */
+    fun listenAgain() = speed.listenAgain()
 
     suspend fun turn(session: Elm327Session): Unit = session.withBus {
         try {
             session.restoreFunctional()
-            answering = readSpeed(session)
+            speed.read(session)
+            if (speed.answering) queue.trustLastBatch()
             when {
                 // A sleeping car would look like one that has nothing to say.
-                !answering -> queue.doubtLastBatch()
+                !speed.answering -> queue.doubtLastBatch()
                 !lists.done -> lists.ask { pid -> asker.ask(session, CarQuestions.standard(pid)) }?.let { supported ->
                     queue.add((if (hybrid) CarQuestions.HYBRID else emptyList()) + CarQuestions.standardOf(supported))
                 }
-                standing && left > 0 -> askNew(session)
+                speed.standing && left > 0 -> askNew(session)
                 else -> repeatKnown(session)
             }
         } finally {
@@ -60,24 +57,15 @@ class CarTest(
         }
     }
 
-    /** Every turn starts with these, so each recorded value has a speed and an engine speed next to it. */
-    private suspend fun readSpeed(session: Elm327Session): Boolean {
-        speedKmh = null
-        val rpm = asker.ask(session, CarQuestions.RPM) ?: return false
-        val speed = asker.ask(session, CarQuestions.SPEED) ?: return false
-        speedKmh = Mode01Decoder.decodeFromRaw(0x0D, speed)
-        val heard = speedKmh != null || Mode01Decoder.decodeFromRaw(0x0C, rpm) != null
-        if (heard) heardAtMs = now()
-        return heard
-    }
-
     private suspend fun askNew(session: Elm327Session) {
         val batch = queue.nextBatch()
         asker.select(session, batch.first().unit)
-        for (probe in batch) {
+        for ((index, probe) in batch.withIndex()) {
+            // The car may have driven off since its speed was read, so the rest waits for the next turn.
+            if (index > 0 && !speed.fresh) return
             var result = asker.ask(session, probe)?.let { ProbeResult.of(probe, it) }
             // One lost frame must not hide a reading, so an empty answer gets a second chance.
-            if (result != null && result.outcome in DOUBTFUL) result = asker.ask(session, probe)?.let { ProbeResult.of(probe, it) }
+            if (result != null && result.outcome in DOUBTFUL && speed.fresh) result = asker.ask(session, probe)?.let { ProbeResult.of(probe, it) }
             queue.done(probe, result)
             // Without the prompt each further question could cost a whole timeout.
             if (result == null) return

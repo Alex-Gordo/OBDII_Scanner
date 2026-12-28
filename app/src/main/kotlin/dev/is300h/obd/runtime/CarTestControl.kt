@@ -3,7 +3,6 @@ package dev.is300h.obd.runtime
 import dev.is300h.obd.cartest.CarTestEnd
 import dev.is300h.obd.store.CarTestFiles
 import dev.is300h.obd.ui.CarTestState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -18,6 +17,10 @@ internal class CarTestControl(private val core: RuntimeCore) {
     private var giveUp: Job? = null
 
     val runs: Boolean get() = run != null
+
+    /** A test with a real adapter needs its link back. The demo has none to lose. */
+    val needsLink: Boolean get() = run?.demo == false
+    val notice: String? get() = awake.notice
 
     fun start() {
         if (runs || core.link.session == null) return
@@ -35,26 +38,20 @@ internal class CarTestControl(private val core: RuntimeCore) {
     fun resume() {
         val current = run ?: return
         val session = core.link.session ?: return
+        // The old connection was still closing when the test began.
+        if (core.link.isDemo != current.demo) return finish()
+        current.test.listenAgain()
         giveUp?.cancel()
         giveUp = null
         show { it.copy(linkLost = false) }
         job?.cancel()
+        val pauseMs = if (core.state.value.profile.hasCentralGateway) 400L else 150L
         job = core.scope.launch {
-            val pauseMs = if (core.state.value.profile.hasCentralGateway) 400L else 150L
-            while (true) {
-                try {
-                    current.test.turn(session)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (t: Throwable) {
-                    current.note("failed: ${t.message}")
-                    delay(1_000)
-                }
-                val end = if (current.save()) current.due() else CarTestEnd.NOT_SAVED
-                if (end != null) return@launch finish(end)
+            val end = current.record(session, pauseMs) {
                 show(current::show)
-                delay(pauseMs)
+                awake.say(current.notice)
             }
+            finish(end)
         }
     }
 

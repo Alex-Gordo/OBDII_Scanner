@@ -33,6 +33,16 @@ class CarTestTroubleTest {
     }
 
     @Test
+    fun onlySilenceRightBeforeTheCarFellAsleepIsDoubted() {
+        val queue = QuestionQueue().apply { add(listOf(charge)) }
+        queue.nextBatch()
+        queue.done(charge, ProbeResult(charge, ProbeOutcome.SILENT))
+        queue.trustLastBatch()
+        queue.doubtLastBatch()
+        assertEquals(0, queue.left)
+    }
+
+    @Test
     fun aStuckAdapterCostsOneQuestionForEachTurn() = runTest {
         val (transport, session) = connectTimed()
         transport.car.car.standing = true

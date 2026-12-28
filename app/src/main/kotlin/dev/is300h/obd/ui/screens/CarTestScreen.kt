@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +44,7 @@ internal fun CarTestScreen(state: ObdUiState, viewModel: ObdViewModel) {
 @Composable
 private fun CarTestStart(state: ObdUiState, onStart: () -> Unit) {
     val connected = state.connectedName != null
-    Text("Asks the car for every reading this app knows, and records the answers while you drive. One drive shows which readings are right. It only reads.")
+    Text("Asks the car for every reading this app knows, and records the answers while you drive. One drive shows which readings your car has, and the file helps to check whether they are right. It only reads.")
     if (!connected) Text("Connect to a car first.", color = MaterialTheme.colorScheme.error)
     Button(onClick = onStart, enabled = connected) { Text("Start") }
     if (connected && !state.profile.hybridSupported) Text("This car profile is not a hybrid, so only standard readings are asked.")
@@ -60,9 +61,10 @@ private fun SavedTests(test: CarTestState, viewModel: ObdViewModel) {
     if (test.saved.isEmpty()) return
     val context = LocalContext.current
     Text("Saved tests", style = MaterialTheme.typography.titleSmall)
-    test.saved.forEach { saved ->
+    test.saved.forEachIndexed { index, saved ->
         Text(savedLine(saved))
-        Button(onClick = { context.share(viewModel, saved.file, "text/plain", "Share car test") }) { Text("Share the file") }
+        val share = { context.share(viewModel, saved.file, "text/plain", "Share car test") }
+        if (index == 0) Button(onClick = share) { Text("Share the file") } else TextButton(onClick = share) { Text("Share this one") }
     }
     Text(
         "A file holds times, speeds, the odometer if the car reports it, and the car's raw answers. It holds no location and no chassis number.",

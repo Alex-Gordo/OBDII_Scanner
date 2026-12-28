@@ -59,4 +59,24 @@ class CarTestTest {
         assertEquals(all.size, all.map { it.unit to it.request }.toSet().size)
         assertTrue(all.all { SafetyFilter.checkExplorer(it.request).allowed && it.name.isNotBlank() })
     }
+
+    @Test
+    fun drivingOffInTheMiddleOfATurnStopsTheNewQuestions() = runTest {
+        val (transport, session) = connectTimed()
+        transport.park()
+        val test = newTest()
+        repeat(2) { test.turn(session) }
+        // From now on each command takes half a second, so the speed is old after a few of them.
+        transport.extraMs = 500
+        transport.sent.clear()
+        val left = test.left
+        test.turn(session)
+        assertEquals(left - 1, test.left, "one question for each reading of the speed")
+        transport.park(false)
+        test.turn(session)
+        assertEquals(CarTestStep.MOVING, test.step)
+        transport.park()
+        test.turn(session)
+        assertEquals(CarTestStep.CATCHING_UP, test.step)
+    }
 }

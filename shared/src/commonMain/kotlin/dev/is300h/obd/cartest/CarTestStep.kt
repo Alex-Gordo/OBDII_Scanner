@@ -8,6 +8,9 @@ enum class CarTestStep {
     /** Asking everything once. The car has to stand still. */
     ASKING,
 
+    /** The drive has begun, and the car stands still for a moment. Some open questions fit in. */
+    CATCHING_UP,
+
     /** Questions are left, but the car moves. They wait for the next stop. */
     MOVING,
 

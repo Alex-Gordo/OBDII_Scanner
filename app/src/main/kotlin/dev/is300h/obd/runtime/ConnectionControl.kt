@@ -22,7 +22,7 @@ internal class ConnectionControl(
     private val store = core.store
     private val _state = core.state
     private val saved = SavedAdapter(store, transports)
-    val reconnect = Reconnect(core, saved, { connector.carTest.runs }) { next -> connectNow(next, persist = true) }
+    val reconnect = Reconnect(core, saved, { connector.carTest.needsLink }) { next -> connectNow(next, persist = true) }
     private val mutex = Mutex()
     private var connectJob: Job? = null
 

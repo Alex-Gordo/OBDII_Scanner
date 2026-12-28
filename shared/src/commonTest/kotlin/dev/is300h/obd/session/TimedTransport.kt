@@ -19,10 +19,11 @@ internal class TimedTransport(
 
     /** The adapter takes commands and never answers. */
     var silent = false
+    var extraMs = EXTRA_MS
 
     override suspend fun write(data: ByteArray) {
         sent += now() to data.decodeToString().trim()
-        delay(EXTRA_MS)
+        delay(extraMs)
         if (!silent) car.write(data)
     }
 

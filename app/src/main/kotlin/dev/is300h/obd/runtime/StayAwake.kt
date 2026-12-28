@@ -16,16 +16,27 @@ internal class StayAwake(private val core: RuntimeCore) {
         ObdForegroundService.start(core.context)
     }
 
+    /** The words of the notification while a test runs. */
+    var notice: String? = null
+        private set
+
+    fun say(text: String) {
+        if (lock == null || text == notice) return
+        notice = text
+        show(text)
+    }
+
     fun stop() {
         val held = lock ?: return
         lock = null
+        notice = null
         if (held.isHeld) held.release()
-        // Auto-start keeps the service for the trip log, so only its words change.
-        if (core.store.autoStart) renewNotification() else ObdForegroundService.stop(core.context)
+        // Auto-start keeps the service for the trip log, so only its words change. Without an adapter there is no trip.
+        if (core.store.autoStart && core.link.session != null) show(ObdForegroundService.TRIP_NOTICE) else ObdForegroundService.stop(core.context)
     }
 
-    private fun renewNotification() {
-        val notification = NotificationHelper(core.context).tripNotification(recording = false)
+    private fun show(text: String) {
+        val notification = NotificationHelper(core.context).tripNotification(text)
         try {
             NotificationManagerCompat.from(core.context).notify(NotificationHelper.TRIP_NOTIFICATION_ID, notification)
         } catch (_: SecurityException) {

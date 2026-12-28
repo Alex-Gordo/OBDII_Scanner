@@ -2,18 +2,26 @@ package dev.is300h.obd.runtime
 
 import dev.is300h.obd.cartest.CarTest
 import dev.is300h.obd.cartest.CarTestEnd
+import dev.is300h.obd.cartest.CarTestStep
 import dev.is300h.obd.cartest.CarTestText
+import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.report.reportTime
 import dev.is300h.obd.ui.CarTestState
 import dev.is300h.obd.vehicle.VehicleProfile
 import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /** One recording: the test and its file. Everything is saved after each turn, so a killed app loses almost nothing. */
-internal class CarTestRun(profile: VehicleProfile, private val demo: Boolean, private val now: () -> Long, private val file: File) {
+internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private val now: () -> Long, private val file: File) {
     private val carName = profile.displayName
     private val startedMs = now()
     private val unsaved = StringBuilder(CarTestText.header(carName, reportTime(startedMs), demo))
     val test = CarTest(profile.hybridSupported, demo, now) { probe, raw -> unsaved.append(CarTestText.line(sinceStart(), probe, raw)) }
+
+    /** For the notification, because the screen may be off when the parked part ends. */
+    val notice: String
+        get() = if (test.step == CarTestStep.ASKING) "Stay parked. Asking the car everything once." else "You can drive. Recording the car test."
 
     fun note(text: String) {
         unsaved.append(CarTestText.note(sinceStart(), text))
@@ -27,8 +35,26 @@ internal class CarTestRun(profile: VehicleProfile, private val demo: Boolean, pr
         save()
     }
 
+    /** Takes turns with the live readings until the test has to end. */
+    suspend fun record(session: Elm327Session, pauseMs: Long, onTurn: () -> Unit): CarTestEnd {
+        while (true) {
+            try {
+                test.turn(session)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Throwable) {
+                note("failed: ${t.message}")
+                delay(1_000)
+            }
+            if (!save()) return CarTestEnd.NOT_SAVED
+            due()?.let { return it }
+            onTurn()
+            delay(pauseMs)
+        }
+    }
+
     /** Null while the test should go on. */
-    fun due(): CarTestEnd? = when {
+    private fun due(): CarTestEnd? = when {
         sinceStart() >= LONGEST_MS -> CarTestEnd.LONG_ENOUGH
         now() - test.heardAtMs >= CarTestControl.PATIENCE_MS -> CarTestEnd.QUIET
         else -> null
