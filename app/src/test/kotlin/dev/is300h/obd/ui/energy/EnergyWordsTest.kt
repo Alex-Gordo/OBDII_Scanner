@@ -26,6 +26,17 @@ class EnergyWordsTest {
     }
 
     @Test
+    fun aMissingEngineSpeedIsNotAStoppedEngine() {
+        val unknown = "The car has not reported enough to tell what drives it."
+        for (torque in listOf(40.0, 0.0, null)) assertEquals(unknown, text(null, 60, -20.0, torque))
+        assertEquals(unknown, text(null, 60, null, 0.0))
+        assertEquals(unknown, text(null, 60, 20.0, 0.0))
+        assertEquals(unknown, text(1500.0, null, -20.0, -40.0))
+        assertEquals("You slow down, and the wheels charge the battery.", text(null, 60, -20.0, -40.0))
+        assertFalse(text(0.0, 60, null, 0.0).contains("battery alone"))
+    }
+
+    @Test
     fun knownValuesAreNamed() {
         assertEquals("The engine runs while the car stands still.", text(1200.0, 0, 5.0))
         assertEquals("The car stands still. The engine is off.", text(0.0, 0, 0.5))

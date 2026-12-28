@@ -27,6 +27,7 @@ internal fun energyWords(flow: PowerFlowState, live: Mode01Decoder.LiveSample, h
     return when (flow.mode) {
         PowerFlowMode.EV ->
             if (engineOn == null) EnergyWords("ELECTRIC", EvGreen, "The electric motor drives. The car does not say if the engine runs.")
+            else if (hybrid.packCurrentA == null && hybrid.mg2TorqueNm == null) EnergyWords("EV", EvGreen, "The car moves with the engine off.")
             else EnergyWords("EV", EvGreen, "Driving on the battery alone. The engine is off.")
         PowerFlowMode.ENGINE -> EnergyWords("ENGINE", Heat, engineText(flow, hybrid))
         PowerFlowMode.ASSIST -> EnergyWords("HYBRID", Heat, "The engine and the battery drive the car together.")
@@ -41,7 +42,9 @@ internal fun energyWords(flow: PowerFlowState, live: Mode01Decoder.LiveSample, h
             engineOn -> "The engine runs while the car stands still."
             else -> "The car stands still. The engine is off."
         })
-        PowerFlowMode.UNKNOWN -> EnergyWords("—", Muted, "Waiting for the hybrid values of the car.")
+        PowerFlowMode.UNKNOWN ->
+            if (hybrid.packCurrentA != null || hybrid.mg2TorqueNm != null) NOT_ENOUGH
+            else EnergyWords("—", Muted, "Waiting for the hybrid values of the car.")
     }
 }
 
