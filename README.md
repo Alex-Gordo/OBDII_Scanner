@@ -102,6 +102,15 @@ The classic **More** screen lists the tools. Trips and fuel cost are on the **Tr
 
 There is no cloud sync, and the app has no internet permission.
 
+### All sensors
+
+**Menu → Hybrid → All sensors** on the dial, or **More** in the classic UI. One page with every value the app can read from the car.
+
+- **Colour and word:** OK, Watch, or Not OK, with the limit next to it. Problems are named at the top.
+- **Only where a limit is known:** engine light, fault codes, coolant, hybrid battery temperature, inverter, 12 V, the gap between battery blocks, and the long-term fuel trim. They are general or owner figures, not Lexus limits. All other values stay without a verdict.
+- **Extra standard sensors:** the car is asked which Mode 01 readings it has (`0100`, `0120`, and so on). The page reads the ones it can decode, such as outside air, oil temperature, fuel trims, and odometer, a few in each round and only while it is open.
+- **What your car offers:** the end of the page lists what this car does not have, and the raw bytes of readings that the app cannot decode yet.
+
 ### Statistics
 
 **Menu → Trip → Statistics** on the dial, or **Trip** and **More** in the classic UI. It adds up the saved trips for this month, this year, or all time, for one car profile or all: distance, time, fuel, cost, engine-off share, records, and a few facts. **Show an example** fills the page with made-up numbers until the first trip is saved.

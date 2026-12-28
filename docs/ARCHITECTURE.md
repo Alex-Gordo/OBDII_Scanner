@@ -66,6 +66,7 @@ Two boundaries matter when you add code:
 | `pid` | Decoders for Mode 01, Toyota Mode 21 and 22, trouble codes, readiness, power flow |
 | `vehicle` | Vehicle profiles: which control unit to ask, what to ask, how to decode |
 | `alerts` | Alert rules, and the explanations of alerts and trouble codes |
+| `sensors` | The "All sensors" page: extra standard readings, limits, and rows |
 | `faults`, `selftest`, `battery` | "Why is the light on?", Mode 06 self-tests, the 12 V battery at rest |
 | `health`, `check`, `trip`, `fuel`, `stats` | Hybrid battery test, used-car check, trips, fuel cost, driving statistics |
 | `explorer`, `logging` | CAN/PID explorer, CSV log rows |
@@ -122,6 +123,7 @@ When a link drops, the readings are cleared at once. With auto-start on and a sa
 | Hybrid battery and motors | The queries of the vehicle profile | Every cycle, except the slow ones below. Motor speed and torque only on the hybrid screens |
 | Slow hybrid values | Temperatures, inverter coolant, block resistance, fan mode | Every fourth cycle, and at once after a screen change |
 | Trouble codes and engine light | `03`, `07`, `0A`, Toyota `13`, `0101` | Every eighth cycle |
+| Extra standard sensors | `0100` and its follow-up lists once, then up to eight of the readings that the car offers | Every cycle, only while the "All sensors" page is open |
 | Alerts, trip, log | None. They use the readings of this cycle | Every cycle |
 
 After each cycle the loop pauses for 250 ms, or 400 ms for a car that may have a central gateway.
@@ -211,6 +213,8 @@ CI runs all of them and builds the debug APK on every pull request. None of them
 6. If an alert depends on it and it is one of the `powertrainQueries`, add its kind to `SlowReadings.WATCHED`. Otherwise it is read only on the hybrid screens.
 7. Teach the demo car the reply in `MockMode21.kt` or `MockMode22.kt`.
 8. Add a test, and add the source and confidence level to [PIDS.md](../PIDS.md).
+
+**Add a standard Mode 01 reading:** add a line to `StandardSensors.kt` and to [PIDS.md](../PIDS.md). It appears on the "All sensors" page of cars that offer it. Give it a verdict in `SensorLimits.kt` only with a published limit.
 
 **Add an alert:** put the rule in `AlertRules.kt` and its explanation in `AlertGuide.kt`. Meanings of trouble codes belong in `DtcMeanings.kt`.
 

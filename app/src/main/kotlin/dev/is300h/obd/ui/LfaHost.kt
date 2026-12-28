@@ -44,6 +44,7 @@ fun LfaHost(
     onFaultCheck: () -> Unit,
     onAudio: () -> Unit,
     onStats: () -> Unit,
+    onSensors: () -> Unit,
 ) {
     var menu by rememberSaveable { mutableStateOf(ClusterMenu.DASHBOARD) }
     // After a lost link the dial must read "—", not a made-up drive.
@@ -83,6 +84,7 @@ fun LfaHost(
                 onFaultCheck = onFaultCheck,
                 onAudio = onAudio,
                 onStats = onStats,
+                onSensors = onSensors,
                 onSport = viewModel::setLfaSport,
                 settingsExtra = {
                     MaterialTheme(DialColors) { EngineSoundPanel(state = state, viewModel = viewModel, dark = true) }

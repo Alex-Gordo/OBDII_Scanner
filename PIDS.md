@@ -63,6 +63,30 @@ This file records **publicly documented** diagnostic requests used by the app. I
 | `015B` on `7E2` | Hybrid pack remaining charge | `A*100/255` % (same ratio as community `A*20/51`) | SAE / High |
 | `019A` on `7E2` | HEV battery voltage / current | 6 data bytes: A support, C/D `raw/64` V, E/F signed `/10` A | SAE; Pelican marks support on some IS/ES years |
 
+### Extra sensors on the "All sensors" page
+
+`0100`, `0120`, up to `01E0` list the readings a car has, 32 per reply. The app then asks only for those. All formulas are SAE, as published in the [OBD-II PID list](https://en.wikipedia.org/wiki/OBD-II_PIDs), and unverified on the owner's cars.
+
+| Request | Signal | Formula |
+| --- | --- | --- |
+| `0106` to `0109` | Fuel trims, short and long term, banks 1 and 2 | `A*100/128 - 100` % |
+| `010B`, `0133` | Intake manifold and outside air pressure | `A` kPa |
+| `010E` | Ignition timing advance | `A/2 - 64` ° |
+| `0114`, `0115` | Oxygen sensors 1 and 2 | `A/200` V |
+| `011F` | Time since engine start | `256A+B` s |
+| `0123`, `0159` | Fuel rail pressure | `(256A+B)*10` kPa |
+| `0124`, `0134`, `0144` | Air-fuel ratio, measured and asked for | `(256A+B)*2/65536` |
+| `012C`, `012E`, `0145`, `0147`, `014A`, `014C`, `015A` | EGR, purge, throttle, and pedal positions | `A*100/255` % |
+| `0132` | Fuel vapour pressure | signed `(256A+B)/4` Pa |
+| `013C` to `013F` | Catalytic converter temperatures | `(256A+B)/10 - 40` °C |
+| `0143` | Absolute engine load | `(256A+B)*100/255` % |
+| `0146`, `015C` | Outside air, engine oil | `A-40` °C |
+| `0161`, `0162` | Engine torque asked for and delivered | `A-125` % |
+| `0163` | Engine reference torque | `256A+B` Nm |
+| `01A6` | Odometer | 32-bit value `/10` km |
+
+The page marks a long-term fuel trim from 10 % up or down as worth a check. That is a [general workshop rule](https://www.aa1car.com/library/what_is_fuel_trim.htm), not a Lexus limit. Its other limits are those of the alerts.
+
 Mode 02 freeze frame 0 uses the same formulas: request `02 PID 00`, reply `42 PID 00 data`. PID `02` names the code that caused the frame, and `0000` means there is none. SAE, and unverified on the owner's cars.
 
 Mode 06 self-test results: `0600`, `0620` up to `06A0` list the supported monitors, and `06 MID` reads one. Each result is nine bytes: monitor, test, unit, value, minimum, maximum. Monitors `A2` to `AD` are misfires of cylinders 1 to 12, where test `0B` is the average over ten drives and `0C` the current drive. Units from `80` up are signed. SAE, with the tables cross-checked against [python-OBD](https://github.com/brendan-w/python-OBD). Unverified on the owner's cars. Tests numbered `80` and up are the maker's own, so the app shows their limits but does not name them.

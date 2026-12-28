@@ -11,6 +11,7 @@ class ClusterActions(
     val onFaultCheck: (() -> Unit)? = null,
     val onAudio: (() -> Unit)? = null,
     val onStats: (() -> Unit)? = null,
+    val onSensors: (() -> Unit)? = null,
     val onSport: ((Boolean) -> Unit)? = null,
     /** Extra controls shown inside the open Settings row. */
     val settingsExtra: (@Composable () -> Unit)? = null,

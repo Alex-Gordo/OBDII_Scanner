@@ -19,7 +19,7 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         when (menu) {
             ClusterMenu.DASHBOARD -> Unit
-            ClusterMenu.HYBRID -> HybridDetails(reading)
+            ClusterMenu.HYBRID -> HybridDetails(reading, actions)
             ClusterMenu.BATTERY -> BatteryDetails(reading, actions)
             ClusterMenu.AUDIO -> AudioDetails(reading.audio, actions)
             ClusterMenu.ALERTS -> {
@@ -36,7 +36,7 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
 }
 
 @Composable
-private fun HybridDetails(reading: ClusterReading) {
+private fun HybridDetails(reading: ClusterReading, actions: ClusterActions) {
     StatGrid(
         Stat("ENGINE", if (reading.ev) "Off" else reading.rpmText, if (reading.ev) "" else "r/min"),
         Stat("MG1", reading.mg1Rpm?.roundToInt().orDash(), "r/min"),
@@ -45,6 +45,8 @@ private fun HybridDetails(reading: ClusterReading) {
         Stat("PACK", dec(reading.packKw, 1), "kW"),
         Stat("INVERTER", reading.inverterC?.roundToInt().orDash(), "°C"),
     )
+    // Above the explanation, so a phone on its side shows it without scrolling.
+    MenuLink("All sensors", actions.onSensors)
     Hint(
         "MG1 starts the engine and makes electricity. MG2 drives the wheels and recovers energy when braking. " +
             "PACK is the battery's power: plus while it helps, minus while it charges.",

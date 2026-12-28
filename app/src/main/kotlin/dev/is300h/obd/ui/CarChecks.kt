@@ -3,6 +3,7 @@ package dev.is300h.obd.ui
 import dev.is300h.obd.battery.RestingVoltage
 import dev.is300h.obd.faults.FaultReport
 import dev.is300h.obd.selftest.SelfTestReport
+import dev.is300h.obd.sensors.SensorScan
 
 /** Answers of the diagnostic checks on the connected car. */
 data class CarChecks(
@@ -19,6 +20,8 @@ data class CarChecks(
     val rested: Boolean = true,
     /** Saved resting readings of all cars. */
     val resting: List<RestingVoltage> = emptyList(),
+    /** Which standard readings the car offers, and the values of the extra ones. */
+    val sensors: SensorScan = SensorScan(),
 ) {
     /** A missed answer says nothing about the light, so the last one stands. */
     fun withLight(answer: Boolean?): CarChecks = copy(lightOn = answer ?: lightOn)
