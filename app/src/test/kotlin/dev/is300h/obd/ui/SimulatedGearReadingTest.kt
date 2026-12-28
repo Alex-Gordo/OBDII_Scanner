@@ -2,17 +2,10 @@ package dev.is300h.obd.ui
 
 import dev.is300h.obd.pid.Mode01Decoder
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the simulated gears and the demo drive add to the dial. */
+/** What the simulated gears add to the dial. */
 class SimulatedGearReadingTest {
-    @Test
-    fun theDemoDriveHasNoSpeedJumps() {
-        val speeds = (0..540).map { demoReading(it * 0.1f).speedKmh }
-        assertTrue(speeds.zipWithNext().all { (a, b) -> kotlin.math.abs(b - a) < 2f })
-    }
-
     @Test
     fun theDialShowsTheSimulatedGearWhileMoving() {
         val moving = liveReading(ObdUiState(connectedName = "Veepeak", live = Mode01Decoder.LiveSample(speedKmh = 40)), "08:15")

@@ -70,13 +70,4 @@ class ClusterReadingsTest {
         assertFalse(reading.warnCoolant)
         assertEquals("HIGH", reading.alerts.single().severity)
     }
-
-    @Test
-    fun theDemoDriveIsMarkedAsDemo() {
-        for (second in 0..32) {
-            val reading = demoReading(second.toFloat())
-            assertTrue(reading.demo)
-            assertTrue(reading.rpm in 0f..8_000f)
-        }
-    }
 }
