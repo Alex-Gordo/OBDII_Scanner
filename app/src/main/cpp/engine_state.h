@@ -20,8 +20,8 @@ namespace {
 constexpr int kHoldFrames = 48;
 // The outside microphone is louder. This keeps full throttle under the limiter.
 constexpr float kOutsideMicTrim = 0.76f;
-// The exhaust barks when the spark is cut at high revs. Keep that from jumping out of the speakers.
-constexpr float kShiftGain = 0.55f;
+// A recorded LFA falls about 12 dB between gears. Without this the unburnt fuel would bark there instead.
+constexpr float kShiftGain = 0.25f;
 
 std::vector<EngineSpec>& specs() {
     // Added at the end, because the app saves the chosen engine by its place in this list.

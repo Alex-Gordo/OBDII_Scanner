@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 internal fun EngineSourceControls(state: ObdUiState, viewModel: ObdViewModel, label: Color, muted: Color) {
     Note(
         if (state.engineNative) {
-            "Firing-order simulation. The LFA-style V10 is the default. It is computed from the engine's published design, not a recording. Off by default."
+            "Firing-order simulation. The LFA-style V10 is the default. It is computed live and tuned to match a real LFA. It does not play a recording. Off by default."
         } else {
             "Native engine library did not load. Using the Kotlin V10 fallback. Off by default."
         },

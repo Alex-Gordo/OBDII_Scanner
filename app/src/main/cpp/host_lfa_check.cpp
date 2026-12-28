@@ -1,9 +1,8 @@
 // Desktop check of the LFA-style V10. Not part of the app. From this folder:
 //   g++ -std=c++17 -O2 -I. host_lfa_check.cpp engine_core.cpp -o /tmp/lfa_check && /tmp/lfa_check
 //
-// Lexus says it built the LFA's sound on the first three harmonics of the firing note, which for a
-// V10 are orders 5, 10 and 15 of engine speed. The check fails if they fade, if the
-// growl of a single bank comes through, if the level sags as the revs climb, or if it clips.
+// Compares its harmonics at full throttle, as the revs climb, with those measured in a recording of a real LFA. The numbers
+// in brackets are the recording's. Only these numbers are kept here, not the recording.
 
 #include "engine_core.h"
 
@@ -15,53 +14,81 @@
 namespace {
 
 constexpr int kBlock = 480;
+constexpr int kWarmUp = 100;  // A cold exhaust sounds different.
 
 struct Sound {
     std::vector<float> mono;
-    double rms = 0, peak = 0;
+    std::vector<double> turns;
+    double peak = 0;
 };
 
-Sound hold(void* core, float rpm, float volume) {
+/** Full throttle while the revs climb through [rpm], so one resonance does not decide the result. */
+Sound pull(void* core, float rpm, float volume) {
     Sound s;
     std::vector<float> block(kBlock * 2);
-    for (int i = 0; i < 180; ++i) {
-        fo_set_target(core, rpm, 1.f, volume, 1, 0, 12.f);
+    double turns = 0;
+    for (int i = 0; i < 200; ++i) {
+        const float now = rpm + 5.f * static_cast<float>(std::max(i, kWarmUp) - kWarmUp - 50);
+        fo_set_target(core, now, 1.f, volume, 1, 0, 1.f);
         fo_render(core, block.data(), kBlock);
-        if (i < 80) continue;
-        for (int k = 0; k < kBlock; ++k) s.mono.push_back(0.5f * (block[2 * k] + block[2 * k + 1]));
+        if (i < kWarmUp) continue;
+        for (int k = 0; k < kBlock; ++k) {
+            turns += now / 60 / fo_output_rate();
+            s.turns.push_back(turns);
+            s.mono.push_back(0.5f * (block[2 * k] + block[2 * k + 1]));
+        }
         for (float v : block) s.peak = std::max(s.peak, std::fabs(static_cast<double>(v)));
     }
-    for (float v : s.mono) s.rms += v * v;
-    s.rms = std::sqrt(s.rms / s.mono.size());
     return s;
 }
 
-/** Share of the sound's energy in one order of engine speed. */
-double share(const Sound& s, double rpm, double order) {
-    const double w = 2 * M_PI * order * rpm / 60 / fo_output_rate(), n = s.mono.size();
-    double re = 0, im = 0;
-    for (size_t i = 0; i < s.mono.size(); ++i) {
-        re += s.mono[i] * std::cos(w * i);
-        im += s.mono[i] * std::sin(w * i);
+/** Energy in one order of engine speed, in pieces of a fifth of a second. */
+double energy(const Sound& s, double order) {
+    const size_t piece = fo_output_rate() / 5;
+    double sum = 0;
+    for (size_t from = 0; from + piece <= s.mono.size(); from += piece / 2) {
+        double re = 0, im = 0;
+        for (size_t i = 0; i < piece; ++i) {
+            const double w = 0.5 - 0.5 * std::cos(2 * M_PI * i / piece), a = 2 * M_PI * order * s.turns[from + i];
+            re += w * s.mono[from + i] * std::cos(a);
+            im += w * s.mono[from + i] * std::sin(a);
+        }
+        sum += re * re + im * im;
     }
-    return 2 * (re * re + im * im) / (n * n * s.rms * s.rms);
+    return sum;
 }
+
+/** Harmonics of a recorded LFA pulling hard, in dB of the whole sound: orders 5 and 10, and what lies between. */
+struct Heard {
+    float rpm;
+    double fifth, tenth, between;
+};
+constexpr Heard kHeard[] = {
+    {5'500.f, -1.6, -7.7, -13.8}, {6'000.f, -1.8, -7.8, -13.2}, {6'500.f, -1.8, -7.7, -12.6},
+    {7'000.f, -1.5, -8.2, -14.3}, {7'500.f, -1.5, -8.7, -12.2},
+};
 
 }  // namespace
 
 int main() {
     void* core = fo_create(fo_default_engine());
     bool ok = true;
-    double quieter = 0;
-    for (float rpm : {2'000.f, 3'500.f, 5'000.f, 6'500.f, 8'000.f, 8'700.f}) {
-        const Sound s = hold(core, rpm, 0.55f);
-        const double firing = share(s, rpm, 5) + share(s, rpm, 10) + share(s, rpm, 15);
-        const double bank = share(s, rpm, 2.5) + share(s, rpm, 7.5);
-        const double peak = hold(core, rpm, 1.f).peak;
-        const bool good = firing > 0.4 && bank < 0.05 && peak <= 1.0 && s.rms > quieter;
-        std::printf("%5.0f rpm  firing %.2f  bank %.3f  level %.3f  peak %.2f  %s\n", rpm, firing, bank, s.rms, peak, good ? "ok" : "FAIL");
+    for (const Heard& h : kHeard) {
+        const Sound s = pull(core, h.rpm, 0.55f);
+        double all = 0, between = 0;
+        for (double order = 2.5; order <= 26; order += 0.5) {
+            const double part = energy(s, order);
+            all += part;
+            if (order > 3 && order < 10 && order != 5) between += part;
+        }
+        const auto db = [all](double part) { return 10 * std::log10(part / all); };
+        const double fifth = db(energy(s, 5)), tenth = db(energy(s, 10));
+        const double peak = pull(core, h.rpm, 1.f).peak;
+        const bool good = std::fabs(fifth - h.fifth) < 3 && std::fabs(tenth - h.tenth) < 5 &&
+                          std::fabs(db(between) - h.between) < 6 && peak <= 1.0;
+        std::printf("%5.0f rpm  order 5 %5.1f (%5.1f)  order 10 %5.1f (%5.1f)  between %5.1f (%5.1f)  peak %.2f  %s\n", h.rpm,
+                    fifth, h.fifth, tenth, h.tenth, db(between), h.between, peak, good ? "ok" : "FAIL");
         ok = ok && good;
-        quieter = s.rms * 0.85;  // Louder with revs, give or take a resonance.
     }
     fo_destroy(core);
     return ok ? 0 : 1;

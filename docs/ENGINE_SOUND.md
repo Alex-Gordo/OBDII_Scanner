@@ -12,14 +12,19 @@ The LFA-style V10 is the default engine. Previous / Next selects any other one, 
 
 ## LFA-style V10
 
-`lfa_engine.h` describes the engine to the simulation and `lfa_voice.h` adds what the simulation leaves out. No recording was available to compare with, so it follows published facts:
+`lfa_engine.h` describes the engine to the simulation and `lfa_voice.h` adds what the simulation leaves out. It starts from published facts:
 
 - 4,805 cc, 88.0 x 79.0 mm, 12.0:1, 72 degrees ([Motor Fan](https://motor-fan.jp/article/1395343/)), even firing, 9,000 r/min.
-- The sound is built on the firing note and its second and third harmonics ([Lexus](https://pressroom.lexus.com/in-pursuit-of-the-perfect-pitch/)). It sits around 250 Hz at 3,000 r/min and 500 Hz at 6,000 ([Yamaha](https://archive.yamaha.com/en/news_release/2009/20091021.html)). These are orders 5, 10 and 15 of engine speed.
 - The silencer valve opens at 3,000 r/min ([Lexus](https://media.lexus.co.uk/sounds-spectacular/)). Below that the sound is softer and darker.
-- An intake duct is tuned to 500 Hz (Yamaha).
+- An intake duct is tuned to 500 Hz ([Yamaha](https://archive.yamaha.com/en/news_release/2009/20091021.html)).
 
-Header and pipe sizes, valve timing and the amount of crackle are estimates. The pipe sizes came from a search for the ones that best give that balance of harmonics. `host_lfa_check.cpp` checks the result on a desktop:
+The rest is fitted to a recording of a real LFA. The recording is not in the app or the repository, only numbers measured from it:
+
+- Outside at full throttle, the firing note (order 5 of engine speed) leads, 1 to 4 dB below the whole sound. Its octave (order 10) is mostly 7 to 9 dB below the whole.
+- The orders in between add up to 12 to 14 dB below the whole. That is the growl. In the cabin they are far louder, but the app follows the outside sound.
+- Lifting off gives only a few faint pops.
+
+Pipe sizes, header lengths and mixture variation came from a search for the closest harmonics between 5,000 and 8,100 r/min. They are not the car's real sizes. The recording has little below 300 Hz and starts at about 4,600 r/min, so lower revs are not matched to anything. `host_lfa_check.cpp` compares the engine with the measured numbers on a desktop:
 
 ```bash
 cd app/src/main/cpp
@@ -36,7 +41,7 @@ The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Si
 
 - Six gears, with road speeds at the redline of 58, 92, 132, 178, 230 and 290 km/h. RPM scales to the idle and redline of the selected engine.
 - Light throttle shifts early. Heavy throttle holds the gear, and flooring it drops one. Braking shifts down with a throttle blip.
-- An upshift cuts the spark for 130 ms. The revs hold for 20 ms, then fall in a straight line to the next gear by 90 ms, when the gear-engage sound plays and the revs rock briefly. For comparison, Lexus quotes upshifts [down to 0.2 s](https://global.toyota/en/detail/308263) for the LFA and Wikipedia lists [150 ms](https://en.wikipedia.org/wiki/Shift_time) for its Nürburgring edition. The timing was set from those figures, not measured from a recording.
+- An upshift takes 200 ms, the quickest Lexus [quotes](https://global.toyota/en/detail/308263) for the LFA. The spark is cut for the first 100 ms, the sound falls about 12 dB and the revs hang. Then the new gear grips and pulls the revs down within 100 ms, and they dip and settle. The recorded LFA does the same, but holds the gap for about 0.4 s.
 - The needle skips its usual spring and reads the gearbox on every frame, delayed by the audio output latency (`RevHistory`), so it drops when the shift is heard. Engines that rev past the dial's 8,000 are scaled to fit.
 - Between readings, speed carries on along its recent trend for up to 0.5 s. The Bluetooth sync delay is added to that.
 - Load follows accelerator pedal PID `0149`. The sensor rests above zero, so `PedalScale` learns the resting point. A car that answers speed but refuses the pedal three times in a row is not asked again on that connection, and the pedal is estimated from acceleration and pack power.
