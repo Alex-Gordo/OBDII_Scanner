@@ -33,7 +33,7 @@ internal fun HealthScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
         val running = state.healthPhase != HealthPhase.IDLE && state.healthPhase != HealthPhase.DONE
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DialButton("Start", viewModel::startHealthTest, Modifier.weight(1f), enabled = state.connectedName != null, main = !running)
-            DialButton("Next phase", viewModel::advanceHealthTest, Modifier.weight(1f), enabled = running, main = true)
+            DialButton("Next step", viewModel::advanceHealthTest, Modifier.weight(1f), enabled = running, main = true)
         }
     }
     state.lastHealth?.let { LastResult(it, viewModel) }

@@ -53,6 +53,8 @@ internal fun ClassicScreens(state: ObdUiState, viewModel: ObdViewModel, onDial: 
         viewModel.setScreen(screen)
     }
     fun stepBack() {
+        // A second quick press can arrive before the page is drawn again.
+        if (path.size < 2) return
         path = path.dropLast(1)
         viewModel.setScreen(path.last())
     }

@@ -60,7 +60,11 @@ private fun LiveTrip(trip: TripSummary) {
         Stat("CHARGE", "${num(trip.socStart, 0)} → ${num(trip.socEnd, 0)}", "%"),
     )
     if (trip.regenWh == null) Hint("Recovered energy appears once the car has reported the battery's current and voltage during the trip.")
-    Hint(if (trip.fuelKnown) "Fuel from ${trip.fuelSource}." else "Fuel unknown: the car has not reported it.")
+    Hint(when {
+        !trip.fuelKnown -> "Fuel unknown: the car has not reported it."
+        "MAF" in trip.fuelSource -> "Fuel is estimated from the air that the engine takes in."
+        else -> "Fuel as reported by the car."
+    })
 }
 
 private fun tripLine(trip: TripSummary): Pair<String, String> {

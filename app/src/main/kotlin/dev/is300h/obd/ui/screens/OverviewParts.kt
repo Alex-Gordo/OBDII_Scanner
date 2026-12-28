@@ -25,7 +25,7 @@ import kotlin.math.abs
 
 @Composable
 internal fun Headline(state: ObdUiState, flow: PowerFlowState) {
-    val words = energyWords(flow, (state.live.speedKmh ?: 0) >= 3, (state.live.rpm ?: 0.0) >= 400)
+    val words = energyWords(flow, state.live, state.hybrid)
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(words.title, color = words.tint, fontSize = 24.sp, lineHeight = 28.sp, fontFamily = LocalClusterFont.current, fontWeight = FontWeight.Bold)
         Text(words.text, color = Silver, fontSize = 14.sp, lineHeight = 18.sp)

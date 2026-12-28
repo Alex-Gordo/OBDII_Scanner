@@ -16,7 +16,7 @@ Until an adapter connects, the dial plays a demo drive. The **Connect** button s
 - **Portrait only:** a charge / eco / power bar at the foot.
 - **Sport** (Tools → Settings, or the details beside the dial) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
-The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them.
+The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them. The inverter temperature shows only while the car answers it.
 
 ## Getting around
 

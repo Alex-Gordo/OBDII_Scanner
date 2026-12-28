@@ -45,6 +45,16 @@ class ToolNavigationTest : AppUiTest() {
     }
 
     @Test
+    fun twoQuickBackPressesDoNotCrash() {
+        open(AppScreen.MORE)
+        compose.onNodeWithText("Raw terminal").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.runOnUiThread { repeat(2) { compose.activity.onBackPressedDispatcher.onBackPressed() } }
+        compose.waitForIdle()
+        assertEquals(AppScreen.MORE, state.screen)
+    }
+
+    @Test
     fun backFromStatisticsReturnsToTheTripScreen() {
         open(AppScreen.TRIP)
         compose.onNodeWithText("Statistics").performClick()

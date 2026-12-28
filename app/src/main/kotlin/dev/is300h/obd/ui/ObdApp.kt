@@ -52,7 +52,7 @@ fun ObdApp(viewModel: ObdViewModel) {
         )
         return
     }
-    BackHandler(enabled = fromDial) { visitingClassic = false }
+    BackHandler(enabled = fromDial || state.lfaCluster) { visitingClassic = false }
     EngineDriveFeed(state, viewModel)
     ClassicScreens(state, viewModel, onDial = { visitingClassic = false })
 }

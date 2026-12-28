@@ -19,7 +19,7 @@ class UnfinishedHealthTest {
     private val runtime =
         ObdRuntime(ApplicationProvider.getApplicationContext<LexusObdApp>(), adapters, ::simulatedNow)
 
-    /** Everything recorded except the last press of "Next phase". */
+    /** Everything recorded except the last press of "Next step". */
     private fun runToTheLastPhase() {
         runFor(10_000)
         runtime.health.start()
