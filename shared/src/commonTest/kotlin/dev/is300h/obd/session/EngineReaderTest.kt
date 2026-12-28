@@ -65,7 +65,13 @@ class EngineReaderTest {
         val (transport, session) = connectTimed(es)
         transport.sent.clear()
         transport.silent = true
-        EngineReader(session).read(es.engineReads, SensorScan())
+        val reader = EngineReader(session)
+        val stuck = reader.read(es.engineReads, SensorScan())
         assertTrue(transport.sent.count { it.second.startsWith("22") } <= 1, "${transport.sent}")
+        assertTrue(stuck.engine.isEmpty(), "the adapter was at fault, not the car")
+        transport.silent = false
+        var scan = stuck
+        repeat(4) { scan = reader.read(es.engineReads, scan) }
+        assertTrue(scan.engine.size == es.engineReads.size && scan.engine.values.all { it != null }, "${scan.engine}")
     }
 }

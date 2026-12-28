@@ -18,7 +18,8 @@ class SensorReader(private val session: Elm327Session) {
     private var next = 0
 
     /** The last question got no finished reply. The round ends then, because each further one could cost a whole timeout. */
-    private var stalled = false
+    var stalled = false
+        private set
 
     /** One step: the list first, afterwards the next [count] sensors in turn. */
     suspend fun read(previous: SensorScan, count: Int = PER_CYCLE): SensorScan {

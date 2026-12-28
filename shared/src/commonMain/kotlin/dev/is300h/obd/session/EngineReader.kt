@@ -37,11 +37,12 @@ class EngineReader(private val session: Elm327Session) {
         session.selectEcu(EngineRead.REQUEST_ID, EngineRead.REPLY_ID)
         repeat(minOf(count, useful.size)) {
             val read = useful[next++ % useful.size]
-            values[read.request] = null
+            // An old value must not look new, and a stuck adapter says nothing about the car, so that request is asked again.
+            values -= read.request
             val raw = session.send(read.request)
-            values[read.request] = read.decode(raw)?.also { answered += read.request }
-            // Without the prompt the adapter is stuck, and each further question could cost a whole timeout.
+            // Without the prompt each further question could cost a whole timeout.
             if ('>' !in raw) return
+            values[read.request] = read.decode(raw)?.also { answered += read.request }
         }
     }
 
