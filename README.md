@@ -45,6 +45,12 @@ Requirements: JDK 17+, and the Android SDK with platform 37 and the NDK and CMak
 
 GitHub Actions runs the same five steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
 
+### Download the latest build
+
+Every merge to `main` publishes its tested debug APK on one page, [Latest build](https://github.com/Alex-Gordo/OBDII_Scanner/releases/tag/latest-build), replacing the one before. The [direct link](https://github.com/Alex-Gordo/OBDII_Scanner/releases/download/latest-build/obdii-scanner.apk) never changes. This repository is public, so anyone can download it without a GitHub account.
+
+These builds are signed with the shared key, so each one installs over the last. The key is the repository secret `OBD_DEBUG_KEYSTORE_BASE64`, which holds the keystore file as base64. Without it, the run shows a warning and publishes nothing. To publish again without a merge, open **Actions → CI → Run workflow** on `main`.
+
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 Sideload:
@@ -61,7 +67,7 @@ Android installs a newer APK over an older one only when both have the same sign
 ./gradlew assembleDebug -PobdDebugKeystore=/path/to/debug.keystore
 ```
 
-The environment variable `OBD_DEBUG_KEYSTORE` does the same. Without either, the build uses this computer's own debug key, and so does GitHub Actions. Never commit the keystore: this repository is public.
+The environment variable `OBD_DEBUG_KEYSTORE` does the same. Without either, the build uses this computer's own debug key, and so do the artifacts of GitHub Actions runs. Never commit the keystore: this repository is public.
 
 If an install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app has another key. The emulator may only say "Could not parse error string". Uninstall the app once, which also deletes its saved trips and settings, and install again:
 
