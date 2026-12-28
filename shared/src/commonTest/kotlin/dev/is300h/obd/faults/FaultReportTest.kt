@@ -52,6 +52,7 @@ class FaultReportTest {
     fun theSharedTextExplainsTheCode() {
         val text = report(true, faults("P0420" to Kind.STORED)).toText("28 Dec")
         assertContains(text, "catalytic")
+        assertContains(text, "Note the code and have it read by a workshop.")
         assertFalse(text.contains("DEMO"))
     }
 }
