@@ -46,7 +46,10 @@ private fun HybridDetails(reading: ClusterReading, actions: ClusterActions) {
         Stat("INVERTER", reading.inverterC?.roundToInt().orDash(), "°C"),
     )
     // Above the explanation, so a phone on its side shows it without scrolling.
-    MenuLink("All sensors", actions.onSensors)
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        MenuLink("All sensors", actions.onSensors, Modifier.weight(1f))
+        MenuLink("Test my car", actions.onCarTest, Modifier.weight(1f))
+    }
     Hint(
         "MG1 starts the engine and makes electricity. MG2 drives the wheels and recovers energy when braking. " +
             "PACK is the battery's power: plus while it helps, minus while it charges.",

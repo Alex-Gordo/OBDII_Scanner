@@ -27,8 +27,9 @@ class ObdForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val runtime = (application as LexusObdApp).runtime
+        val stopWanted = startup.done()
         val helper = NotificationHelper(this)
-        val notification = helper.tripNotification("Logging trip / watching adapter")
+        val notification = helper.tripNotification(runtime.carTest.notice ?: TRIP_NOTICE)
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 ServiceCompat.startForeground(
@@ -50,11 +51,17 @@ class ObdForegroundService : Service() {
             }
             throw e
         }
+        if (stopWanted) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (runtime.store.autoStart) runtime.connectIfIdle()
         return START_NOT_STICKY
     }
 
     companion object {
+        const val TRIP_NOTICE = "Logging trip / watching adapter"
+
         fun start(context: Context): Boolean {
             // Without this permission startForeground() is refused, and Android
             // closes an app whose started service never reaches the foreground.
@@ -65,12 +72,9 @@ class ObdForegroundService : Service() {
                 return false
             }
             val intent = Intent(context, ObdForegroundService::class.java)
-            return try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
-                }
+            context.startup.begin()
+            val started = try {
+                ContextCompat.startForegroundService(context, intent)
                 true
             } catch (_: SecurityException) {
                 false
@@ -81,9 +85,12 @@ class ObdForegroundService : Service() {
                     throw e
                 }
             }
+            if (!started) context.startup.done()
+            return started
         }
 
         fun stop(context: Context) {
+            if (context.startup.putOffStop()) return
             context.stopService(Intent(context, ObdForegroundService::class.java))
         }
     }

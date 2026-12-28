@@ -53,8 +53,8 @@ internal fun Explained(
 
 /** A line that opens a check outside the menu. */
 @Composable
-internal fun MenuLink(text: String, onClick: (() -> Unit)?) = Box(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onClick?.invoke() },
+internal fun MenuLink(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) = Box(
+    modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onClick?.invoke() },
     contentAlignment = Alignment.CenterStart,
 ) { Text(text, color = Ice, fontSize = 15.sp) }
 

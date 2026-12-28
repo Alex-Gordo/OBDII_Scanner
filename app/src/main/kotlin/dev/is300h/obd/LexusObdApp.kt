@@ -3,11 +3,13 @@ package dev.is300h.obd
 import android.app.Application
 import dev.is300h.obd.alerts.CodeLibrary
 import dev.is300h.obd.runtime.ObdRuntime
+import dev.is300h.obd.service.ServiceStartup
 import java.io.IOException
 
 class LexusObdApp : Application() {
     lateinit var runtime: ObdRuntime
         internal set
+    internal val serviceStartup = ServiceStartup()
 
     override fun onCreate() {
         super.onCreate()

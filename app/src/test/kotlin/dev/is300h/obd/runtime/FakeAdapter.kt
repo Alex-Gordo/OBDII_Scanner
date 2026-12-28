@@ -25,6 +25,7 @@ internal class FakeAdapter(
     private val refuse: Boolean = false,
     /** The link drops when this command is sent, and every write fails from then on. */
     private val dropsAt: String? = null,
+    private val closeMs: Long = 0,
 ) : ObdTransport by car {
     override val kind = TransportKind.BLE
     override val displayName = "Fake Veepeak"
@@ -43,6 +44,7 @@ internal class FakeAdapter(
     }
 
     override suspend fun disconnect() {
+        delay(closeMs)
         closed = true
         car.disconnect()
     }

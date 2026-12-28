@@ -2,7 +2,6 @@ package dev.is300h.obd.ui
 
 import dev.is300h.obd.battery.RestingVoltage
 import dev.is300h.obd.faults.FaultReport
-import dev.is300h.obd.hybridtest.HybridTestReport
 import dev.is300h.obd.selftest.SelfTestReport
 import dev.is300h.obd.sensors.SensorScan
 
@@ -16,9 +15,8 @@ data class CarChecks(
     val readingFaults: Boolean = false,
     val selfTests: SelfTestReport? = null,
     val readingSelfTests: Boolean = false,
-    val hybridTest: HybridTestReport? = null,
-    /** How far the hybrid sensor test is. Null when it does not run. */
-    val hybridTestProgress: String? = null,
+    /** "Test my car". It goes on after a lost link, so a new connection keeps it. */
+    val carTest: CarTestState = CarTestState(),
     val runningUsedCar: Boolean = false,
     /** The voltage at the plug when this connection opened. */
     val plugVoltage: RestingVoltage? = null,

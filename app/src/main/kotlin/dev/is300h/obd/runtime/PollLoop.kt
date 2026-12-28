@@ -14,7 +14,7 @@ internal class PollParts(
     val log: SessionLog,
     val faults: FaultControl,
     val selfTests: SelfTestControl,
-    val hybridTest: HybridTestControl,
+    val carTest: CarTestControl,
     val reports: ReportControl,
     val resting: RestingVoltageControl,
 )

@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 internal class Reconnect(
     private val core: RuntimeCore,
     private val saved: SavedAdapter,
+    private val recording: () -> Boolean,
     private val connect: suspend (ObdTransport) -> Boolean,
 ) {
     private val store = core.store
@@ -20,14 +21,17 @@ internal class Reconnect(
     /** Stays true after a lost link, so a failed attempt goes on trying. */
     @Volatile var wanted = false
 
+    /** Nobody may have to touch the phone while a car test records, so that reconnects without auto-start too. */
+    private val allowed: Boolean get() = wanted && (store.autoStart || recording())
+
     fun startIfWanted() {
-        if (!wanted || !store.autoStart || job?.isActive == true) return
+        if (!allowed || job?.isActive == true) return
         job = core.scope.launch {
             var waitMs = 1_000L
-            while (isActive && wanted && store.autoStart && core.link.session == null) {
+            while (isActive && allowed && core.link.session == null) {
                 core.state.update { it.copy(status = "Adapter link lost. Reconnecting in ${waitMs / 1000}s…") }
                 delay(waitMs)
-                if (!wanted || !store.autoStart || core.link.session != null) return@launch
+                if (!allowed || core.link.session != null) return@launch
                 val next = saved.transport() ?: return@launch
                 // The link can drop again before this attempt ends. Then there is no session, and nobody else retries.
                 if (connect(next) && core.link.session != null) return@launch
@@ -43,10 +47,13 @@ internal class Reconnect(
 
     fun setAutoStart(enabled: Boolean) {
         store.autoStart = enabled
-        wanted = enabled && core.link.session != null && !core.link.isDemo
+        // During a recording the link may be lost right now, and it has to come back.
+        if (!recording()) wanted = core.link.session != null && !core.link.isDemo
         if (!enabled) {
-            cancel()
-            ObdForegroundService.stop(core.context)
+            if (!recording()) {
+                cancel()
+                ObdForegroundService.stop(core.context)
+            }
         } else if (wanted) {
             ObdForegroundService.start(core.context)
         }

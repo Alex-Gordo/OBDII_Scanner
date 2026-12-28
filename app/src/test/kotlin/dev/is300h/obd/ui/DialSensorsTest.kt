@@ -8,7 +8,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The way from the dial to the "All sensors" page and back. */
+/** The ways from the dial to "All sensors" and "Test my car", and back. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DialSensorsTest : AppUiTest() {
     private fun settle(ms: Long = 1_600) {
@@ -17,16 +17,16 @@ class DialSensorsTest : AppUiTest() {
         compose.waitForIdle()
     }
 
-    private fun openFromTheHybridMenu() {
+    private fun openFromTheHybridMenu(link: String, screen: AppScreen) {
         // The dial moves forever, so the test steps the clock itself.
         compose.mainClock.autoAdvance = false
         runtime.display.setLfaCluster(true)
         settle(4_000)
-        for (text in listOf("Menu", "Hybrid", "All sensors")) {
+        for (text in listOf("Menu", "Hybrid", link)) {
             compose.onNodeWithText(text).assertIsDisplayed().performClick()
             settle()
         }
-        assertEquals(AppScreen.SENSORS, state.screen)
+        assertEquals(screen, state.screen)
         compose.onNodeWithText("Connect to a car first.", substring = true).assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
@@ -35,9 +35,17 @@ class DialSensorsTest : AppUiTest() {
 
     @Test
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
-    fun upright() = openFromTheHybridMenu()
+    fun upright() = openFromTheHybridMenu("All sensors", AppScreen.SENSORS)
+
+    @Test
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun theCarTestUpright() = openFromTheHybridMenu("Test my car", AppScreen.CARTEST)
 
     @Test
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
-    fun onItsSide() = openFromTheHybridMenu()
+    fun theCarTestOnItsSide() = openFromTheHybridMenu("Test my car", AppScreen.CARTEST)
+
+    @Test
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    fun onItsSide() = openFromTheHybridMenu("All sensors", AppScreen.SENSORS)
 }

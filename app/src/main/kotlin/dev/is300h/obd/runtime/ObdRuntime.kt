@@ -46,7 +46,7 @@ class ObdRuntime(
     internal val reports = ReportControl(core)
     internal val faults = FaultControl(core)
     internal val selfTests = SelfTestControl(core)
-    internal val hybridTest = HybridTestControl(core)
+    internal val carTest = CarTestControl(core)
     internal val tripReports = TripReports(core)
     internal val alerts = AlertControl(core)
     internal val log = SessionLog(core)
@@ -54,7 +54,7 @@ class ObdRuntime(
     internal val display = DisplaySettings(core)
     internal val terminal = TerminalControl(core)
     internal val explorer = ExplorerControl(core)
-    private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, selfTests, hybridTest, reports, RestingVoltageControl(core, alerts))
+    private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, selfTests, carTest, reports, RestingVoltageControl(core, alerts))
     private val connection = ConnectionControl(core, Connector(core, parts, terminal, explorer), transports)
 
     fun setEngineForeground(foreground: Boolean) = engine.setForeground(foreground)
