@@ -184,6 +184,10 @@ OBDb has recorded an answer to each of them on a 2019 ES 300h. **Medium** for 20
 
 OBDb also records what did not answer on that car: `221F5B`, `2210A1`, and `2210B2` at `7D2`, and `22182E` at `747`, which the app sends as fallbacks. `015B` and `019A` at `7E2` did answer. It has no record of `2181`.
 
+### Hybrid sensor test
+
+The list in `HybridProbes.kt` holds every hybrid request the app already sends, plus 28 more from the same [OBDb signal set](https://github.com/OBDb/Lexus-ES-300h), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), shared under the same license. **Low**: OBDb marks all of the added ones as unconfirmed. The app does not decode them. It shows the raw bytes, so that a formula can be checked before a value appears in the app.
+
 ### Temperature limits
 
 The app calls a hybrid battery urgent from 50 °C and an inverter from 110 °C. Both are community figures, not Toyota limits for these cars:

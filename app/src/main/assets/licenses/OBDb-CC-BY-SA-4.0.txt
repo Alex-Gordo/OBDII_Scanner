@@ -1,10 +1,11 @@
-The extra engine readings for the Lexus ES 300h are adapted from the OBDb signal set
+The extra engine readings for the Lexus ES 300h and the request list of the
+hybrid sensor test are adapted from the OBDb signal set
 https://github.com/OBDb/Lexus-ES-300h by the OBDb contributors.
 
 License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
 https://creativecommons.org/licenses/by-sa/4.0/
 
 Changes: a selection of the readings, rewritten in Kotlin, with other names and rounding.
-The adapted definitions are shared under the same license. They are in Es300hEngineReads.kt and
-PIDS.md at https://github.com/Alex-Gordo/OBDII_Scanner.
+The adapted definitions are shared under the same license. They are in Es300hEngineReads.kt,
+HybridProbes.kt, and PIDS.md at https://github.com/Alex-Gordo/OBDII_Scanner.
 OBDb does not endorse this app. The data comes without any warranty.

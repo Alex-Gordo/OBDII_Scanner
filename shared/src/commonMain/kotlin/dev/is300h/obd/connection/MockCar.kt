@@ -19,6 +19,8 @@ internal class MockCar(
     var suspectedCodes: List<Int> = emptyList()
     var tick = 0
 
+    var standing = false // The demo car always drives, unless a test parks it.
+
     /** Codes of the brake control unit. Null when it does not know the question. */
     var brakeCodes: List<Int>? = emptyList()
 
@@ -36,6 +38,9 @@ internal class MockCar(
     /** The hybrid ECU hears its own header and the functional one. */
     val onHybridEcu: Boolean
         get() = profile.hybridSupported && (adapter.header == "7E2" || adapter.header == "7DF")
+
+    /** Standard readings come from the unit that was asked, or from the engine when everybody was. */
+    val standardId: String get() = if (adapter.header == "7E2") "7EA" else "7E8"
 
     /** The engine unit hears its UDS address only when it is asked for directly. */
     val onEngineUds: Boolean get() = adapter.header == "700"

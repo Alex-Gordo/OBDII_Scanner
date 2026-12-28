@@ -102,9 +102,10 @@ The classic **More** screen lists the tools. Trips and fuel cost are on the **Tr
 5. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently. The service connects only when nothing is connected or connecting. After a lost link it tries again, waiting 1 to 30 seconds between attempts, until you press **Cancel**. It does so only with auto-start on.
 6. **Battery health** — guided rest → hard acceleration (only when safe) → rest. A score needs cell readings at rest and under load. Without them the test reports "not enough data". The test stops if the connection ends. Saves dated scores, compares over time and across profiles, and can share a test certificate PDF. Score and outlook are local heuristics, not a dealer diagnosis or remaining-years prediction.
 7. **Used-car check** — one tap: MIL, readiness (`0101`), stored/pending/permanent DTCs, distance since clear (`0131`), hybrid snapshot. Share PDF or text.
-8. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh is estimated from pack current and voltage while the car moves with the engine off, because charging from the engine is not regen. It needs those community PIDs to respond.
-9. **Fuel cost in ₪** — liters from `015E` fuel rate, else MAF estimate. Price per liter is user-set. Default **7.00 ₪/L is a labelled placeholder**, not a claim about the current regulated 95-octane price. Yearly CSV export.
-10. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight bytes that change between two replies to the same request, annotate, export CSV. `7DF` asks every ECU. Any other header needs an allowed reply address, which is the header plus 8. The last 5,000 samples are kept. Read-only: modes 01/03/07/09/0A/13/21/22.
+8. **Hybrid sensor test** — run once, parked, in READY. It asks the car for every hybrid reading known from public lists and shows which ones it answers, with the raw bytes. Share the text file, and the app can later show the readings that work. It checks the speed before every few questions and stops when the car moves. It only reads, with the same requests on both hybrids. An answer does not prove that a value is right. The request list is adapted from [OBDb](https://github.com/OBDb/Lexus-ES-300h), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+9. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh is estimated from pack current and voltage while the car moves with the engine off, because charging from the engine is not regen. It needs those community PIDs to respond.
+10. **Fuel cost in ₪** — liters from `015E` fuel rate, else MAF estimate. Price per liter is user-set. Default **7.00 ₪/L is a labelled placeholder**, not a claim about the current regulated 95-octane price. Yearly CSV export.
+11. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight bytes that change between two replies to the same request, annotate, export CSV. `7DF` asks every ECU. Any other header needs an allowed reply address, which is the header plus 8. The last 5,000 samples are kept. Read-only: modes 01/03/07/09/0A/13/21/22.
 
 There is no cloud sync, and the app has no internet permission.
 
@@ -177,6 +178,7 @@ Still to do, with the Veepeak OBDCheck BLE+ in a car:
 - Verify IS 300h `2181` block count and formula, plus MG/inverter Mode 21 PIDs.
 - Verify ES 300h chemistry (NiMH vs Li-ion), headers (`7E2` vs `7D2`/`747`), mixed sense-block widths, and CGW behaviour.
 - On the ES 300h, open **All sensors** and compare the extra engine readings with what the engine is doing.
+- While parked in READY, run the **Hybrid sensor test** on each car and share the result. It shows which of the unproven hybrid readings exist.
 - Confirm whether `019A` answers on `7E2` for each car.
 - Confirm `015E` / `0110` support for fuel cost, and compare the fuel on the Statistics page with a full-tank refill.
 - Confirm that `0131` answers and moves with the odometer.

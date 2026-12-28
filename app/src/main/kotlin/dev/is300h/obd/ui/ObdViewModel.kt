@@ -17,6 +17,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<ObdUiState> = runtime.state
     internal val faults = runtime.faults
     internal val selfTests = runtime.selfTests
+    internal val hybridTest = runtime.hybridTest
 
     fun setProfile(profile: VehicleProfile) = runtime.setProfile(profile.id)
     fun setScreen(screen: AppScreen) = runtime.setScreen(screen)
