@@ -60,8 +60,8 @@ class ToolNavigationTest : AppUiTest() {
 
     @Test
     fun aSwitchCanBeTappedOnItsName() {
-        compose.onNodeWithText("Open on the dial").assertIsOff()
         open(AppScreen.SETTINGS)
+        compose.onNodeWithText("Open on the dial").assertIsOff()
         compose.onNodeWithText("Simulated gears").performScrollTo().assertIsOn().performClick()
         compose.onNodeWithText("Simulated gears").assertIsOff()
         assertFalse(state.engineGears)
@@ -77,13 +77,8 @@ class ToolNavigationTest : AppUiTest() {
     }
 
     @Test
-    fun theStatusBarStaysReadableOnTheBlackDial() {
+    fun theStatusBarStaysReadableOnTheDarkPages() {
         val window = compose.activity.window
-        val bars = WindowCompat.getInsetsController(window, window.decorView)
-        assertTrue("dark icons on the light screens", bars.isAppearanceLightStatusBars)
-        compose.mainClock.autoAdvance = false
-        runtime.display.setLfaCluster(true)
-        compose.mainClock.advanceTimeBy(1_000)
-        assertFalse("light icons on the dial", bars.isAppearanceLightStatusBars)
+        assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
     }
 }

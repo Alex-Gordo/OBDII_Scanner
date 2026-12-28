@@ -69,7 +69,7 @@ object SensorLimits {
     )
 
     fun engineLight(on: Boolean) =
-        if (on) Judgement(BAD, "The car reports a fault. See \"Why is the light on?\"") else Judgement(OK, "The car reports no fault")
+        if (on) Judgement(WATCH, "The car reports a fault. See \"Why is the light on?\"") else Judgement(OK, "The car reports no fault")
 
     fun codes(codes: List<DtcDecoder.Dtc>, incomplete: Boolean): Judgement = when {
         codes.any { DtcGuide.isUrgent(it.code) } -> Judgement(BAD, "At least one needs attention soon")

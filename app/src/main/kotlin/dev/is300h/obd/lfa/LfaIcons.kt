@@ -56,8 +56,11 @@ enum class LfaIcon(line: String = "", solid: String = "") {
     LOG(line = "M6 3.5 H14 L18 7.5 V20.5 H6 Z M14 3.5 V7.5 H18 M9 12 H15 M9 16 H15"),
     ;
 
-    internal val linePath = line.takeIf { it.isNotEmpty() }?.let { PathParser().parsePathString(it).toPath() }
-    internal val solidPath = solid.takeIf { it.isNotEmpty() }?.let {
-        PathParser().parsePathString(it).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd }
+    // Made at the first drawing, so the names of pages and icons also work where nothing can be drawn.
+    internal val linePath by lazy { line.takeIf { it.isNotEmpty() }?.let { PathParser().parsePathString(it).toPath() } }
+    internal val solidPath by lazy {
+        solid.takeIf { it.isNotEmpty() }?.let {
+            PathParser().parsePathString(it).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd }
+        }
     }
 }

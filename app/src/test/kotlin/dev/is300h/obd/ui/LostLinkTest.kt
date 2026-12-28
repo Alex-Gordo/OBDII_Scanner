@@ -3,7 +3,11 @@ package dev.is300h.obd.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import dev.is300h.obd.LexusObdApp
 import dev.is300h.obd.runtime.FakeAdapter
@@ -65,12 +69,13 @@ class LostLinkTest {
     }
 
     @Test
-    fun aLinkLostOnAClassicScreenSaysNotConnectedBackOnTheDial() {
+    fun aLinkLostOnAPageSaysNotConnectedBackOnTheDial() {
         connectOnTheDial()
-        for (label in listOf("Menu", "Settings", "Switch to classic UI")) {
-            compose.onNodeWithText(label).performClick()
-            settle()
-        }
+        // The first touch brings the tabs back.
+        compose.onRoot().performTouchInput { click(percentOffset(0.5f, 0.02f)) }
+        settle()
+        compose.onNodeWithText("Tools").performClick()
+        settle()
         loseTheLink()
         compose.onNodeWithText("Dial").performClick()
         settle()

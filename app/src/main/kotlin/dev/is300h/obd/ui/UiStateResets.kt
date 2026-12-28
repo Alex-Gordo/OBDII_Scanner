@@ -11,7 +11,7 @@ internal fun ObdUiState.withoutLiveReadings(): ObdUiState = copy(
 )
 
 /** The first screen after a car is connected. */
-internal fun ObdUiState.homeScreen(): AppScreen = if (profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD
+internal fun ObdUiState.homeScreen(): AppScreen = if (profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.SENSORS
 
 /** Start a connection clean, so demo or previous-car data cannot carry over. */
 internal fun ObdUiState.forNewConnection(): ObdUiState = withoutLiveReadings().copy(

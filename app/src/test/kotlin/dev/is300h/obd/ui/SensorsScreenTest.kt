@@ -63,7 +63,7 @@ class SensorsScreenTest : AppUiTest() {
     @Test
     fun theExtraSensorsAreOnlyReadWhileThePageIsOpen() {
         openWithDemo()
-        open(AppScreen.DASHBOARD)
+        open(AppScreen.TRIP)
         waitFor { state.checks.sensors.values.isEmpty() }
         assertTrue("the list of the car is kept", state.checks.sensors.supported.isNotEmpty())
     }

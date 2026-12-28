@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.unit.coerceAtMost
+import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 import kotlin.math.exp
 
@@ -28,6 +30,8 @@ internal fun rememberEnergyMotion(speedKmh: Int, powerKw: Double, flowing: Boole
     val speed by rememberUpdatedState(speedKmh.toFloat())
     val power by rememberUpdatedState(abs(powerKw).toFloat())
     LaunchedEffect(speedKmh > 0, flowing) {
+        // The phone can be set to show no animations.
+        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
         var shown = speed
         var last = withInfiniteAnimationFrameNanos { it }
         while (speed > 0 || shown > 0.5f || flowing) {

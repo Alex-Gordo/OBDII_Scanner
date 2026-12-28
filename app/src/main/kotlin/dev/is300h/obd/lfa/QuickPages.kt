@@ -22,9 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** One dot per page beside the dial. They show that a sideways swipe leads somewhere. */
+/** One dot per page beside the dial. */
 @Composable
-internal fun PageDots(menu: ClusterMenu, modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun PageDots(menu: ClusterMenu) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     ClusterMenu.entries.forEach { Box(Modifier.size(5.dp).background(if (it == menu) Ice else Line, CircleShape)) }
 }
 

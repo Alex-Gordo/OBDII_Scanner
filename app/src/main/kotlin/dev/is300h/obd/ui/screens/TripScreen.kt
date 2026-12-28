@@ -29,6 +29,7 @@ import dev.is300h.obd.ui.kit.ShareBar
 internal fun TripScreen(state: ObdUiState, viewModel: ObdViewModel, onStats: () -> Unit) = Page {
     val live = state.tripLive
     if (live == null) Text("Connect to start a trip.", color = Silver) else LiveTrip(live)
+    SectionTitle("Finished trips")
     PanelCard {
         Text(viewModel.monthFuelText(), color = Silver)
         Text("Weekly EV trend", color = Muted, fontSize = 12.sp)
@@ -54,11 +55,11 @@ private fun LiveTrip(trip: TripSummary) {
         Stat("FUEL", if (trip.fuelKnown) "%.2f".format(trip.fuelLiters) else "—", "L"),
         Stat("COST", trip.fuelCostIls?.let { "₪%.2f".format(it) } ?: "—", ""),
         Stat("AVERAGE", if (trip.fuelKnown && trip.distanceKm >= 0.5) "%.1f".format(trip.fuelLiters / trip.distanceKm * 100) else "—", "L/100"),
-        Stat("OFF, TIME", "%.0f".format(trip.evTimePct), "%"),
+        Stat("ENGINE OFF", "%.0f".format(trip.evTimePct), "% of time"),
         Stat("RECOVERED", num(trip.regenWh, 0), "Wh"),
         Stat("CHARGE", "${num(trip.socStart, 0)} → ${num(trip.socEnd, 0)}", "%"),
     )
-    if (trip.regenWh == null) Hint(trip.regenNote)
+    if (trip.regenWh == null) Hint("Recovered energy appears once the car has reported the battery's current and voltage during the trip.")
     if (!trip.fuelKnown) Hint("Fuel unknown: the car has not reported it.")
 }
 

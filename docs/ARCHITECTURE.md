@@ -6,7 +6,7 @@ How the app is put together, which rules hold it together, and where to change t
 
 ```mermaid
 flowchart TD
-    UI["Dial and classic screens<br/>lfa, ui"]
+    UI["Dial and pages<br/>lfa, ui"]
     SVC["Foreground service<br/>and Bluetooth auto-start"]
     RT["ObdRuntime<br/>one per process"]
     LOCAL["Storage, notifications,<br/>engine sound"]
@@ -80,7 +80,8 @@ Two boundaries matter when you add code:
 | --- | --- |
 | `runtime` | `ObdRuntime` and one class per part of the app |
 | `connection` | BLE and Classic SPP transports, device scan |
-| `ui`, `ui/screens`, `ui/audio` | State, view model, classic screens, and the host of the dial |
+| `ui`, `ui/screens`, `ui/audio`, `ui/energy` | State, view model, the pages, and the host of the dial |
+| `ui/kit`, `ui/theme` | The shared look of the pages: buttons, tiles, colours, fonts |
 | `lfa` | The drawing of the dial and its menus |
 | `service` | Foreground service and Bluetooth auto-start |
 | `store`, `logging`, `report` | Settings and CSV files, session log, PDF |
@@ -199,7 +200,7 @@ Each saved list is a header line and one line per item. A line that cannot be re
 
 ## The two user interfaces
 
-`ObdApp` shows either the dial or the classic screens. Both use the same view model and state. The app opens on the dial unless **Open on the dial** is off. `AppScreen` names the classic screens, and also tells the runtime which hybrid values are needed.
+`ObdApp` shows either the dial or the other pages. Both use the same view model and state. The app opens on the dial unless **Open on the dial** is off. `AppScreen` names the pages, and also tells the runtime which hybrid values are needed.
 
 Before the first connection, `LfaHost` feeds the dial with a made-up drive (`DemoReading.kt`) that does not use the runtime. The **Demo adapter** is something else: it is `MockObdTransport`, a simulated ELM327 and car, and it runs the real connection, polling, and decoding code. After any connection the made-up drive does not return.
 

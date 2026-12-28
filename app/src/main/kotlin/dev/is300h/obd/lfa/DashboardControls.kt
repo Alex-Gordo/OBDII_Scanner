@@ -22,7 +22,6 @@ internal fun BoxScope.DashboardControls(
 ) {
     val fade = Modifier.graphicsLayer { this.alpha = alpha }
     AlertChip(reading.activeAlerts.size, fade.padding(start = 4.dp, top = 6.dp)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
-    if (!landscape) PageDots(ClusterMenu.DASHBOARD, fade.align(Alignment.TopCenter).padding(top = 28.dp))
     if (reading.demo || !reading.connected) {
         val spot = if (landscape) {
             Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = StripHeight + 4.dp)

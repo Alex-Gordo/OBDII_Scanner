@@ -1,14 +1,8 @@
 package dev.is300h.obd.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.is300h.obd.stats.DrivingFacts
 import dev.is300h.obd.stats.DrivingStats
 import dev.is300h.obd.stats.SampleTrips
@@ -26,6 +19,9 @@ import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.StatsPeriod
 import dev.is300h.obd.ui.dayName
 import dev.is300h.obd.ui.hourOfDay
+import dev.is300h.obd.ui.kit.Choices
+import dev.is300h.obd.ui.kit.DialButton
+import dev.is300h.obd.ui.kit.Page
 import dev.is300h.obd.vehicle.VehicleProfiles
 
 /** What the saved trips add up to: totals, records, and a few facts. */
@@ -40,20 +36,19 @@ internal fun StatsScreen(state: ObdUiState) {
     val history = remember(state.trips, showsExample) {
         if (showsExample) SampleTrips.before(now, state.profile.id) else state.trips
     }
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Statistics", style = MaterialTheme.typography.titleMedium)
+    Page {
         if (history.isEmpty()) {
             Text("No trips yet. The app saves a trip each time it is connected to the car while you drive.")
-            OutlinedButton(onClick = {
+            DialButton("Show an example", {
                 example = true
                 // The example ends yesterday, so on the first of a month "This month" would be empty.
                 period = StatsPeriod.ALL
-            }) { Text("Show an example") }
-            return@Column
+            }, Modifier.fillMaxWidth())
+            return@Page
         }
         if (showsExample) {
             Text("Example numbers, not your driving.", color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = { example = false }) { Text("Hide the example") }
+            DialButton("Hide the example", { example = false })
         }
         Choices(StatsPeriod.entries.map { it to it.label }, period) { period = it }
         val cars = history.map { it.profileId }.distinct()
@@ -79,14 +74,4 @@ private fun Results(history: List<TripSummary>, period: StatsPeriod, now: Long, 
     if (facts.isNotEmpty()) StatsFacts(facts)
     StatsRecords(stats)
     StatsNotes()
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> Choices(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (value, label) ->
-            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) })
-        }
-    }
 }

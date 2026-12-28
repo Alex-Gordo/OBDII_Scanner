@@ -24,7 +24,7 @@ abstract class AppUiTest {
     protected val state get() = runtime.state.value
 
     init {
-        // These tests are about the classic screens. The app opens on the dial otherwise.
+        // These tests are about the pages. The app opens on the dial otherwise.
         runtime.display.setLfaCluster(false)
     }
 

@@ -2,10 +2,9 @@ package dev.is300h.obd.ui
 
 import dev.is300h.obd.lfa.LfaIcon
 
-/** Every page besides the dial. The first six have a tab, the others are tools. */
+/** Every page besides the dial. Connect opens from the header, the next four have a tab, the others are tools. */
 enum class AppScreen(val title: String, val icon: LfaIcon) {
     CONNECT("Connect", LfaIcon.LINK),
-    DASHBOARD("Live data", LfaIcon.GAUGE),
     OVERVIEW("Hybrid system", LfaIcon.HYBRID),
     HYBRID("Hybrid battery", LfaIcon.HV_BATTERY),
     TRIP("Trip and fuel", LfaIcon.TRIP),

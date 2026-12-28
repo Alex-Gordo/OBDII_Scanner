@@ -3,7 +3,9 @@ package dev.is300h.obd.ui.screens
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -15,16 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.lfa.LfaIcon
 import dev.is300h.obd.sensors.SensorBoard
 import dev.is300h.obd.sensors.SensorScan
 import dev.is300h.obd.sensors.StandardSensors
 import dev.is300h.obd.ui.ObdUiState
+import dev.is300h.obd.ui.kit.DialButton
 import dev.is300h.obd.ui.kit.SectionTitle
 import dev.is300h.obd.ui.kit.fadeEdge
 
 /** Every value the app can read from this car, coloured where a limit is known. */
 @Composable
-internal fun SensorsScreen(state: ObdUiState) {
+internal fun SensorsScreen(state: ObdUiState, onFaults: () -> Unit) {
     val board = remember(state.live, state.hybrid, state.checks, state.lastDtcs, state.dtcsIncomplete, state.alertSettings) {
         SensorBoard(
             state.live, state.hybrid, state.checks.sensors, state.checks.lightOn,
@@ -39,6 +43,9 @@ internal fun SensorsScreen(state: ObdUiState) {
             return@LazyColumn
         }
         item { SensorSummary(board) }
+        if (state.checks.lightOn == true) {
+            item { DialButton("Why is the light on?", onFaults, Modifier.fillMaxWidth().padding(top = 10.dp), icon = LfaIcon.ENGINE) }
+        }
         board.sections.forEach { section ->
             item(key = section.title) {
                 SectionTitle(section.title)

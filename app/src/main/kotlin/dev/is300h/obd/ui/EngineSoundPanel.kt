@@ -1,42 +1,24 @@
 package dev.is300h.obd.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.ui.kit.PanelCard
+import dev.is300h.obd.ui.kit.SectionTitle
 
+/** The simulated engine sound, for the Settings page and for the settings beside the dial. Both already scroll. */
 @Composable
-fun EngineSoundPanel(
-    state: ObdUiState,
-    viewModel: ObdViewModel,
-    dark: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    val label = if (dark) Color(0xFFE6EDF2) else MaterialTheme.colorScheme.onSurface
-    val muted = if (dark) Color(0xFF9AA7B2) else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        modifier
-            .fillMaxWidth()
-            // Both hosts already scroll. A second scroll inside them crashes the app.
-            .then(if (dark) Modifier.background(Color(0xE6080B10)).padding(12.dp) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text("Engine sound", color = label, style = MaterialTheme.typography.titleSmall)
-        EngineSourceControls(state, viewModel, label, muted)
-        EngineOutputControls(state, viewModel, label, muted)
-        EngineSyncControls(state, viewModel, label, muted)
-        if (state.engineAudioPaused) {
-            Text("Paused for a call or another audio prompt.", color = muted)
-        } else if (state.engineAudioDucked) {
-            Text("Ducked for a navigation prompt.", color = muted)
-        }
-        EnginePlayRules(state, viewModel, label, muted)
+fun EngineSoundPanel(state: ObdUiState, viewModel: ObdViewModel) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SectionTitle("Engine sound")
+    PanelCard { EngineSourceControls(state, viewModel) }
+    PanelCard { EngineOutputControls(state, viewModel) }
+    PanelCard { EngineSyncControls(state, viewModel) }
+    if (state.engineAudioPaused) {
+        Hint("Paused for a call or another audio prompt.")
+    } else if (state.engineAudioDucked) {
+        Hint("Ducked for a navigation prompt.")
     }
+    PanelCard { EnginePlayRules(state, viewModel) }
 }

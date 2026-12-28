@@ -35,6 +35,8 @@ import dev.is300h.obd.lfa.drawPanel
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
+import dev.is300h.obd.ui.arrive
+import dev.is300h.obd.ui.swipeTabs
 
 /** The pages behind the dial: a header, the chosen page on a panel like the dial's menu, and the tabs. */
 @Composable
@@ -56,7 +58,7 @@ internal fun ClassicScreens(state: ObdUiState, viewModel: ObdViewModel, onDial: 
     Row(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (low && !typing) ClassicRail(state.screen, onDial, viewModel::setScreen)
         Column(Modifier.weight(1f)) {
-            Column(Modifier.weight(1f).fillMaxWidth().drawBehind { drawPanel(landscape = false) }) {
+            Column(Modifier.weight(1f).fillMaxWidth().swipeTabs(state.screen, onDial, viewModel::setScreen).arrive(1).drawBehind { drawPanel(landscape = false) }) {
                 if (!low || !typing) {
                     val leaves = state.screen.isTool || state.screen == AppScreen.CONNECT
                     PageHeader(state, back.takeIf { leaves }, { pick(AppScreen.CONNECT) }, Modifier.padding(top = 14.dp))

@@ -36,7 +36,7 @@ private const val NODE = 4.5f
 @Composable
 internal fun EnergyScene(flow: PowerFlowState, speedKmh: Int, soc: Double?, rearDrive: Boolean, modifier: Modifier = Modifier) {
     val links = energyLinks(flow, rearDrive)
-    val strengths = links.map { animateFloatAsState(if (it.on) 1f else 0f, tween(450), label = "power") }
+    val strengths = links.map { animateFloatAsState(if (it.on) 1f else 0f, tween(if (it.on) 450 else 120), label = "power") }
     val motion = rememberEnergyMotion(speedKmh, flow.batteryKw ?: 0.0, links.any { it.on })
     val measurer = rememberTextMeasurer()
     val names = listOf("MG1", "MG2").map { measurer.measure(it, TextStyle(Silver, 11.sp, FontWeight.SemiBold)) }

@@ -2,7 +2,7 @@
 
 The app opens on the dial. Its look follows `docs/Mockups`, mainly `video.mp4`: a metal bezel, a slanted display font, a glowing trail behind the needle, and menus that push the dial aside. Everything is drawn in Compose. It uses no Lexus artwork.
 
-The classic screens are still there. **Menu → Settings → Switch to classic UI** opens them, and **Dial** at the top or the Back button returns. The **Open on the dial** switch on the classic Link screen and in More chooses which one the app opens on (`open_on_dial`, on by default).
+The other pages share its look. The same five tabs lead to all of them: **Dial**, **Hybrid**, **Battery**, **Trip**, and **Tools**. **Open on the dial** in **Tools → Settings** chooses whether the app starts on the dial or on a page (`open_on_dial`, on by default).
 
 ## Getting to a car
 
@@ -14,17 +14,21 @@ Until an adapter connects, the dial plays a demo drive. The **Connect** button s
 - **Trail:** blue at low revs, then amber, then red. It lags behind a fast needle and an electric streak fills the gap. The bezel glows red near the redline, and faintly when a warning lamp is lit.
 - **Side gauges:** coolant and fuel on the left, hybrid battery and 12 V on the right.
 - **Portrait only:** a charge / eco / power bar at the foot.
-- **Sport** (Menu → Settings) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
+- **Sport** (Tools → Settings, or the details beside the dial) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
 The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them.
 
-## Menus
+## Getting around
 
-**Portrait:** a slim row of tabs at the foot (Dial, Hybrid, Battery, Audio, Alerts, Trip, Settings) with one page above it. The menu takes two fifths of the screen, and the dial keeps nearly its full size. The connection is under Settings, and on the dashboard until a car is connected.
+- **Tabs:** at the foot of every page, or down the left side when the phone lies on its side. On the dial they fade away after five seconds, so it has the screen to itself. Any touch brings them back. They stay while a screen reader is on.
+- **Swipe:** a sideways swipe does the same as a tap on the next tab, or on the one before. A page opened from Tools is left with Back.
+- **Details beside the dial:** a tap on the dial moves it aside and opens Hybrid, Battery, Audio, Alerts, Trip, or Settings next to it. In portrait the arrows step through them, in landscape they are one list. Another tap on the dial, or Back, closes them.
+- **Alerts:** an amber sign with a number is at the top left while there are alerts, and opens them.
+- **Connection:** the small button at the top right of every page shows it and opens the Connect page. **Disconnect** is only there.
 
-**Landscape:** one list on the left. The chosen row opens in place.
+## The hybrid page
 
-Swiping sideways steps through the pages, and Back closes the menu.
+The Hybrid tab shows where the power goes: orange from the engine, blue from the electric motors, green into the battery. The wheels turn with the speed, slower than real ones, because real spokes seem to stand still on a screen. The bars run faster with more power. The IS drives its rear wheels and the ES its front wheels, and both show the outline of an IS. The picture stands still when the car does, and when Android is set to remove animations.
 
 ## Explanations
 
@@ -60,14 +64,17 @@ To save power, the bezel and scale are painted once and reused. Only the two lay
 
 | File | Role |
 | --- | --- |
-| `app/.../ui/LfaHost.kt` | Feeds the dial and handles Back, swipes, and leaving for other screens |
+| `app/.../ui/DialTabs.kt`, `PageMoves.kt` | Tabs on the dial, swipes, and the move between pages |
+| `app/.../ui/energy/` | The moving car on the hybrid page |
+| `app/.../ui/kit/`, `ui/theme/` | Buttons, tiles, and colours of all pages |
+| `app/.../ui/LfaHost.kt` | Feeds the dial and handles Back and leaving for other screens |
 | `app/.../ui/ClusterReadings.kt`, `DemoReading.kt` | Live and demo values |
 | `app/.../ui/ClusterExplanations.kt` | Alerts and battery score with their explanations |
 | `app/.../ui/ClusterSounds.kt` | The sound measurement on the Audio page |
 | `app/.../ui/ClusterMotion.kt`, `NeedleMotion.kt` | Start-up, menu slide, needle and trail |
 | `app/.../lfa/LfaCluster.kt` | Puts the layers together |
 | `app/.../lfa/Dial*.kt` | Bezel, scale, trail, streak, needle, readouts, and position |
-| `app/.../lfa/Menu*.kt` | Landscape list, portrait tabs, and the pages they open |
+| `app/.../lfa/Menu*.kt` | The details beside the dial |
 | `shared/.../cluster/Lfa*.kt` | Scale, start-up, slide, and light maths |
 
 The font is a subset of Saira (SIL Open Font License 1.1, text in `app/src/main/assets/licenses/Saira-OFL.txt`).

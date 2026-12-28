@@ -34,8 +34,16 @@ internal fun HeroRow(vararg values: HeroValue) = FlowRow(Modifier.fillMaxWidth()
     values.forEach {
         Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(it.label.uppercase(), color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
-            Text(it.value, Modifier.padding(top = 4.dp, bottom = 2.dp).height(with(LocalDensity.current) { 32.sp.toDp() }).wrapContentHeight(unbounded = true), color = it.tint, fontSize = 40.sp, lineHeight = 34.sp, style = Tight, fontFamily = LocalClusterFont.current, fontWeight = FontWeight.Bold, maxLines = 1)
+            HeroNumber(it.value, it.tint)
             Text(it.unit, color = Muted, fontSize = 13.sp)
         }
     }
 }
+
+@Composable
+internal fun HeroNumber(text: String, tint: Color = Color.White) = Text(
+    text,
+    Modifier.padding(top = 4.dp, bottom = 2.dp).height(with(LocalDensity.current) { 32.sp.toDp() }).wrapContentHeight(unbounded = true),
+    color = tint, fontSize = 40.sp, lineHeight = 34.sp, style = Tight,
+    fontFamily = LocalClusterFont.current, fontWeight = FontWeight.Bold, maxLines = 1,
+)

@@ -64,7 +64,7 @@ class SensorBoardTest {
         assertEquals("Not fully read" to SensorStatus.NO_LIMIT, partly.value to partly.status)
         val stored = board(light = true, codes = listOf(DtcDecoder.Dtc("P0420", DtcDecoder.Kind.STORED, "test")))
         assertEquals(SensorStatus.WATCH, stored.row("Fault codes").status)
-        assertEquals(SensorStatus.BAD, stored.row("Engine light").status)
+        assertEquals(SensorStatus.WATCH, stored.row("Engine light").status)
     }
 
     @Test

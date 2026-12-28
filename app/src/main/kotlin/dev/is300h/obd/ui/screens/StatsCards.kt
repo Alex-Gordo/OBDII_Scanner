@@ -1,20 +1,20 @@
 package dev.is300h.obd.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.fuel.FuelSettings
+import dev.is300h.obd.lfa.EvGreen
+import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.report.reportTime
 import dev.is300h.obd.stats.DrivingFacts
 import dev.is300h.obd.stats.DrivingStats
+import dev.is300h.obd.ui.kit.HeroRow
+import dev.is300h.obd.ui.kit.HeroValue
+import dev.is300h.obd.ui.kit.PanelCard
+import dev.is300h.obd.ui.kit.SectionTitle
 
 private const val NONE = "—"
 
@@ -22,6 +22,11 @@ private fun number(value: Double?, decimals: Int, unit: String) = value?.let { "
 
 @Composable
 internal fun StatsTotals(stats: DrivingStats, price: FuelSettings) = StatsCard("Totals") {
+    HeroRow(
+        HeroValue(stats.distanceKm.let { Fmt.fixed(it, 0) }, "km", "Distance"),
+        HeroValue(stats.journeys.toString(), " ", "Trips"),
+        HeroValue(Fmt.fixed(stats.engineOffPct, 0), "%", "Engine off", EvGreen),
+    )
     ValueRows(
         listOf(
             "Distance" to number(stats.distanceKm, 1, "km"),
@@ -36,11 +41,11 @@ internal fun StatsTotals(stats: DrivingStats, price: FuelSettings) = StatsCard("
         ),
     )
     if (stats.fuelLiters == null) {
-        Small("The car did not report its fuel use, so fuel is unknown.")
+        Hint("The car did not report its fuel use, so fuel is unknown.")
     } else if (stats.distanceKm - stats.fuelKnownKm >= 1) {
-        Small("Fuel is known for ${Fmt.fixed(stats.fuelKnownKm, 0)} of ${Fmt.fixed(stats.distanceKm, 0)} km.")
+        Hint("Fuel is known for ${Fmt.fixed(stats.fuelKnownKm, 0)} of ${Fmt.fixed(stats.distanceKm, 0)} km.")
     }
-    if (stats.fuelCostIls != null && price.priceIsPlaceholder) Small("The fuel price is a placeholder. Set yours in Settings.")
+    if (stats.fuelCostIls != null && price.priceIsPlaceholder) Hint("The fuel price is a placeholder. Set yours in Settings.")
     stats.missedKm?.takeIf { it > 0 }?.let {
         Text("About $it km more were driven while the app was not connected, according to the car's own counter.")
     }
@@ -62,24 +67,19 @@ internal fun StatsRecords(stats: DrivingStats) = StatsCard("Records") {
     rows.forEach { (label, value, atMs) ->
         Column {
             ValueRows(listOf(label to value))
-            Small(reportTime(atMs))
+            Hint(reportTime(atMs))
         }
     }
 }
 
 @Composable
-internal fun StatsNotes() = Small(
+internal fun StatsNotes() = Hint(
     "Only trips made with the app connected are counted. A trip is added when it ends. Fuel can be off by 5 to 15%. " +
         "km/h/s is the change of speed in one second, averaged over about three, so it is a rough value. These numbers have not been checked on a real car yet.",
 )
 
 @Composable
-private fun Small(text: String) = Text(text, style = MaterialTheme.typography.bodySmall)
-
-@Composable
-private fun StatsCard(title: String, content: @Composable () -> Unit) = Card(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        content()
-    }
+private fun StatsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    SectionTitle(title)
+    PanelCard(content = content)
 }

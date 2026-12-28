@@ -19,16 +19,15 @@ import dev.is300h.obd.lfa.Line
 import dev.is300h.obd.lfa.PanelTab
 import dev.is300h.obd.lfa.TabHeight
 import dev.is300h.obd.ui.AppScreen
+import dev.is300h.obd.ui.TabPages
 
-/** The pages with a tab, after the dial itself. No screen stands for the dial. */
-private val Tabs = listOf(AppScreen.OVERVIEW to "Hybrid", AppScreen.HYBRID to "Battery", AppScreen.TRIP to "Trip", AppScreen.MORE to "Tools")
-
+/** No screen stands for the dial. */
 private fun isOpen(tab: AppScreen, screen: AppScreen?) = screen == tab || (tab == AppScreen.MORE && screen?.isTool == true)
 
 @Composable
 private fun TabRow(screen: AppScreen?, onDial: () -> Unit, onScreen: (AppScreen) -> Unit, modifier: Modifier, sideways: Boolean) {
     PanelTab(LfaIcon.GAUGE, "Dial", screen == null, modifier, sideways = sideways, onClick = onDial)
-    Tabs.forEach { (tab, label) -> PanelTab(tab.icon, label, isOpen(tab, screen), modifier, sideways = sideways) { onScreen(tab) } }
+    TabPages.forEach { (tab, label) -> PanelTab(tab.icon, label, isOpen(tab, screen), modifier, sideways = sideways) { onScreen(tab) } }
 }
 
 /** The tabs at the foot of the pages, like those of the dial's menu. */
