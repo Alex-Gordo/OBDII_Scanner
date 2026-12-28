@@ -33,6 +33,7 @@ import dev.is300h.obd.lfa.LocalClusterFont
 import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.ObdUiState
+import dev.is300h.obd.ui.waitingForCar
 
 /** What this page is, in the letters of the dial, and on the right whether a car is there. A tool has a way back in front. */
 @Composable
@@ -61,7 +62,7 @@ private fun ConnectionChip(state: ObdUiState, onClick: () -> Unit) {
     val (text, tint) = when {
         state.connectedName?.startsWith("Demo") == true -> "Demo" to Amber
         state.connectedName != null -> "Connected" to EvGreen
-        state.connecting || state.linkLost -> "Connecting…" to Amber
+        state.waitingForCar -> "Connecting…" to Amber
         else -> "Connect" to Ice
     }
     val shape = RoundedCornerShape(10.dp)

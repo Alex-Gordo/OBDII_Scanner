@@ -31,7 +31,7 @@ internal fun HybridScreen(state: ObdUiState) = Page {
     Caveat()
     HeroRow(
         HeroValue(num(hybrid.socPercent, 0), "%", "Charge"),
-        HeroValue(num(hybrid.packPowerKw?.let(::abs), 1), "kW", if ((hybrid.packPowerKw ?: 0.0) < 0) "Going in" else "Coming out"),
+        HeroValue(num(hybrid.packPowerKw?.let(::abs), 1), "kW", hybrid.packPowerKw.let { if (it == null || abs(it) < 0.05) "Power" else if (it < 0) "Going in" else "Coming out" }),
         HeroValue(num(hybrid.packVoltageV, 0), "V", "Pack"),
     )
     StatGrid(

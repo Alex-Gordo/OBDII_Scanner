@@ -48,7 +48,7 @@ private fun LiveTrip(trip: TripSummary) {
     HeroRow(
         HeroValue("%.1f".format(trip.distanceKm), "km", "Distance"),
         HeroValue((trip.durationMs / 60_000).toString(), "min", "Time"),
-        HeroValue("%.0f".format(trip.evDistancePct), "%", "Engine off", EvGreen),
+        HeroValue(if (trip.distanceKm < 0.05) "—" else "%.0f".format(trip.evDistancePct), "% of distance", "Engine off", EvGreen),
     )
     ShareBar((trip.evDistancePct / 100).toFloat())
     StatGrid(
@@ -60,7 +60,7 @@ private fun LiveTrip(trip: TripSummary) {
         Stat("CHARGE", "${num(trip.socStart, 0)} → ${num(trip.socEnd, 0)}", "%"),
     )
     if (trip.regenWh == null) Hint("Recovered energy appears once the car has reported the battery's current and voltage during the trip.")
-    if (!trip.fuelKnown) Hint("Fuel unknown: the car has not reported it.")
+    Hint(if (trip.fuelKnown) "Fuel from ${trip.fuelSource}." else "Fuel unknown: the car has not reported it.")
 }
 
 private fun tripLine(trip: TripSummary): Pair<String, String> {

@@ -24,7 +24,7 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.HEALTH -> HealthScreen(state, viewModel)
         AppScreen.USEDCAR -> UsedCarScreen(state, viewModel)
         AppScreen.EXPLORER -> ExplorerScreen(state, viewModel)
-        AppScreen.ALERTS -> AlertsScreen(state, viewModel)
+        AppScreen.ALERTS -> AlertsScreen(state, viewModel) { onTool(AppScreen.FAULTS) }
         AppScreen.FAULTS -> FaultScreen(state, viewModel)
         AppScreen.SELFTESTS -> SelfTestScreen(state, viewModel)
         AppScreen.BATTERY12V -> StarterBatteryScreen(state)

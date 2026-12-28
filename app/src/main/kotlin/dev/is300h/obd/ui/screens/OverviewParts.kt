@@ -25,7 +25,7 @@ import kotlin.math.abs
 
 @Composable
 internal fun Headline(state: ObdUiState, flow: PowerFlowState) {
-    val words = energyWords(flow, (state.live.speedKmh ?: 0) >= 3)
+    val words = energyWords(flow, (state.live.speedKmh ?: 0) >= 3, (state.live.rpm ?: 0.0) >= 400)
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(words.title, color = words.tint, fontSize = 24.sp, lineHeight = 28.sp, fontFamily = LocalClusterFont.current, fontWeight = FontWeight.Bold)
         Text(words.text, color = Silver, fontSize = 14.sp, lineHeight = 18.sp)
@@ -43,7 +43,8 @@ internal fun Numbers(state: ObdUiState, flow: PowerFlowState) {
         if (rpm != null && rpm < 400) HeroValue("OFF", " ", "Engine", Muted) else HeroValue(num(rpm, 0), "r/min", "Engine"),
     )
     val direction = if (kw == null || abs(kw) < 0.3) "Battery power" else if (kw < 0) "Going into the battery" else "Coming from the battery"
-    ValueRows(listOf(direction to "${num(kw?.let(::abs), 1)} kW"))
+    val motor = if ((flow.mg2Kw ?: 0.0) < 0) "Motor MG2 recovers" else "Motor MG2 gives"
+    ValueRows(listOf(direction to "${num(kw?.let(::abs), 1)} kW", motor to "${num(flow.mg2Kw?.let(::abs), 1)} kW"))
 }
 
 @Composable

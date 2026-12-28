@@ -30,10 +30,6 @@ import kotlinx.coroutines.flow.first
 internal fun StarterBatteryScreen(state: ObdUiState) {
     val history = state.checks.resting.filter { it.profileId == state.profile.id }.sortedByDescending { it.timestampMs }
     Page {
-        Text(
-            "The small battery that wakes the car up. For a true reading, let the car stand for an hour or more, " +
-                "plug in the adapter, and connect before you start the car. The app then measures by itself.",
-        )
         val now = state.checks.plugVoltage
         when {
             now == null && state.connectedName != null -> Text("This adapter did not report a voltage.")
@@ -48,6 +44,10 @@ internal fun StarterBatteryScreen(state: ObdUiState) {
             history.isNotEmpty() -> RestingCard(history.first())
             else -> Text("No reading yet.")
         }
+        Hint(
+            "The small battery that wakes the car up. For a true reading, let the car stand for an hour or more, " +
+                "plug in the adapter, and connect before you start the car. The app then measures by itself.",
+        )
         SectionTitle("While the car is on")
         RunningCard(state.voltageTrend)
         SectionTitle("Over time")

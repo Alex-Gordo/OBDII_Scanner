@@ -15,6 +15,8 @@ fun ObdApp(viewModel: ObdViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The app opens on the dial, or on a page if that is switched off. Back or "Dial" returns to the dial.
     var visitingClassic by rememberSaveable { mutableStateOf(!state.lfaCluster) }
+    // Back leads to the dial if the app opens on it, or if the pages were reached from it.
+    var fromDial by rememberSaveable { mutableStateOf(state.lfaCluster) }
     var returnOnConnect by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.connectedName) {
         if (state.connectedName != null && returnOnConnect) {
@@ -30,6 +32,7 @@ fun ObdApp(viewModel: ObdViewModel) {
     val onDial = !visitingClassic
     SystemBars()
     if (onDial) {
+        fromDial = true
         LfaHost(
             state,
             viewModel,
@@ -49,7 +52,7 @@ fun ObdApp(viewModel: ObdViewModel) {
         )
         return
     }
-    BackHandler(enabled = state.lfaCluster) { visitingClassic = false }
+    BackHandler(enabled = fromDial) { visitingClassic = false }
     EngineDriveFeed(state, viewModel)
     ClassicScreens(state, viewModel, onDial = { visitingClassic = false })
 }

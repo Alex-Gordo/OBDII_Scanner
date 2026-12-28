@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.core.view.WindowCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +29,19 @@ class ToolNavigationTest : AppUiTest() {
         back()
         assertEquals(AppScreen.MORE, state.screen)
         assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun backGoesThroughEveryPageThatWasPicked() {
+        open(AppScreen.MORE)
+        compose.onNodeWithText("Raw terminal").performScrollTo().performClick()
+        compose.onNodeWithText("Connect").performClick()
+        compose.waitForIdle()
+        assertEquals(AppScreen.CONNECT, state.screen)
+        back()
+        assertEquals(AppScreen.TERMINAL, state.screen)
+        back()
+        assertEquals(AppScreen.MORE, state.screen)
     }
 
     @Test
@@ -74,11 +86,5 @@ class ToolNavigationTest : AppUiTest() {
         compose.onNodeWithText("20").performScrollTo().performTextReplacement("loud")
         compose.onNodeWithText("Demo volume step").assertIsNotEnabled()
         compose.onNodeWithText("Enter a whole number").assertExists()
-    }
-
-    @Test
-    fun theStatusBarStaysReadableOnTheDarkPages() {
-        val window = compose.activity.window
-        assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
     }
 }

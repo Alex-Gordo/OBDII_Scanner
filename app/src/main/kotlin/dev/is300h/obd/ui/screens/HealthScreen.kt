@@ -29,7 +29,7 @@ internal fun HealthScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     Text("Guided rest → load → rest test. Drive only when it is safe.")
     PanelCard {
         Text(state.healthInstruction)
-        Hint("Phase: ${state.healthPhase}")
+        Hint("Step: ${state.healthPhase.words}")
         val running = state.healthPhase != HealthPhase.IDLE && state.healthPhase != HealthPhase.DONE
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DialButton("Start", viewModel::startHealthTest, Modifier.weight(1f), enabled = state.connectedName != null, main = !running)
@@ -70,4 +70,12 @@ private fun LastResult(report: BatteryHealthReport, viewModel: ObdViewModel) = P
     if (report.score != null) DialButton("Share test certificate", {
         viewModel.exportHealthCertificate()?.let { context.share(viewModel, it, "application/pdf", "Share certificate") }
     }, Modifier.fillMaxWidth())
+}
+
+private val HealthPhase.words: String get() = when (this) {
+    HealthPhase.IDLE -> "not started"
+    HealthPhase.REST_BEFORE -> "1 of 3, at rest"
+    HealthPhase.LOAD -> "2 of 3, under load"
+    HealthPhase.REST_AFTER -> "3 of 3, at rest again"
+    HealthPhase.DONE -> "done"
 }

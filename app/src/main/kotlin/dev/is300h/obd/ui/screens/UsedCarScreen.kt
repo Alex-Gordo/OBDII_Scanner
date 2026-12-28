@@ -18,7 +18,7 @@ import dev.is300h.obd.ui.share
 internal fun UsedCarScreen(state: ObdUiState, viewModel: ObdViewModel) {
     val context = LocalContext.current
     Page {
-        Text("Reads stored/pending/permanent DTCs, readiness, MIL, distance since clear, and a hybrid snapshot. Codes are never cleared.")
+        Text("Reads all trouble codes, the engine light, unfinished self-tests, the distance since codes were cleared, and the hybrid battery. Nothing is cleared.")
         DialButton(if (state.checks.runningUsedCar) "Asking the car…" else "Run check", viewModel::runUsedCarCheck, Modifier.fillMaxWidth(), main = state.usedCar == null, enabled = state.connectedName != null && !state.checks.runningUsedCar)
         if (state.connectedName == null) Text("Connect to a car first.")
         state.usedCar?.let { report ->

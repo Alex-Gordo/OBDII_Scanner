@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,12 +20,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -35,23 +38,26 @@ import dev.is300h.obd.lfa.drawPanel
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
+import dev.is300h.obd.ui.StatusNote
 import dev.is300h.obd.ui.arrive
 import dev.is300h.obd.ui.swipeTabs
 
 /** The pages behind the dial: a header, the chosen page on a panel like the dial's menu, and the tabs. */
 @Composable
 internal fun ClassicScreens(state: ObdUiState, viewModel: ObdViewModel, onDial: () -> Unit) {
-    // Back from a tool returns to the screen it was picked from. A tool opened from the dial goes back to the dial.
-    var pickedTool by rememberSaveable { mutableStateOf<AppScreen?>(null) }
-    var pickedFrom by rememberSaveable { mutableStateOf(AppScreen.MORE) }
+    // Back goes through the pages that were picked from one another. The first may come from the dial or a tab.
+    var path by rememberSaveable { mutableStateOf(listOf<AppScreen>()) }
+    val picked = path.size > 1 && path.last() == state.screen
     fun pick(screen: AppScreen) {
-        pickedFrom = state.screen
-        pickedTool = screen
+        path = (if (picked) path else listOf(state.screen)) + screen
         viewModel.setScreen(screen)
     }
-    val picked = pickedTool == state.screen
-    BackHandler(enabled = picked) { viewModel.setScreen(pickedFrom) }
-    val back = { if (picked) viewModel.setScreen(pickedFrom) else onDial() }
+    fun stepBack() {
+        path = path.dropLast(1)
+        viewModel.setScreen(path.last())
+    }
+    BackHandler(enabled = picked) { stepBack() }
+    val back = { if (picked) stepBack() else onDial() }
     // The bars would take the little room that the keyboard leaves, on a phone on its side almost all of it.
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val low = LocalConfiguration.current.screenHeightDp < 480
@@ -63,8 +69,11 @@ internal fun ClassicScreens(state: ObdUiState, viewModel: ObdViewModel, onDial: 
                     val leaves = state.screen.isTool || state.screen == AppScreen.CONNECT
                     PageHeader(state, back.takeIf { leaves }, { pick(AppScreen.CONNECT) }, Modifier.padding(top = 14.dp))
                 }
-                AnimatedContent(state.screen, Modifier.weight(1f), transitionSpec = { pageChange() }, label = "page") { screen ->
-                    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) { ChosenScreen(state.copy(screen = screen), viewModel, ::pick) }
+                Box(Modifier.weight(1f)) {
+                    AnimatedContent(state.screen, transitionSpec = { pageChange() }, label = "page") { screen ->
+                        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) { ChosenScreen(state.copy(screen = screen), viewModel, ::pick) }
+                    }
+                    StatusNote(state, Modifier.align(Alignment.BottomCenter))
                 }
             }
             if (!low && !typing) ClassicTabs(state.screen, onDial, viewModel::setScreen)

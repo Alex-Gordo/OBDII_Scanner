@@ -30,8 +30,8 @@ internal fun LogScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     PanelCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatusTag(if (state.logging) "Logging…" else "Idle", if (state.logging) EvGreen else Muted)
-            state.lastLog?.let { Hint(it.name) }
         }
+        state.lastLog?.let { Hint(it.absolutePath) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DialButton("Start", viewModel::startLogging, Modifier.weight(1f), enabled = !state.logging && state.connectedName != null, main = !state.logging)
             DialButton("Stop", viewModel::stopLogging, Modifier.weight(1f), enabled = state.logging, main = state.logging)

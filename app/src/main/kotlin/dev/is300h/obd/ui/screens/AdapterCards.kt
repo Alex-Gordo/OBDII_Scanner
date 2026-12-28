@@ -18,6 +18,7 @@ import dev.is300h.obd.lfa.LfaIcon
 import dev.is300h.obd.lfa.Muted
 import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.ui.ObdUiState
+import dev.is300h.obd.ui.waitingForCar
 import dev.is300h.obd.ui.ObdViewModel
 import dev.is300h.obd.ui.kit.DialButton
 import dev.is300h.obd.ui.kit.PanelCard
@@ -25,8 +26,12 @@ import dev.is300h.obd.ui.kit.PanelCard
 /** The adapter in use. Letting it go is rare, for example to use it with another app, so the button lives only here. */
 @Composable
 internal fun CurrentLink(state: ObdUiState, onDisconnect: () -> Unit) {
-    val waiting = state.connecting || (state.linkLost && (state.autoStart || state.checks.carTest.running))
-    if (state.connectedName == null && !waiting) return
+    val waiting = state.waitingForCar
+    if (state.connectedName == null && !waiting) {
+        // Why a scan or a connection failed, and what to do about it.
+        if (state.status.isNotBlank()) Text(state.status, color = Silver)
+        return
+    }
     PanelCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             LfaGlyph(LfaIcon.LINK, if (waiting) Amber else EvGreen, size = 24.dp)

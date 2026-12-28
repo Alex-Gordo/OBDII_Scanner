@@ -36,10 +36,12 @@ internal fun ClassicTabs(screen: AppScreen?, onDial: () -> Unit, onScreen: (AppS
     Modifier.fillMaxWidth().height(TabHeight).drawBehind { drawLine(Line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
 ) { TabRow(screen, onDial, onScreen, Modifier.weight(1f).fillMaxHeight(), sideways = false) }
 
+internal val RailWidth = 76.dp
+
 /** The same tabs down the left side, where a phone on its side has room. */
 @Composable
 internal fun ClassicRail(screen: AppScreen?, onDial: () -> Unit, onScreen: (AppScreen) -> Unit) = Column(
-    Modifier.fillMaxHeight().width(76.dp).drawBehind { drawRail() },
+    Modifier.fillMaxHeight().width(RailWidth).drawBehind { drawRail() },
 ) { TabRow(screen, onDial, onScreen, Modifier.fillMaxWidth().weight(1f), sideways = true) }
 
 private fun DrawScope.drawRail() {

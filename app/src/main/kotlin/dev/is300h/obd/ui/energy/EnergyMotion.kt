@@ -35,6 +35,7 @@ internal fun rememberEnergyMotion(speedKmh: Int, powerKw: Double, flowing: Boole
         var shown = speed
         var last = withInfiniteAnimationFrameNanos { it }
         while (speed > 0 || shown > 0.5f || flowing) {
+            if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
             val now = withInfiniteAnimationFrameNanos { it }
             val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
             last = now

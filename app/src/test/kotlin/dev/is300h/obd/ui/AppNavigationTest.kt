@@ -3,7 +3,9 @@ package dev.is300h.obd.ui
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** The whole app: which screen opens first, and the ways between the dial and the pages. */
@@ -41,5 +43,21 @@ class AppNavigationTest : WholeAppTest() {
             settle(400)
             assertPage(screen)
         }
+    }
+
+    @Test
+    fun backReturnsToTheDialAlsoWhenTheAppOpensOnAPage() {
+        compose.runOnUiThread { viewModel.setLfaCluster(false) }
+        touch()
+        tap("Trip")
+        back()
+        assertDial()
+        assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun theStatusBarIsReadable() {
+        val window = compose.activity.window
+        assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
     }
 }

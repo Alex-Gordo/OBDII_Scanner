@@ -2,6 +2,8 @@ package dev.is300h.obd.ui
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -59,5 +61,17 @@ class ToolScreensTest : AppUiTest() {
         compose.onNodeWithText("Save thresholds").assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals(before.copy(blockDeltaV = 0.25), state.alertSettings)
+    }
+
+    @Test
+    fun theAlertsPageAgreesWithTheDial() {
+        connectDemo()
+        waitFor { state.checks.lightOn == true }
+        open(AppScreen.ALERTS)
+        compose.onNodeWithText("No active alerts").assertDoesNotExist()
+        for (alert in liveAlerts(state)) compose.onAllNodesWithText(alert.title, substring = true).onFirst().assertExists()
+        compose.onNodeWithText("Why is the light on?").performClick()
+        compose.waitForIdle()
+        assertEquals(AppScreen.FAULTS, state.screen)
     }
 }
