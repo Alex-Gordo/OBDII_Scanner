@@ -16,7 +16,8 @@ class SlowReadingsTest {
         val next = poller.poll(slowFrom = full)
 
         val sent = transport.sent.map { it.second }
-        val queries = (profile.hybridQueries + profile.powertrainQueries).map { it.request }
+        // One ECU after the other, in the order of the profile.
+        val queries = (profile.hybridQueries + profile.powertrainQueries).groupBy { it.requestHeader }.values.flatten().map { it.request }
         assertEquals(queries - skipped.toSet(), sent.filter { it in queries })
         assertTrue(full.temperaturesC.isNotEmpty())
         assertEquals(full.temperaturesC, next.temperaturesC)
