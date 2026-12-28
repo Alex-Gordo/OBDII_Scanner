@@ -2,6 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="trips.csv" />
+        <exclude domain="file" path="trip_running.csv" />
         <exclude domain="file" path="health.csv" />
         <exclude domain="file" path="audio.csv" />
         <exclude domain="file" path="battery12v.csv" />
@@ -9,6 +10,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="trips.csv" />
+        <exclude domain="file" path="trip_running.csv" />
         <exclude domain="file" path="health.csv" />
         <exclude domain="file" path="audio.csv" />
         <exclude domain="file" path="battery12v.csv" />

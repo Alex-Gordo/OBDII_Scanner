@@ -34,6 +34,8 @@ internal class FakeAdapter(
         private set
     val sent = mutableListOf<String>()
 
+    private var broken = false
+
     override suspend fun connect() {
         delay(connectMs)
         if (refuse) throw IOException("adapter is off")
@@ -51,7 +53,14 @@ internal class FakeAdapter(
             if (sent.last() == dropsAt) dropLink()
             throw IOException("link lost")
         }
+        if (broken) throw IOException("link lost")
         car.write(data)
+    }
+
+    /** Out of range: writes fail at once, and the link is reported lost. */
+    fun breakLink() {
+        broken = true
+        dropLink()
     }
 
     fun dropLink() {

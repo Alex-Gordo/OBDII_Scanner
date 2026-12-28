@@ -80,6 +80,7 @@ internal class Connector(
         explorer.cancel()
         parts.faults.cancel()
         parts.selfTests.cancel()
+        parts.reports.cancel()
         terminal.stop()
         watch.stop()
         parts.trips.finish()

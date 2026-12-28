@@ -29,7 +29,8 @@ internal class Reconnect(
                 delay(waitMs)
                 if (!wanted || !store.autoStart || core.link.session != null) return@launch
                 val next = saved.transport() ?: return@launch
-                if (connect(next)) return@launch
+                // The link can drop again before this attempt ends. Then there is no session, and nobody else retries.
+                if (connect(next) && core.link.session != null) return@launch
                 waitMs = (waitMs * 2).coerceAtMost(30_000L)
             }
         }

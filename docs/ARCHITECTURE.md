@@ -111,7 +111,7 @@ The scope has no exception handler. Start adapter work from a button with `launc
 
 BLE serial characteristics are found, not hardcoded. `BleSerialProfile` tries the services `FFF0`, `FFE0`, and `18F0` first, then any service with a notify and a write characteristic.
 
-When a link drops, the readings are cleared at once. With auto-start on and a saved adapter, `Reconnect` tries again after 1, 2, 4 seconds and so on, up to 30, until it works or the user cancels.
+When a link drops, the readings are cleared at once. With auto-start on and a saved adapter, `Reconnect` tries again after 1, 2, 4 seconds and so on, up to 30, until it works or the user cancels. A link that drops again during an attempt counts as a failed attempt.
 
 ## One poll cycle
 
@@ -173,6 +173,7 @@ The app has no internet permission and no cloud sync.
 | --- | --- |
 | Settings, saved adapter | SharedPreferences `obd` |
 | Trips, battery tests, 12 V readings, audio sessions | `trips.csv`, `health.csv`, `battery12v.csv`, `audio.csv` in app storage |
+| The trip in progress | `trip_running.csv`, replaced about once a minute. The next start moves it to `trips.csv` if the app was ended during a drive |
 | Session logs, reports, PDFs, exports | `logs/` in app storage, shared through a `FileProvider` |
 
 Android's own backup may copy the settings. The rules in `res/xml` keep the saved lists and `logs/` out of it. A new list needs an `<exclude>` there, and `BackupRulesTest` fails without one.

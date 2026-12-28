@@ -46,10 +46,10 @@ class AndroidStore(context: Context) {
         File(root, "health.csv"), HealthReportCodec::header, HealthReportCodec::encode, HealthReportCodec::decode,
     )
     private val trips = CsvFile(File(root, "trips.csv"), TripCodec::header, TripCodec::encode, TripCodec::decode)
+    private val running = RunningTrip(File(root, "trip_running.csv"), trips)
     private val audio = CsvFile(
         File(root, "audio.csv"), AudioSessionCodec::header, AudioSessionCodec::encode, AudioSessionCodec::decode,
     )
-
     private val resting = CsvFile(
         File(root, "battery12v.csv"), RestingVoltageCodec::header, RestingVoltageCodec::encode, RestingVoltageCodec::decode,
     )
@@ -58,7 +58,9 @@ class AndroidStore(context: Context) {
     fun loadResting(): List<RestingVoltage> = resting.load()
     fun saveHealth(report: BatteryHealthReport) = health.append(report)
     fun loadHealth(): List<BatteryHealthReport> = health.load()
-    fun saveTrip(trip: TripSummary) = trips.append(trip)
+    fun saveTrip(trip: TripSummary) = running.finish(trip)
+    fun saveRunningTrip(trip: TripSummary) = running.save(trip)
+    fun recoverTrip() = running.recover()
     fun loadTrips(): List<TripSummary> = trips.load()
     fun saveAudio(measurement: AudioMeasurement) = audio.append(measurement)
     fun loadAudio(): List<AudioMeasurement> = audio.load()

@@ -28,6 +28,19 @@ class DropWhileMeasuringTest {
     }
 
     @Test
+    fun aLinkLostAgainDuringAReconnectKeepsTrying() {
+        val adapters = FakeAdapters { FakeAdapter(dropsAt = "ATRV".takeIf { _ -> it in 1..2 }) }
+        val runtime = app.startRuntime(adapters)
+        runtime.connectDevice(VEEPEAK)
+        runFor(5_000)
+        adapters.created[0].dropLink()
+        runFor(30_000)
+        assertEquals(4, adapters.created.size)
+        assertNotNull(runtime.state.value.live.rpm)
+        assertFalse(runtime.state.value.linkLost)
+    }
+
+    @Test
     fun aDropAfterCancellingTheFirstMeasurementChangesNothing() {
         val adapters = FakeAdapters()
         val runtime = app.startRuntime(adapters)

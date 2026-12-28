@@ -23,7 +23,7 @@ internal fun lexusEs300h() = VehicleProfile(
     communitySourced = true,
     hasCentralGateway = true,
     expectedBlockCount = 17,
-    blockStyle = BlockDecodeStyle(5.0, 40.0),
+    blockStyle = BlockDecodeStyle(5.0, 40.0, minCount = 11),
     hybridQueries = listOf(
         HybridQuery("2181", "7E2", "7EA", "2181", HybridDecoderKind.MODE21_2181_BLOCKS),
         HybridQuery("2187", "7E2", "7EA", "2187", HybridDecoderKind.MODE21_2187_TEMPS),

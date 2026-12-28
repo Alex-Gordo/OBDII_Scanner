@@ -25,10 +25,9 @@ object ToyotaHybridDecoder {
      * Decode a 21 81 payload (`61 81` + data).
      *
      * Prius Gen 3 Torque layout, which this profile follows: block voltages are
-     * the leading 16-bit words (V01 at bytes A–B). The first word outside
-     * [style.minV, style.maxV] ends the block list. The next word is aux 12 V
-     * `(raw * 79.9 / 65535) - 40`, and the word after that is pack voltage
-     * `raw / 10`. Later words are not scanned as extra blocks.
+     * the leading 16-bit words (V01 at bytes A–B). [blockWords] finds where they
+     * end. The next word is aux 12 V `(raw * 79.9 / 65535) - 40`, and the word
+     * after that is pack voltage `raw / 10`. Later words are not scanned as extra blocks.
      *
      * IS 300h blocks are typically ~14.4 V (module pairs). ES 300h / TNGA NiMH
      * Techstream lists mix ~16 V and ~32 V sense blocks, so the ES profile uses
@@ -43,14 +42,10 @@ object ToyotaHybridDecoder {
             )
         }
         val data = payload.copyOfRange(2, payload.size)
-        val blocks = mutableListOf<Double>()
-        var i = 0
-        while (i + 1 < data.size) {
-            val asBlock = Hex.u16(data[i], data[i + 1]) * BLOCK_VOLTAGE_SCALE
-            if (asBlock !in style.minV..style.maxV) break
-            blocks += asBlock
-            i += 2
-        }
+        val words = List(data.size / 2) { Hex.u16(data[2 * it], data[2 * it + 1]) * BLOCK_VOLTAGE_SCALE }
+        val slots = blockWords(words, style)
+        val blocks = withoutEmptySlots(slots, style)
+        var i = 2 * slots.size
         var aux: Double? = null
         var pack: Double? = null
         if (i + 1 < data.size) {
@@ -64,7 +59,9 @@ object ToyotaHybridDecoder {
             val asPack = Hex.u16(data[i], data[i + 1]) / 10.0
             if (asPack in 100.0..400.0) pack = asPack
         }
-        return snapshotFromBlocks(blocks, "block", aux, pack, "2181")
+        val snapshot = snapshotFromBlocks(blocks, "block", aux, pack, "2181")
+        if (blocks.isEmpty() || blocks.size >= style.minCount) return snapshot
+        return snapshot.copy(pidStatus = mapOf("2181" to "ok (${blocks.size} of ${style.minCount})"))
     }
 
     fun payloadFromRaw(

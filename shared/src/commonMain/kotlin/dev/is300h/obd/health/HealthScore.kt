@@ -6,7 +6,13 @@ import kotlin.math.min
 
 object HealthScore {
     const val NOT_ENOUGH_DATA =
-        "Not enough data for a score. The test needs block voltages both at rest and under load."
+        "Not enough data for a score. The test needs block voltages at rest and while the battery drives the car hard."
+
+    /**
+     * Current out of the pack that counts as load, about 4.6 kW. The air conditioning of a parked
+     * car stays below it. Without this, a test done standing still would earn a good score.
+     */
+    const val MIN_LOAD_A = 20.0
 
     /**
      * Null unless both the rest and the load delta were measured: a missing
@@ -29,7 +35,7 @@ object HealthScore {
             return null to buildList {
                 add(NOT_ENOUGH_DATA)
                 if (restRel == null) add("Rest delta missing")
-                if (loadRel == null) add("Load delta missing — accelerate harder or check hybrid PIDs")
+                if (loadRel == null) add("Load delta missing — no block voltages at ${MIN_LOAD_A.toInt()} A or more. Accelerate harder or check hybrid PIDs")
             }
         }
         var score = 100.0
