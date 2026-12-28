@@ -1,8 +1,8 @@
-package dev.is300h.obd.hybridtest
+package dev.is300h.obd.cartest
 
-import dev.is300h.obd.hybridtest.HybridUnit.BATTERY
-import dev.is300h.obd.hybridtest.HybridUnit.CONTROL
-import dev.is300h.obd.hybridtest.HybridUnit.MOTORS
+import dev.is300h.obd.cartest.CarUnit.BATTERY
+import dev.is300h.obd.cartest.CarUnit.CONTROL
+import dev.is300h.obd.cartest.CarUnit.MOTORS
 
 /*
  * The definitions in this file are adapted from the OBDb signal set for the Lexus ES 300h:
@@ -12,7 +12,7 @@ import dev.is300h.obd.hybridtest.HybridUnit.MOTORS
  */
 
 /** Every hybrid reading the app already asks for, and the ones it could add if a car answers. Reads only. */
-internal val HYBRID_PROBES: List<HybridProbe> = probes(
+internal val HYBRID_PROBES: List<CarProbe> = probes(
     CONTROL,
     "015B" to "Battery charge",
     "019A" to "Hybrid system voltage and current",
@@ -75,5 +75,5 @@ internal val HYBRID_PROBES: List<HybridProbe> = probes(
     "227A76" to "Battery charge",
 )
 
-private fun probes(unit: HybridUnit, vararg requests: Pair<String, String>) =
-    requests.map { (request, name) -> HybridProbe(unit, request, name) }
+private fun probes(unit: CarUnit, vararg requests: Pair<String, String>) =
+    requests.map { (request, name) -> CarProbe(unit, request, name) }

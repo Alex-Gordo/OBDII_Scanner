@@ -33,6 +33,6 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.AUDIO -> AudioScreen(state, viewModel)
         AppScreen.STATS -> StatsScreen(state)
         AppScreen.SENSORS -> SensorsScreen(state)
-        AppScreen.HYBRIDTEST -> HybridTestScreen(state, viewModel)
+        AppScreen.CARTEST -> CarTestScreen(state, viewModel)
     }
 }

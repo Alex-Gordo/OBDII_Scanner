@@ -1,4 +1,4 @@
-package dev.is300h.obd.hybridtest
+package dev.is300h.obd.cartest
 
 import dev.is300h.obd.elm.SafetyFilter
 import dev.is300h.obd.vehicle.VehicleProfiles
@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ProbeResultTest {
-    private val charge = HybridProbe(HybridUnit.MOTORS, "221F5B", "Battery charge")
+    private val charge = CarProbe(CarUnit.MOTORS, "221F5B", "Battery charge")
 
     private fun of(raw: String) = ProbeResult.of(charge, raw).let { it.outcome to it.detail }
 
@@ -34,6 +34,13 @@ class ProbeResultTest {
     }
 
     @Test
+    fun aStandardQuestionMayBeAnsweredByAnyUnit() {
+        val coolant = CarProbe(CarUnit.STANDARD, "0105", "Coolant")
+        assertEquals("80", ProbeResult.of(coolant, "7E8037F0112\r7EA03410580\r\r>").detail)
+        assertEquals(ProbeOutcome.REFUSED, ProbeResult.of(coolant, "7E8037F0112\r\r>").outcome)
+    }
+
+    @Test
     fun theListIsSafeUniqueAndCoversWhatTheAppAsks() {
         val asked = HYBRID_PROBES.map { it.unit.requestId to it.request }
         assertEquals(asked.size, asked.toSet().size)
@@ -41,7 +48,7 @@ class ProbeResultTest {
             assertTrue(SafetyFilter.check(probe.request).allowed, probe.request)
             assertTrue(probe.request.take(2) in setOf("01", "21", "22"), probe.request)
         }
-        for (unit in HybridUnit.entries) assertTrue(SafetyFilter.checkHeader(unit.requestId).allowed && SafetyFilter.checkHeader(unit.replyId).allowed)
+        for (unit in CarUnit.entries) assertTrue(SafetyFilter.checkHeader(unit.requestId).allowed && SafetyFilter.checkHeader(unit.replyId).allowed)
         for (query in VehicleProfiles.ALL.flatMap { it.hybridQueries + it.powertrainQueries }) {
             assertTrue(query.requestHeader to query.request in asked, "${query.requestHeader} ${query.request}")
         }

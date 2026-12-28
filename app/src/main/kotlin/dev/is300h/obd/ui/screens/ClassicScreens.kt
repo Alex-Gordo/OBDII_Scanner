@@ -71,7 +71,7 @@ private fun ClassicTopBar(state: ObdUiState, viewModel: ObdViewModel, onDial: ()
             }
             if (state.connectedName != null) {
                 TextButton(onClick = viewModel::disconnect) { Text("Disconnect") }
-            } else if (state.connecting || (state.linkLost && state.autoStart)) {
+            } else if (state.connecting || (state.linkLost && (state.autoStart || state.checks.carTest.running))) {
                 TextButton(onClick = viewModel::disconnect) { Text("Cancel") }
             }
         },

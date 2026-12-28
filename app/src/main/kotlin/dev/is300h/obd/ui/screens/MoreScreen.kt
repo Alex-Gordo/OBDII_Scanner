@@ -18,13 +18,13 @@ internal fun MoreScreen(onTool: (AppScreen) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
         Text("Tools", style = MaterialTheme.typography.titleMedium)
         listOf(
+            AppScreen.CARTEST to "Test my car",
             AppScreen.SENSORS to "All sensors",
             AppScreen.STATS to "Statistics",
             AppScreen.FAULTS to "Why is the light on?",
             AppScreen.SELFTESTS to "Early engine warnings",
             AppScreen.BATTERY12V to "12 V battery",
             AppScreen.HEALTH to "Battery health test",
-            AppScreen.HYBRIDTEST to "Hybrid sensor test",
             AppScreen.USEDCAR to "Used-car check",
             AppScreen.EXPLORER to "CAN / PID explorer",
             AppScreen.ALERTS to "Alerts and thresholds",

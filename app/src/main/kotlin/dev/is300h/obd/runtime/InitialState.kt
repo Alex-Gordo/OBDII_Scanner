@@ -6,7 +6,9 @@ import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.EngineSoundPlayer
 import dev.is300h.obd.audio.NativeEngineSound
 import dev.is300h.obd.store.AndroidStore
+import dev.is300h.obd.store.CarTestFiles
 import dev.is300h.obd.ui.CarChecks
+import dev.is300h.obd.ui.CarTestState
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.vehicle.VehicleProfiles
 
@@ -30,7 +32,7 @@ internal fun initialUiState(context: Context, store: AndroidStore) = ObdUiState(
     engineOutputBluetooth = EngineSoundPlayer.snapshotOutput(context).bluetooth,
     alertSettings = store.alertSettings(),
     fuelSettings = store.fuelSettings(),
-    checks = CarChecks(resting = store.loadResting()),
+    checks = CarChecks(resting = store.loadResting(), carTest = CarTestState(saved = CarTestFiles(context).saved())),
     healthReports = store.loadHealth(),
     trips = store.loadTrips(),
     audioSessions = store.loadAudio(),

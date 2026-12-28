@@ -28,7 +28,7 @@ class ObdForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val runtime = (application as LexusObdApp).runtime
         val helper = NotificationHelper(this)
-        val notification = helper.tripNotification("Logging trip / watching adapter")
+        val notification = helper.tripNotification(recording = runtime.carTest.runs)
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 ServiceCompat.startForeground(

@@ -22,11 +22,12 @@ internal class ConnectionControl(
     private val store = core.store
     private val _state = core.state
     private val saved = SavedAdapter(store, transports)
-    val reconnect = Reconnect(core, saved) { next -> connectNow(next, persist = true) }
+    val reconnect = Reconnect(core, saved, { connector.carTest.runs }) { next -> connectNow(next, persist = true) }
     private val mutex = Mutex()
     private var connectJob: Job? = null
 
     fun connectMock() {
+        connector.carTest.finish()
         reconnect.wanted = false
         launchConnect(MockObdTransport(_state.value.profile, DEMO_CODES), persist = false)
     }
@@ -36,6 +37,7 @@ internal class ConnectionControl(
         val next = saved.transportFor(device, address) ?: return false
         saved.save(device)
         prepare()
+        connector.carTest.finish()
         launchConnect(next, persist = true)
         return true
     }
@@ -63,12 +65,13 @@ internal class ConnectionControl(
 
     private suspend fun connectNow(next: ObdTransport, persist: Boolean): Boolean = mutex.withLock {
         connector.open(next) {
-            reconnect.wanted = persist && store.autoStart
+            reconnect.wanted = persist
             connector.watch.start(next) { handleLinkDrop(next) }
         }
     }
 
     fun disconnect() {
+        connector.carTest.finish()
         reconnect.wanted = false
         reconnect.cancel()
         connectJob?.cancel()

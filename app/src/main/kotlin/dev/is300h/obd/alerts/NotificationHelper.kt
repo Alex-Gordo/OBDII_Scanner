@@ -32,11 +32,11 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
-    fun tripNotification(text: String) =
+    fun tripNotification(recording: Boolean) =
         NotificationCompat.Builder(context, CHANNEL_TRIP)
             .setSmallIcon(R.drawable.ic_stat_dial)
             .setContentTitle("Lexus Hybrid OBD")
-            .setContentText(text)
+            .setContentText(if (recording) "Recording the car test" else "Logging trip / watching adapter")
             .setOngoing(true)
             .setContentIntent(openApp())
             .build()

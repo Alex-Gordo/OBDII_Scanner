@@ -3,8 +3,8 @@ package dev.is300h.obd.runtime
 import dev.is300h.obd.connection.ObdTransport
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.elm.Elm327Session
-import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.forNewConnection
+import dev.is300h.obd.ui.homeScreen
 import dev.is300h.obd.ui.withoutLiveReadings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -22,6 +22,7 @@ internal class Connector(
     private val _state = core.state
     private val poll = PollLoop(core, parts)
     val watch = LinkWatch(core.scope)
+    val carTest = parts.carTest
 
     /** [onOpen] runs once the adapter answers, before the first reading. */
     suspend fun open(next: ObdTransport, onOpen: () -> Unit): Boolean {
@@ -45,6 +46,7 @@ internal class Connector(
             parts.trips.start()
             showConnected(next.displayName)
             poll.start()
+            carTest.resume()
             true
         } catch (cancelled: CancellationException) {
             terminal.stop()
@@ -71,7 +73,7 @@ internal class Connector(
             hadCar = true,
             connectedName = name,
             status = "Connected. Polling live data.",
-            screen = if (it.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.DASHBOARD,
+            screen = if (carTest.runs) it.screen else it.homeScreen(),
         )
     }
 
@@ -80,7 +82,7 @@ internal class Connector(
         explorer.cancel()
         parts.faults.cancel()
         parts.selfTests.cancel()
-        parts.hybridTest.cancel()
+        carTest.pause()
         parts.reports.cancel()
         terminal.stop()
         watch.stop()
