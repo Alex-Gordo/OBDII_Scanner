@@ -14,7 +14,9 @@ internal class SensorReadings(private val core: RuntimeCore, session: Elm327Sess
     suspend fun read(screen: AppScreen) {
         val before = core.state.value.checks.sensors
         val after = if (screen == AppScreen.SENSORS) {
-            engine.read(core.state.value.profile.engineReads, reader.read(before))
+            val standard = reader.read(before)
+            // A stuck adapter would cost one timeout for every command it takes to reach the engine unit.
+            if (reader.stalled) standard else engine.read(core.state.value.profile.engineReads, standard)
         } else {
             before.withoutValues()
         }

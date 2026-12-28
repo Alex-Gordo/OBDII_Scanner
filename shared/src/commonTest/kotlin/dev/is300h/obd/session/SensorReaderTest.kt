@@ -77,7 +77,9 @@ class SensorReaderTest {
         scan = reader.read(scan)
         assertEquals(1, transport.sent.count { it.second.startsWith("01") }, "${transport.sent}")
         assertEquals(1, scan.values.values.count { it == null })
+        assertTrue(reader.stalled, "so that nothing else is asked in this round")
         transport.silent = false
         assertTrue(reader.read(scan).values.size > scan.values.size, "the next round goes on")
+        assertTrue(!reader.stalled)
     }
 }
