@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.coerceAtMost
 import kotlin.math.abs
+import kotlin.math.exp
 
 /** How far the wheels, the road and the power have moved. Read only while drawing, so nothing else is redone. */
 @Stable
@@ -34,10 +35,10 @@ internal fun rememberEnergyMotion(speedKmh: Int, powerKw: Double, flowing: Boole
             val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
             last = now
             shown += (speed - shown) * (dt * 3f).coerceAtMost(1f)
-            // Slower than a real wheel. At true speed the spokes seem to stand still or turn backwards.
-            val turns = (shown / 40f).coerceAtMost(2f)
+            // Never a full turn in a second. At true speed the spokes seem to stand still or turn backwards.
+            val turns = 1f - exp(-shown / 45f)
             motion.wheelDegrees = (motion.wheelDegrees + turns * 360f * dt) % 360f
-            motion.road = (motion.road + turns * 47f * dt) % 1000f
+            motion.road = (motion.road + turns * 60f * dt) % 1000f
             motion.flow = (motion.flow + (14f + power.coerceAtMost(50f) * 0.8f) * dt) % 1000f
         }
     }

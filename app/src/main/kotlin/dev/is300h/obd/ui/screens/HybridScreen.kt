@@ -31,7 +31,7 @@ internal fun HybridScreen(state: ObdUiState) = Page {
     Caveat()
     HeroRow(
         HeroValue(num(hybrid.socPercent, 0), "%", "Charge"),
-        HeroValue(num(hybrid.packPowerKw, 1), "kW", "Power"),
+        HeroValue(num(hybrid.packPowerKw?.let(::abs), 1), "kW", if ((hybrid.packPowerKw ?: 0.0) < 0) "Going in" else "Coming out"),
         HeroValue(num(hybrid.packVoltageV, 0), "V", "Pack"),
     )
     StatGrid(
@@ -45,7 +45,7 @@ internal fun HybridScreen(state: ObdUiState) = Page {
     VoltageDiffLamp(hybrid.deltaBlockV ?: diff.pairDeltaV, diff)
     if (hybrid.mixedBlockWidths) Hint("Raw max−min ${fmt(hybrid.rawDeltaBlockV)} (mixed 16/32 V sense blocks).")
     if (hybrid.temperaturesC.isNotEmpty()) {
-        StatGrid(*hybrid.temperaturesC.map { Stat(it.name.uppercase(), num(it.celsius, 1), "°C") }.toTypedArray())
+        StatGrid(*hybrid.temperaturesC.map { Stat(it.name.replace("TB", "Battery ").uppercase(), num(it.celsius, 1), "°C") }.toTypedArray())
     }
     Blocks(hybrid)
     Sources(state)

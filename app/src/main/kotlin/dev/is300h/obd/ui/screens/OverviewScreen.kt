@@ -24,6 +24,7 @@ import dev.is300h.obd.pid.PowerFlowState
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.energy.EnergyScene
 import dev.is300h.obd.ui.energy.energyWords
+import dev.is300h.obd.ui.energy.withPullingAway
 import dev.is300h.obd.ui.kit.HeroRow
 import dev.is300h.obd.ui.kit.HeroValue
 import dev.is300h.obd.ui.kit.Page
@@ -39,7 +40,7 @@ internal fun OverviewScreen(state: ObdUiState) = Page {
         Text(GENERIC)
         return@Page
     }
-    val flow = PowerFlow.compute(state.live, state.hybrid)
+    val flow = PowerFlow.compute(state.live, state.hybrid).withPullingAway(state.live, state.hybrid)
     if (LocalConfiguration.current.screenWidthDp >= 720) {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(Modifier.weight(1.1f)) { Scene(state, flow) }
@@ -75,7 +76,7 @@ private fun Numbers(state: ObdUiState, flow: PowerFlowState) {
     HeroRow(
         HeroValue(num(hybrid.socPercent, 0), "%", "Battery"),
         HeroValue(state.live.speedKmh?.toString() ?: "—", "km/h", "Speed"),
-        if (rpm != null && rpm < 400) HeroValue("OFF", "r/min", "Engine", Muted) else HeroValue(num(rpm, 0), "r/min", "Engine"),
+        if (rpm != null && rpm < 400) HeroValue("OFF", " ", "Engine", Muted) else HeroValue(num(rpm, 0), "r/min", "Engine"),
     )
     val direction = if (kw == null || abs(kw) < 0.3) "Battery power" else if (kw < 0) "Going into the battery" else "Coming from the battery"
     ValueRows(listOf(direction to "${num(kw?.let(::abs), 1)} kW"))

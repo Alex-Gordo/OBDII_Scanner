@@ -46,13 +46,13 @@ internal fun EnergyScene(flow: PowerFlowState, speedKmh: Int, soc: Double?, rear
         scale(unit, unit, Offset.Zero) {
             drawRoad(motion.road)
             drawCar()
-            val driven = tint(0, 5, 6)
+            val driven = if (links[0].on && links[5].on) Silver else tint(0, 5, 6)
             drawWheel(RearWheel, motion.wheelDegrees, driven.takeIf { rearDrive })
             drawWheel(FrontWheel, motion.wheelDegrees, driven.takeIf { !rearDrive })
             links.forEach { drawTrack(it) }
             links.forEachIndexed { i, link -> drawPower(link, strengths[i].value, motion.flow) }
             node(EngineAt, tint(0, 1))
-            node(Mg1At, tint(2, 1))
+            node(Mg1At, tint(2, 7, 1))
             node(Mg2At, tint(3, 4, 5, 6))
             node(BatteryAt, tint(2, 4, 3))
             soc?.let { drawCharge(it.toFloat() / 100f) }
