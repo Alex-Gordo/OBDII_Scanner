@@ -48,7 +48,7 @@ internal fun HybridTestScreen(state: ObdUiState, viewModel: ObdViewModel) {
 private fun HybridTestAnswer(report: HybridTestReport) {
     val small = MaterialTheme.typography.bodySmall
     Text(report.headline, style = MaterialTheme.typography.titleMedium)
-    Text((if (report.demo) "Demo car, simulated · " else "") + "Checked ${reportTime(report.timestampMs)}", style = small)
+    Text((if (report.demo) "Demo car, simulated · " else "") + "${report.carName} · Checked ${reportTime(report.timestampMs)}", style = small)
     report.stop?.let { Text(it.text, color = MaterialTheme.colorScheme.error) }
     if (report.results.isNotEmpty()) {
         Text("An answer shows that the reading exists, not that its value is right. No answer is normal for many of them.", style = small)

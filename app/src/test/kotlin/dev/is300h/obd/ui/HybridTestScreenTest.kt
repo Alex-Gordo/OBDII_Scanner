@@ -25,6 +25,7 @@ class HybridTestScreenTest : AppUiTest() {
         assertNull(report.stop)
         assertEquals(report.total, report.results.size)
         compose.onNodeWithText(report.headline).assertExists()
+        compose.onNodeWithText("Demo car, simulated · ${VehicleProfiles.IS_300H_2019.displayName} · Checked", substring = true).assertExists()
         compose.onNodeWithText("Battery block voltages").assertExists()
         compose.onNodeWithText("Test again").assertIsEnabled()
         assertTrue(runtime.hybridTest.export()!!.readText().contains("DEMO"))
