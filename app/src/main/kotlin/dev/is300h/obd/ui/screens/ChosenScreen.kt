@@ -9,7 +9,7 @@ import dev.is300h.obd.ui.ObdViewModel
 import dev.is300h.obd.ui.audio.AudioScreen
 
 @Composable
-internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel) {
+internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (AppScreen) -> Unit) {
     val context = LocalContext.current
     when (state.screen) {
         AppScreen.CONNECT -> ConnectScreen(state, viewModel) {
@@ -19,7 +19,7 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel) {
         AppScreen.OVERVIEW -> OverviewScreen(state)
         AppScreen.HYBRID -> HybridScreen(state)
         AppScreen.TRIP -> TripScreen(state, viewModel)
-        AppScreen.MORE -> MoreScreen(viewModel)
+        AppScreen.MORE -> MoreScreen(onTool)
         AppScreen.TERMINAL -> TerminalScreen(state, viewModel)
         AppScreen.LOG -> LogScreen(state, viewModel)
         AppScreen.HEALTH -> HealthScreen(state, viewModel)

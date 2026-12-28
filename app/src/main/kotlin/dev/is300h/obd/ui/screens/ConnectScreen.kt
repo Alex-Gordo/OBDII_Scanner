@@ -12,20 +12,20 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.connection.DiscoveredDevice
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
+import dev.is300h.obd.ui.SwitchRow
 import dev.is300h.obd.vehicle.VehicleProfiles
 
 @Composable
 internal fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnectedHint: () -> Unit) {
+    val scan = rememberScanAction(viewModel)
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Vehicle profile", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -45,23 +45,17 @@ internal fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnect
                 color = MaterialTheme.colorScheme.tertiary,
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Auto-start trip log")
-            Switch(checked = state.autoStart, onCheckedChange = {
-                viewModel.setAutoStart(it)
-                if (it) onConnectedHint()
-            })
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Open on the dial")
-            Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = viewModel::startScan) { Text("Scan") }
-            Button(onClick = viewModel::stopScan) { Text("Stop") }
+        SwitchRow("Auto-start trip log", state.autoStart, {
+            viewModel.setAutoStart(it)
+            if (it) onConnectedHint()
+        })
+        SwitchRow("Open on the dial", state.lfaCluster, viewModel::setLfaCluster)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = scan, enabled = !state.scanning) { Text(if (state.scanning) "Scanning…" else "Scan") }
+            Button(onClick = viewModel::stopScan, enabled = state.scanning) { Text("Stop") }
             Button(onClick = viewModel::connectMock) { Text("Demo adapter") }
         }
-        Text("Bluetooth 12+: grant Scan, Connect, and Notifications. Classic Veepeak pairing PIN is usually 1234.")
+        Text("Android 12+: grant Scan, Connect, and Notifications. Classic Veepeak pairing PIN is usually 1234.")
         state.devices.forEach { DeviceCard(it, viewModel, onConnectedHint) }
         if (state.devices.isEmpty()) Text("No adapters yet. Demo adapter works without hardware.")
         if (state.devices.any { it.kind == TransportKind.CLASSIC_SPP && !it.bonded }) {

@@ -77,7 +77,7 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 
 1. Pick a vehicle profile: IS 300h (2019), ES 300h (2019+), or Generic OBD-II.
 2. Plug in the Veepeak, ignition/READY on.
-3. **Scan** and connect over BLE, or pair Classic SPP in Android Bluetooth settings (PIN usually `1234`) and connect.
+3. **Scan** and connect over BLE, or pair Classic SPP in Android Bluetooth settings (PIN usually `1234`) and connect. A scan asks for the Bluetooth permission when it is missing, says so when Bluetooth is off, and ends after 30 seconds.
 4. **Demo adapter** runs the same UI with simulated IS/ES/generic replies. After a short warm-up the demo cycles EV → assist → charge → regen so Overview and power-flow move. The demo car stores the code P0420, so the alerts and the fault check have something to show. Demo trips and battery scores are not saved, and demo reports are marked DEMO.
 5. In the classic screens, **Hyb** is a one-screen engine + hybrid view (ICE/MG RPM and torque, inverter temps, SOC, HV V/A/kW) plus a power-flow sketch. **HV** is the block monitor with a voltage-diff lamp. Missing PIDs show `no response`.
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked. After `ATZ` the app sets the adapter up again.

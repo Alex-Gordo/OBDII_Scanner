@@ -28,7 +28,9 @@ internal fun DrawScope.drawFace(c: Offset, r: Float, sport: Boolean) {
     )
     // Brushed sheen: faint light wedges turning around the centre.
     val sheen = if (sport) Color(0xFFFFB79A) else Color(0xFFBFD6E8)
-    drawCircle(
+    // From just past 3 o'clock to where the sheen ends. A full circle shows its seam there as a bright line on some GPUs.
+    val edge = r * BAND_OUT
+    drawArc(
         Brush.sweepGradient(
             0.00f to Color.Transparent,
             0.10f to sheen.copy(alpha = 0.09f),
@@ -39,8 +41,8 @@ internal fun DrawScope.drawFace(c: Offset, r: Float, sport: Boolean) {
             1.00f to Color.Transparent,
             center = c,
         ),
-        r * BAND_OUT,
-        c,
+        1f, 272f, true,
+        Offset(c.x - edge, c.y - edge), Size(edge * 2f, edge * 2f),
     )
     // Redline glow on the face.
     val redStart = LfaMath.needleDegrees(LfaMath.REDLINE)

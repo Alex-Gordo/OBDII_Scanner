@@ -10,7 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -22,9 +22,9 @@ import dev.is300h.obd.ui.ObdViewModel
 
 @Composable
 internal fun AlertsScreen(state: ObdUiState, viewModel: ObdViewModel) {
-    var hv by remember { mutableStateOf(state.alertSettings.hvTempC.toString()) }
-    var v12 by remember { mutableStateOf(state.alertSettings.twelveVoltLow.toString()) }
-    var delta by remember { mutableStateOf(state.alertSettings.blockDeltaV.toString()) }
+    var hv by rememberSaveable { mutableStateOf(state.alertSettings.hvTempC.toString()) }
+    var v12 by rememberSaveable { mutableStateOf(state.alertSettings.twelveVoltLow.toString()) }
+    var delta by rememberSaveable { mutableStateOf(state.alertSettings.blockDeltaV.toString()) }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Alerts", style = MaterialTheme.typography.titleMedium)
         Text("New DTCs are reported, never cleared. Hybrid thresholds use community PIDs.")

@@ -59,4 +59,14 @@ class UsedCarCheckTest {
         assertTrue(text(true).contains("DEMO"))
         assertTrue(!text(false).contains("DEMO"))
     }
+
+    @Test
+    fun numbersAreRoundedAndMissingOnesAreDashes() {
+        val none = emptyList<DtcDecoder.Dtc>()
+        val hybrid = HybridSnapshot(minBlockV = 14.339246509498741, socPercent = 57.254901960784316)
+        val report = UsedCarCheck.build(1, VehicleProfiles.IS_300H_2019, null, none, none, none, none, null, hybrid)
+        val text = report.toText("2026-12-28 07:05")
+        assertTrue(text.contains("min=14.339 max=— "), text)
+        assertTrue(text.contains("HV SOC: 57.3 %  pack — V"), text)
+    }
 }

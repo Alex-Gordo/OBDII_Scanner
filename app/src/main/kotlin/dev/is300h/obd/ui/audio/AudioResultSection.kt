@@ -1,7 +1,7 @@
 package dev.is300h.obd.ui.audio
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -34,11 +34,9 @@ internal fun AudioResultSection(
         Text("Grey bars are the previous measurement.", style = MaterialTheme.typography.bodySmall)
     }
     OutlinedTextField(label, onLabel, label = { Text("Session label") }, modifier = Modifier.fillMaxWidth())
-    AudioSystemPresets.SESSION_LABELS.chunked(2).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { presetLabel ->
-                FilterChip(selected = label == presetLabel, onClick = { onLabel(presetLabel) }, label = { Text(presetLabel) })
-            }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AudioSystemPresets.SESSION_LABELS.forEach { presetLabel ->
+            FilterChip(selected = label == presetLabel, onClick = { onLabel(presetLabel) }, label = { Text(presetLabel) })
         }
     }
     Button(onClick = { viewModel.saveAudioSession(label) }, modifier = Modifier.fillMaxWidth()) {

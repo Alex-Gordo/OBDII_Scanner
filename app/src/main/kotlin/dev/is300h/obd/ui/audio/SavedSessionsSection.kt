@@ -1,7 +1,7 @@
 package dev.is300h.obd.ui.audio
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +22,7 @@ internal fun SavedSessionsSection(state: ObdUiState, viewModel: ObdViewModel) {
     val sessions = state.audioSessions.filter { it.profileId == state.profile.id }
     sessions.reversed().forEach { session ->
         Text("${session.label} · ${reportTime(session.timestampMs)}")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { viewModel.selectAudioCompare(0, session.id) }) { Text("Compare A") }
             TextButton(onClick = { viewModel.selectAudioCompare(1, session.id) }) { Text("Compare B") }
             TextButton(
