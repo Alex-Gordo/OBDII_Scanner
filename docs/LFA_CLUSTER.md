@@ -38,7 +38,7 @@ Tap the battery score to see its meaning, each reason it is below 100, and a lin
 | --- | --- |
 | 12 V battery | a 12 V alert is active, or the live voltage is below 12.1 V |
 | Check engine | a new stored DTC alert is active |
-| Coolant | live coolant is at least 105 °C |
+| Coolant | live coolant is at least 105 °C. The phone also shows a notification. |
 
 One alert lights only its own lamp.
 

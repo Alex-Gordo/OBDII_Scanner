@@ -4,7 +4,7 @@ package dev.is300h.obd.alerts
 data class AlertAdvice(val meaning: String, val action: String)
 
 object AlertGuide {
-    /** Coolant at or above this lights the lamp on the dial. */
+    /** Coolant at or above this lights the lamp on the dial and sends a notification. */
     const val COOLANT_HOT_C = 105
 
     /** The dial's 12 V lamp. Slightly above the default notification threshold. */
@@ -18,6 +18,7 @@ object AlertGuide {
 
     fun explain(event: AlertEvent): AlertAdvice = when (event.kind) {
         AlertKind.NEW_DTC -> DtcGuide.explain(event.code)
+        AlertKind.COOLANT -> coolant
         AlertKind.HV_TEMP -> AlertAdvice(
             "The hybrid battery is warm. Heat ages it, and the car may limit electric power to protect it.",
             "Drive gently and cool the cabin, because the battery is cooled with cabin air. " +

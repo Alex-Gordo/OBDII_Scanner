@@ -38,7 +38,7 @@ class NotificationHelper(private val context: Context) {
             .setSmallIcon(R.drawable.ic_stat_dial)
             .setContentTitle(event.title)
             .setContentText(event.message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(event.message))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("${event.message}\n${AlertGuide.explain(event).action}"))
             .setAutoCancel(true)
             .setContentIntent(openApp())
             .build()
