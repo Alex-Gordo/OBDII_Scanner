@@ -32,11 +32,14 @@ Requirements: JDK 17+, Android SDK with platform 37. The native engine sound als
 ./gradlew :app:testDebugUnitTest
 ./gradlew assembleDebug
 ./gradlew :designshots:needlePlateCheck
+./scripts/check-file-length.sh
 ```
 
 `:app:testDebugUnitTest` includes tests of the connection logic and of the real screens. They run on the JVM with Robolectric and the demo adapter, so they need no phone or emulator. The first run downloads an Android image.
 
-GitHub Actions runs the same four steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
+`check-file-length.sh` fails when a code file has more than 100 lines. Split the file instead of raising the limit. Third-party code is not checked.
+
+GitHub Actions runs the same five steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 
