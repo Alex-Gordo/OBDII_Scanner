@@ -53,6 +53,8 @@ internal class ModuleReader(private val session: Elm327Session) {
         private fun udsCodes(answer: AssembledMessage): List<String>? {
             val data = answer.payload.drop(1).map(Hex::u8)
             if (!answer.complete || data.size < 2 || data[0] != 0x02 || (data.size - 2) % 4 != 0) return null
+            // A unit that tracks none of the requested states cannot say that there are no codes.
+            if (data[1] and ACTIVE == 0) return null
             return data.drop(2).chunked(4).mapNotNull { (a, b, _, status) ->
                 val code = DtcDecoder.decodePair(a, b) ?: return null
                 // A unit that ignores the filter also lists tests that merely have not run yet.
