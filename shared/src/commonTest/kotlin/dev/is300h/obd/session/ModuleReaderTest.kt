@@ -32,6 +32,7 @@ class ModuleReaderTest {
         val report = read(listOf(0x4200, 0x5241))
         assertEquals(listOf("C0200", "C1241"), report.of(CarModule.BRAKES).codes)
         assertTrue(report.faults.isEmpty())
+        assertEquals("The engine light is off, and the engine reported no codes. The brakes report C0200, C1241.", report.headline)
         assertContains(report.toText("now"), "Brakes (ABS): C0200, C1241")
     }
 

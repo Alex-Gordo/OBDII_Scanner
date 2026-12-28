@@ -21,14 +21,18 @@ data class FaultReport(
     val notParked: Boolean = false,
     val demo: Boolean = false,
 ) {
-    val headline: String get() {
+    /** Speaks for the engine and its light first, then for every other unit that has or may have codes. */
+    val headline: String get() = (listOf(engineHeadline()) + modules.mapNotNull { it.warning }).joinToString(" ")
+
+    private fun engineHeadline(): String {
         val codes = faults.filter { it.status == FaultStatus.CONFIRMED }.ifEmpty { faults }.joinToString { it.code }
         return when {
             lightOn == null && faults.isEmpty() -> "The car did not say whether its engine light is on."
             lightOn == null -> "The car reports $codes, but did not say whether its engine light is on."
-            lightOn && faults.isEmpty() -> "The engine light is on, but the car gave no code. Check again in a minute."
+            lightOn && faults.isEmpty() -> "The engine light is on, but the engine gave no code. Check again in a minute."
             lightOn -> "The engine light is on. The car reports $codes."
-            faults.isEmpty() -> "The engine light is off, and the car reported no codes."
+            faults.isEmpty() && incomplete -> "The engine light is off, but not every code list could be read."
+            faults.isEmpty() -> "The engine light is off, and the engine reported no codes."
             else -> "The engine light is off, but the car remembers $codes."
         }
     }

@@ -3,9 +3,9 @@ package dev.is300h.obd.faults
 import dev.is300h.obd.alerts.DtcGuide
 
 /** Control units with their own trouble codes. The addresses are community data, unverified on these cars. */
-enum class CarModule(val title: String, val requestId: String, val replyId: String) {
-    BRAKES("Brakes (ABS)", "7B0", "7B8"),
-    AIRBAGS("Airbags", "780", "788"),
+enum class CarModule(val title: String, val noun: String, val requestId: String, val replyId: String) {
+    BRAKES("Brakes (ABS)", "brakes", "7B0", "7B8"),
+    AIRBAGS("Airbags", "airbags", "780", "788"),
 }
 
 /** The codes of one control unit. Null codes mean that there was no usable answer, which is not "no faults". */
@@ -20,6 +20,13 @@ data class ModuleCodes(
         codes == null -> "Did not answer"
         codes.isEmpty() -> "No codes"
         else -> codes.joinToString()
+    }
+
+    /** What the headline must not leave out. Null when there is nothing to warn of. */
+    val warning: String? get() = when {
+        unclear != null -> "The ${module.noun} may have codes, but their answer was unclear."
+        codes.isNullOrEmpty() -> null
+        else -> "The ${module.noun} report ${codes.joinToString()}."
     }
 
     fun explained(): List<String> = codes.orEmpty().map { "$it: ${DtcGuide.explain(it).meaning}" } +
