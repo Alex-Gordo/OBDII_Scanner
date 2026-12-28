@@ -60,4 +60,17 @@ class ScanControlTest {
         assertFalse(state.scanning)
         assertFalse(state.status, state.status.startsWith("No adapters found"))
     }
+
+    @Test
+    fun anEndedScanLeavesTheStatusOfAStartingConnectionAlone() {
+        allow()
+        bluetooth.setEnabled(true)
+        runtime.scan.startScan()
+        runtime.connectMock()
+        assertTrue(state.connecting)
+        val status = state.status
+        runtime.scan.stopScan()
+        assertFalse(state.scanning)
+        assertEquals(status, state.status)
+    }
 }
