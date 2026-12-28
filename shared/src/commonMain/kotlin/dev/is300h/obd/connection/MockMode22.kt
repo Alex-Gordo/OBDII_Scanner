@@ -17,11 +17,11 @@ internal fun MockCar.mode22(cmd: String): String {
         "2210B2" -> reply22("7DA", cmd, temperature(d.invCoolantC))
         "227A76" -> reply22("74F", cmd, byteArrayOf((d.soc * 51.0 / 20.0).toInt().toByte()))
         "227A53" -> reply22("74F", cmd, byteArrayOf(0x00, 0x00, (d.packV / 4.0).toInt().coerceIn(0, 255).toByte()))
-        else -> NO_DATA
+        else -> engineReply(cmd)
     }
 }
 
-private fun MockCar.reply22(canId: String, cmd: String, data: ByteArray): String =
+internal fun MockCar.reply22(canId: String, cmd: String, data: ByteArray): String =
     frame(canId, byteArrayOf(0x62) + words(cmd.substring(2).toInt(16)) + data)
 
 private fun motor(rpm: Double, nm: Double): ByteArray = words(rpmWord(rpm), 0, 0, torqueWord(nm))

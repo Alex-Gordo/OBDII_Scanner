@@ -17,9 +17,10 @@ class SensorBoard(
     private val codesIncomplete: Boolean,
     private val settings: AlertSettings,
     private val hasHybrid: Boolean,
+    private val engineReads: List<EngineRead> = emptyList(),
 ) {
     val sections: List<SensorSection> = SensorGroup.entries.map { group ->
-        SensorSection(group.title, ownRows(group) + extraRows(group))
+        SensorSection(group.title, ownRows(group) + extraRows(group), EngineRead.NOTE.takeIf { group == SensorGroup.ENGINE_EXTRA })
     }.filter { it.rows.isNotEmpty() }
 
     fun rows(status: SensorStatus): List<SensorRow> = sections.flatMap { it.rows }.filter { it.status == status }
@@ -32,6 +33,7 @@ class SensorBoard(
             live(0x04, "Engine load", live.engineLoadPct, 0, "%"),
             live(0x11, "Throttle", live.throttlePct, 0, "%"),
         )
+        SensorGroup.ENGINE_EXTRA -> engineRows(engineReads, scan)
         SensorGroup.AIR_FUEL -> listOf(
             live(0x0F, "Intake air", live.intakeAirC?.toDouble(), 0, "°C"),
             live(0x10, "Air flow", live.mafGps, 1, "g/s"),

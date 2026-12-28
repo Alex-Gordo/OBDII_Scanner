@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import dev.is300h.obd.sensors.StandardSensors
+import dev.is300h.obd.vehicle.VehicleProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,5 +66,14 @@ class SensorsScreenTest : AppUiTest() {
         open(AppScreen.DASHBOARD)
         waitFor { state.checks.sensors.values.isEmpty() }
         assertTrue("the list of the car is kept", state.checks.sensors.supported.isNotEmpty())
+    }
+
+    @Test
+    fun theEsShowsItsExtraEngineReadings() {
+        runtime.setProfile(VehicleProfiles.ES_300H_2019.id)
+        connectDemo()
+        open(AppScreen.SENSORS)
+        waitFor { state.checks.sensors.engine.size == VehicleProfiles.ES_300H_2019.engineReads.size }
+        listOf("not yet confirmed on your car", "Engine oil pressure", "250 kPa", "Misfires, cylinder 2").forEach(::shows)
     }
 }

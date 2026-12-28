@@ -115,6 +115,7 @@ There is no cloud sync, and the app has no internet permission.
 - **Colour and word:** OK, Watch, or Not OK, with the limit next to it. Problems are named at the top.
 - **Only where a limit is known:** engine light, fault codes, coolant, hybrid battery temperature, inverter, 12 V, the gap between battery blocks, and the long-term fuel trim. Fault codes cover the engine and hybrid units, not brakes and airbags. They are general or owner figures, not Lexus limits. All other values stay without a verdict.
 - **Extra standard sensors:** the car is asked which Mode 01 readings it has (`0100`, `0120`, and so on). The page reads the ones it can decode, such as outside air, oil temperature, fuel trims, and odometer, a few in each round and only while it is open.
+- **Extra engine readings on the ES 300h:** oil pressure, electric coolant pump, thermostat and fan effort, fuel pressures, misfires per cylinder, and learned corrections. They answered on another 2019 ES 300h, not yet on the owner's car, so they get no verdict. Adapted from [OBDb](https://github.com/OBDb/Lexus-ES-300h), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [PIDS.md](PIDS.md).
 - **What your car offers:** the end of the page lists what this car does not have, and the raw bytes of readings that the app cannot decode yet.
 
 ### Statistics
@@ -175,6 +176,7 @@ Still to do, with the Veepeak OBDCheck BLE+ in a car:
 - Confirm BLE UART UUIDs, then Classic SPP pairing and RFCOMM.
 - Verify IS 300h `2181` block count and formula, plus MG/inverter Mode 21 PIDs.
 - Verify ES 300h chemistry (NiMH vs Li-ion), headers (`7E2` vs `7D2`/`747`), mixed sense-block widths, and CGW behaviour.
+- On the ES 300h, open **All sensors** and compare the extra engine readings with what the engine is doing.
 - Confirm whether `019A` answers on `7E2` for each car.
 - Confirm `015E` / `0110` support for fuel cost, and compare the fuel on the Statistics page with a full-tank refill.
 - Confirm that `0131` answers and moves with the odometer.

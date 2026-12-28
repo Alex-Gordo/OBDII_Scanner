@@ -164,6 +164,26 @@ The app polls `7E2` Mode 21 first, then `7D2` / `747` Mode 22 fallbacks. A silen
 | `747` | `221814` | Temps | Pelican mixed 16-bit / 8-bit; app uses `raw*255.9/65535-50` | Low | 6 |
 | `747` | `22181D` | Pack current | community `(raw-32768)/100` | Low | Corolla lists |
 
+### Extra engine readings (ES 300h, "All sensors" page)
+
+Asked at `700`, answered from `708`, service `22`. The definitions in this table are adapted from the [OBDb signal set for the Lexus ES 300h](https://github.com/OBDb/Lexus-ES-300h) (read on 28 December 2026), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This table and `Es300hEngineReads.kt` are shared under the same license. Changes: a selection, with other names and rounding.
+
+OBDb has recorded an answer to each of them on a 2019 ES 300h. **Medium** for 2019, **Low** for later years. Unverified on the owner's cars. `A` is the first byte after the request's echo.
+
+| Request | Signal | Formula |
+| --- | --- | --- |
+| `221074` | Engine oil pressure | `(256A+B)*10/128` kPa |
+| `221043` | Electric coolant pump, asked for and actual | `A*25`, `B*25` r/min |
+| `222829` | Electric thermostat effort | `A` % |
+| `221046` | Radiator fan effort | `A/2` % |
+| `221F6D` | High fuel pressure asked for and actual, low fuel pressure | `(256B+C)*10`, `(256D+E)*10`, `(256I+J)*10` kPa |
+| `2210A7` | Misfires, cylinders 1 to 4 | `A`, `B`, `C`, `D` |
+| `22105C` | Learned knock correction | `(256A+B)/32 - 1024` |
+| `22102A` | Learned fuel correction, idle to high load | `A*100/255 - 50` % and so on to `E` |
+| `22106C` | Distance since the 12 V battery was disconnected | `256A+B` km, stops at 65535 |
+
+OBDb also records what did not answer on that car: `221F5B`, `2210A1`, and `2210B2` at `7D2`, and `22182E` at `747`, which the app sends as fallbacks. `015B` and `019A` at `7E2` did answer. It has no record of `2181`.
+
 ### Temperature limits
 
 The app calls a hybrid battery urgent from 50 °C and an inverter from 110 °C. Both are community figures, not Toyota limits for these cars:
