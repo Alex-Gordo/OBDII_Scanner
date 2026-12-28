@@ -27,4 +27,4 @@ data class SensorRow(
     val note: String? get() = judgement?.note?.takeIf { value != null } ?: detail
 }
 
-data class SensorSection(val title: String, val rows: List<SensorRow>)
+data class SensorSection(val title: String, val rows: List<SensorRow>, val note: String? = null)

@@ -7,6 +7,7 @@ import dev.is300h.obd.elm.Fmt
 enum class SensorGroup(val title: String) {
     CAR("The car's own checks"),
     ENGINE("Engine"),
+    ENGINE_EXTRA("Engine, extra Lexus readings"),
     AIR_FUEL("Air, fuel and exhaust"),
     BATTERY("Hybrid battery"),
     MOTORS("Motors and inverter"),

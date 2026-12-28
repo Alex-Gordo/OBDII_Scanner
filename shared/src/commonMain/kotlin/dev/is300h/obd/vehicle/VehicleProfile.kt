@@ -1,5 +1,7 @@
 package dev.is300h.obd.vehicle
 
+import dev.is300h.obd.sensors.EngineRead
+
 /**
  * A vehicle profile tells the poller *where* to ask and *how* to decode.
  *
@@ -19,6 +21,8 @@ data class VehicleProfile(
     /** MG / inverter / extra SOC fallbacks. Polled on the overview and HV screens. */
     val powertrainQueries: List<HybridQuery> = emptyList(),
     val notes: List<String>,
+    /** Extra engine values, read only while the "All sensors" page is open. */
+    val engineReads: List<EngineRead> = emptyList(),
 )
 
 data class BlockDecodeStyle(

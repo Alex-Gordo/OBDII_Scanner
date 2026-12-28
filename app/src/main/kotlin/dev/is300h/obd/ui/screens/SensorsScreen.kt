@@ -26,6 +26,7 @@ internal fun SensorsScreen(state: ObdUiState) {
         SensorBoard(
             state.live, state.hybrid, state.checks.sensors, state.checks.lightOn,
             state.lastDtcs.takeIf { state.checks.codesRead }, state.dtcsIncomplete, state.alertSettings, state.profile.hybridSupported,
+            state.profile.engineReads,
         )
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -38,6 +39,7 @@ internal fun SensorsScreen(state: ObdUiState) {
         board.sections.forEach { section ->
             item(key = section.title) {
                 Text(section.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                section.note?.let { Text(it, style = small) }
             }
             items(section.rows, key = { "${section.title}/${it.name}" }) { SensorLine(it) }
         }

@@ -37,6 +37,9 @@ internal class MockCar(
     val onHybridEcu: Boolean
         get() = profile.hybridSupported && (adapter.header == "7E2" || adapter.header == "7DF")
 
+    /** The engine unit hears its UDS address only when it is asked for directly. */
+    val onEngineUds: Boolean get() = adapter.header == "700"
+
     fun frame(canId: String, payload: ByteArray): String = adapter.frame(canId, payload)
 
     fun blocks(): List<Double> = mockBlocks(profile, drive.blockSpreadV)

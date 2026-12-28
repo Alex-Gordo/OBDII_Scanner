@@ -124,6 +124,7 @@ When a link drops, the readings are cleared at once. With auto-start on and a sa
 | Slow hybrid values | Temperatures, inverter coolant, block resistance, fan mode | Every fourth cycle, and at once after a screen change |
 | Trouble codes and engine light | `03`, `07`, `0A`, Toyota `13`, `0101` | Every eighth cycle |
 | Extra standard sensors | `0100` and its follow-up lists once, then up to eight of the readings that the car offers | Every cycle, only while the "All sensors" page is open |
+| Extra engine values | Up to three `22` reads at `700`, for profiles with `engineReads`. One that never answered is not repeated until the page is opened again | Every cycle, only while the "All sensors" page is open |
 | Alerts, trip, log | None. They use the readings of this cycle | Every cycle |
 
 After each cycle the loop pauses for 250 ms, or 400 ms for a car that may have a central gateway.

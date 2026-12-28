@@ -45,6 +45,7 @@ internal fun lexusEs300h() = VehicleProfile(
         "CGW: requests usually pass through, but some ECUs/addresses differ and polling is slower. Use the raw terminal to explore.",
         "See PIDS.md for sources and confidence levels.",
     ),
+    engineReads = ES_300H_ENGINE_READS,
 )
 
 private fun tngaFallbackQueries(): List<HybridQuery> = listOf(
