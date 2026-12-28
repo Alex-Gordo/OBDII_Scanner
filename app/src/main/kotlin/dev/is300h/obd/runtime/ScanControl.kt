@@ -39,7 +39,9 @@ internal class ScanControl(core: RuntimeCore) {
         scanner.stop()
         _state.update {
             val result = if (it.devices.isEmpty()) "No adapters found. Plug it in, switch the ignition on, and scan again." else "Scan finished."
-            it.copy(scanning = false, status = if (it.connectedName == null) result else it.status)
+            // What a connection says matters more than how the scan ended.
+            val connection = it.connectedName != null || it.connecting || it.linkLost
+            it.copy(scanning = false, status = if (connection) it.status else result)
         }
         timeout?.cancel()
     }
