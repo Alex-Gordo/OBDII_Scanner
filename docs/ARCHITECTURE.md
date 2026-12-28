@@ -142,7 +142,7 @@ The adapter answers one command at a time, so there are two locks. `ElmLink` pai
 
 `CarTest` takes turns with the poll loop. Each turn reads engine speed and speed, and then does one of two things:
 
-- **Questions are open and the speed is 0:** it asks up to four new ones. A speed of 0 counts for two seconds, so a car that drives off gets no further new question. An empty reply gets one second try.
+- **Questions are open and the speed is 0:** it asks up to four new ones. A speed of 0 counts for two seconds, so a car that drives off gets no further new question. An empty reply gets one second try. Pointing the adapter at a control unit takes five commands. If that alone uses up the two seconds in three turns in a row, the questions to those units are left out (`TOO_SLOW`), and the page and the file say so.
 - **Otherwise:** it repeats up to six of the requests that this car has answered.
 
 `CarTest` does not belong to a connection. `Connector.close` pauses it and `Connector.open` resumes it, and `Reconnect` works without auto-start while it runs. `ConnectionControl` ends it when the user connects or disconnects. `CarTestRun` appends to the file after every turn. `StayAwake` holds a wake lock and the foreground service.

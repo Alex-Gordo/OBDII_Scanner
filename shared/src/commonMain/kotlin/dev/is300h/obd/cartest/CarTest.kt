@@ -25,11 +25,14 @@ class CarTest(
     val heardAtMs: Long get() = speed.heardAtMs
     val results: List<ProbeResult> get() = queue.results
     val left: Int get() = queue.left
+
+    /** Questions that a slow adapter leaves no time for. */
+    val leftOut: Int get() = queue.leftOut
     val recorded: Int get() = asker.recorded
 
     val step: CarTestStep get() = when {
         !speed.answering -> CarTestStep.NO_CAR
-        lists.done && left == 0 -> CarTestStep.RECORDING
+        lists.done && left == 0 -> if (leftOut > 0) CarTestStep.TOO_SLOW else CarTestStep.RECORDING
         speed.standing -> if (speed.moved) CarTestStep.CATCHING_UP else CarTestStep.ASKING
         speed.hidden -> CarTestStep.NO_SPEED
         !speed.known && !speed.moved -> CarTestStep.ASKING
@@ -61,6 +64,7 @@ class CarTest(
     private suspend fun askNew(session: Elm327Session) {
         val batch = queue.nextBatch()
         asker.select(session, batch.first().unit)
+        queue.reached(inTime = speed.fresh)
         for (probe in batch) {
             do {
                 // The car may have driven off since its speed was read, so the rest waits for the next turn.

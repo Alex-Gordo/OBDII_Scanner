@@ -7,6 +7,11 @@ internal class QuestionQueue {
     private val stalls = mutableMapOf<CarProbe, Int>()
     private val emptyOnce = mutableSetOf<CarProbe>()
     private var lastBatch = emptyList<CarProbe>()
+    private var lateTurns = 0
+
+    /** Questions given up because the adapter is too slow for them. */
+    var leftOut = 0
+        private set
 
     val left: Int get() = waiting.size
     val results: List<ProbeResult> get() = answers.values.toList()
@@ -36,6 +41,18 @@ internal class QuestionQueue {
         return true
     }
 
+    /**
+     * Notes whether the adapter was pointed at a control unit in time to ask it something. When that fails turn after
+     * turn, the questions that need it are left out, so that the others still get their turn.
+     */
+    fun reached(inTime: Boolean) {
+        lateTurns = if (inTime) 0 else lateTurns + 1
+        if (lateTurns < MAX_LATE) return
+        val before = left
+        waiting.removeAll { it.unit != CarUnit.STANDARD }
+        leftOut += before - left
+    }
+
     /** The car still answers, so its silence on the last few questions was real. */
     fun trustLastBatch() {
         lastBatch = emptyList()
@@ -61,6 +78,7 @@ internal class QuestionQueue {
     private companion object {
         const val PER_BATCH = 4
         const val MAX_STALLS = 3
+        const val MAX_LATE = 3
         val DOUBTFUL = setOf(ProbeOutcome.SILENT, ProbeOutcome.UNCLEAR)
     }
 }

@@ -24,7 +24,7 @@ internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private va
         get() = when (test.step) {
             CarTestStep.ASKING -> "Stay parked. Asking the car everything once."
             CarTestStep.NO_CAR -> "No answer from the car. Is it in READY?"
-            CarTestStep.NO_SPEED, CarTestStep.RECORDING -> "You can drive. Recording the car test."
+            CarTestStep.NO_SPEED, CarTestStep.TOO_SLOW, CarTestStep.RECORDING -> "You can drive. Recording the car test."
             CarTestStep.CATCHING_UP, CarTestStep.MOVING -> "Recording the car test."
         }
 
@@ -36,6 +36,7 @@ internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private va
     fun save(): Boolean = runCatching { file.appendText(unsaved.toString()) }.onSuccess { unsaved.clear() }.isSuccess
 
     fun close(end: CarTestEnd) {
+        if (test.leftOut > 0) note("Left out, because the adapter is too slow: ${test.leftOut}")
         unsaved.append(CarTestText.summary(test.results, test.left, end))
         save()
     }
@@ -73,6 +74,7 @@ internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private va
         startedMs = startedMs,
         elapsedMs = sinceStart(),
         left = test.left,
+        leftOut = test.leftOut,
         recorded = test.recorded,
         results = test.results,
         ended = null,
