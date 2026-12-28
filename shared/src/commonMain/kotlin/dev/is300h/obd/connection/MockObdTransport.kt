@@ -45,6 +45,9 @@ class MockObdTransport(
     /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
     var silentPids: Set<Int> by car::silentPids
 
+    /** Codes the car only suspects (Mode 07). Its engine light stays off for these. */
+    var suspectedCodes: List<Int> by car::suspectedCodes
+
     /** The adapter works but gets nothing from the car, for example with the ignition off. */
     var unreachableCar: Boolean = false
 

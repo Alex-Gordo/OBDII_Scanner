@@ -51,7 +51,7 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         alerts = liveAlerts(state),
         warnBattery = state.alerts.any { it.kind == AlertKind.TWELVE_VOLT } ||
             ((live.controlModuleVoltage ?: hybrid.auxBatteryV)?.let { it < AlertGuide.TWELVE_VOLT_LAMP } == true),
-        warnCheckEngine = state.alerts.any { it.kind == AlertKind.NEW_DTC },
+        warnCheckEngine = state.checks.lightOn ?: state.alerts.any { it.kind == AlertKind.NEW_DTC },
         warnCoolant = (live.coolantC ?: 0) >= AlertGuide.COOLANT_HOT_C,
     )
 }

@@ -26,6 +26,7 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel) {
         AppScreen.USEDCAR -> UsedCarScreen(state, viewModel)
         AppScreen.EXPLORER -> ExplorerScreen(state, viewModel)
         AppScreen.ALERTS -> AlertsScreen(state, viewModel)
+        AppScreen.FAULTS -> FaultScreen(state, viewModel)
         AppScreen.SETTINGS -> SettingsScreen(state, viewModel)
         AppScreen.AUDIO -> AudioScreen(state, viewModel)
     }

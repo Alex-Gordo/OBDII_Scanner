@@ -39,6 +39,7 @@ data class ObdUiState(
     val alerts: List<AlertEvent> = emptyList(),
     val lastDtcs: List<DtcDecoder.Dtc> = emptyList(),
     val dtcsIncomplete: Boolean = false,
+    val checks: CarChecks = CarChecks(),
     val fuelSettings: FuelSettings = FuelSettings(),
     val healthPhase: HealthPhase = HealthPhase.IDLE,
     val healthInstruction: String = "Park safely. Start the guided test when ready.",

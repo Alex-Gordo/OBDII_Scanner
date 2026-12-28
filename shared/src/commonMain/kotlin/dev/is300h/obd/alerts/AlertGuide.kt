@@ -16,6 +16,11 @@ object AlertGuide {
             "Never open the coolant cap while it is hot.",
     )
 
+    val engineLight = AlertAdvice(
+        "The car has switched its engine light on, but has not given this app a trouble code.",
+        "Run the \"Why is the light on?\" check. If the light flashes or the car drives oddly, stop safely.",
+    )
+
     fun explain(event: AlertEvent): AlertAdvice = when (event.kind) {
         AlertKind.NEW_DTC -> DtcGuide.explain(event.code)
         AlertKind.COOLANT -> coolant

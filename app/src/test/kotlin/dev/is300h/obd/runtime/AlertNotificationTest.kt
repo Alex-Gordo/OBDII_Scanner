@@ -19,12 +19,29 @@ import org.robolectric.Shadows.shadowOf
 class AlertNotificationTest {
     private val app = ApplicationProvider.getApplicationContext<LexusObdApp>()
 
+    private fun shown(): List<Notification> {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        return shadowOf(manager).allNotifications.filter { it.channelId == NotificationHelper.CHANNEL_ALERTS }
+    }
+
+    @Test
+    fun theDemoCarsCodeSaysItIsADemo() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val runtime = ObdRuntime(app)
+        runtime.connectMock()
+        runFor(30_000)
+        val code = shown().single { "P0420" in it.extras.getString(Notification.EXTRA_TITLE).orEmpty() }
+        assertTrue(code.extras.getString(Notification.EXTRA_TITLE)!!.startsWith("DEMO: "))
+        assertTrue(code.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("not your car"))
+        assertTrue(shown().all { it.extras.getString(Notification.EXTRA_TITLE)!!.startsWith("DEMO: ") })
+        runtime.disconnect()
+    }
+
     @Test
     fun aHotEngineReachesThePhoneWithWhatToDo() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationHelper(app).notifyAlert(AlertEvent(AlertKind.COOLANT, "Engine coolant hot", "Reading 108 °C.", 1L))
-        val manager = app.getSystemService(NotificationManager::class.java)
-        val shown = shadowOf(manager).allNotifications.single { it.channelId == NotificationHelper.CHANNEL_ALERTS }
+        val shown = shown().single()
         assertEquals("Engine coolant hot", shown.extras.getString(Notification.EXTRA_TITLE))
         assertTrue(shown.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("stop somewhere safe"))
     }

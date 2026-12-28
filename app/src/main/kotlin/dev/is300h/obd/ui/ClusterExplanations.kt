@@ -8,6 +8,7 @@ import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthStory
 import dev.is300h.obd.lfa.ClusterAlert
 import dev.is300h.obd.lfa.ClusterHealth
+import dev.is300h.obd.pid.Mode01Decoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -31,6 +32,14 @@ internal fun liveAlerts(state: ObdUiState): List<ClusterAlert> {
                 "HIGH", "Engine coolant hot", "Reading $it °C. The lamp lights from ${AlertGuide.COOLANT_HOT_C} °C.",
                 AlertGuide.coolant.meaning, AlertGuide.coolant.action, "Happening now",
             )
+        },
+        // A code explains the light by itself.
+        state.checks.lightOn?.takeIf { on -> on && state.alerts.none { it.kind == AlertKind.NEW_DTC } }?.let {
+            val advice = AlertGuide.engineLight
+            // The light is the last answer, so it outlives the connection. Live values do not.
+            val answering = state.connectedName != null && state.live != Mode01Decoder.LiveSample()
+            val seen = if (answering) "Happening now" else "On when the car last answered"
+            ClusterAlert("HIGH", "Engine light on", "The car reports no code yet.", advice.meaning, advice.action, seen)
         },
         (state.live.controlModuleVoltage ?: state.hybrid.auxBatteryV)
             ?.takeIf { it < AlertGuide.TWELVE_VOLT_LAMP && state.alerts.none { alert -> alert.kind == AlertKind.TWELVE_VOLT } }

@@ -19,6 +19,7 @@ internal fun MoreScreen(viewModel: ObdViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
         Text("Tools", style = MaterialTheme.typography.titleMedium)
         listOf(
+            AppScreen.FAULTS to "Why is the light on?",
             AppScreen.HEALTH to "Battery health test",
             AppScreen.USEDCAR to "Used-car check",
             AppScreen.EXPLORER to "CAN / PID explorer",

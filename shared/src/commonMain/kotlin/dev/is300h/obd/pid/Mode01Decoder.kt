@@ -52,11 +52,12 @@ object Mode01Decoder {
             0x0C -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 4.0 else null
             0x0D -> data.getOrNull(0)?.let { Hex.u8(it).toDouble() }
             0x42 -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 1000.0 else null
-            // MAF g/s, fuel rate L/h, distance since codes cleared km — SAE J1979.
+            // MAF g/s, fuel rate L/h, warm-ups since codes cleared, engine run time s,
+            // distance with the light on km, distance since codes cleared km — SAE J1979.
             0x10 -> if (data.size >= 2) Hex.u16(data[0], data[1]) / 100.0 else null
             0x5E -> if (data.size >= 2) Hex.u16(data[0], data[1]) * 0.05 else null
-            0x31 -> if (data.size >= 2) Hex.u16(data[0], data[1]).toDouble() else null
-            0x1F -> if (data.size >= 2) Hex.u16(data[0], data[1]).toDouble() else null
+            0x30 -> data.getOrNull(0)?.let { Hex.u8(it).toDouble() }
+            0x1F, 0x21, 0x31 -> if (data.size >= 2) Hex.u16(data[0], data[1]).toDouble() else null
             else -> null
         }
     }

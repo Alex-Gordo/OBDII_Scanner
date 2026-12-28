@@ -30,9 +30,10 @@ class ExplanationScreenTest {
     val compose = createComposeRule()
 
     private var tests = 0
+    private var faultChecks = 0
 
     private fun show(menu: ClusterMenu, reading: ClusterReading) = compose.setContent {
-        LfaCluster(reading, ClusterPose(slide = 1f, menu = menu), actions = ClusterActions(onBatteryTest = { tests++ }))
+        LfaCluster(reading, ClusterPose(slide = 1f, menu = menu), actions = ClusterActions(onBatteryTest = { tests++ }, onFaultCheck = { faultChecks++ }))
     }
 
     @Test
@@ -46,6 +47,13 @@ class ExplanationScreenTest {
         compose.onNodeWithText("catalytic", substring = true).assertDoesNotExist()
         compose.onNodeWithText("P0420", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("catalytic", substring = true).assertExists()
+    }
+
+    @Test
+    fun theAlertsPageLeadsToTheFaultCheck() {
+        show(ClusterMenu.ALERTS, ClusterReading(demo = false, alerts = emptyList()))
+        compose.onNodeWithText("Why is the light on?").performScrollTo().performClick()
+        assertEquals(1, faultChecks)
     }
 
     @Test

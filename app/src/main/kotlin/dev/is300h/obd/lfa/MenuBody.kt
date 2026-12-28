@@ -31,7 +31,10 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
                     Pair("ADVICE", reading.audioAdvice)
                 }
             }
-            ClusterMenu.ALERTS -> AlertList(reading.activeAlerts)
+            ClusterMenu.ALERTS -> {
+                AlertList(reading.activeAlerts)
+                if (reading.connected && !reading.demo) MenuLink("Why is the light on?", actions.onFaultCheck)
+            }
             ClusterMenu.TRIP -> TripDetails(reading)
             ClusterMenu.SETTINGS -> SettingsControls(reading, sport, portrait, actions)
         }

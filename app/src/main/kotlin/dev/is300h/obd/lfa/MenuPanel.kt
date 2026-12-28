@@ -29,6 +29,7 @@ class ClusterActions(
     val onConnect: (() -> Unit)? = null,
     val onClassic: (() -> Unit)? = null,
     val onBatteryTest: (() -> Unit)? = null,
+    val onFaultCheck: (() -> Unit)? = null,
     val onSport: ((Boolean) -> Unit)? = null,
     /** Extra controls shown inside the open Settings row. */
     val settingsExtra: (@Composable () -> Unit)? = null,

@@ -74,7 +74,7 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 1. Pick a vehicle profile: IS 300h (2019), ES 300h (2019+), or Generic OBD-II.
 2. Plug in the Veepeak, ignition/READY on.
 3. **Scan** and connect over BLE, or pair Classic SPP in Android Bluetooth settings (PIN usually `1234`) and connect.
-4. **Demo adapter** runs the same UI with simulated IS/ES/generic replies. After a short warm-up the demo cycles EV → assist → charge → regen so Overview and power-flow move. Demo trips and battery scores are not saved, and demo reports are marked DEMO.
+4. **Demo adapter** runs the same UI with simulated IS/ES/generic replies. After a short warm-up the demo cycles EV → assist → charge → regen so Overview and power-flow move. The demo car stores the code P0420, so the alerts and the fault check have something to show. Demo trips and battery scores are not saved, and demo reports are marked DEMO.
 5. **Overview** is a one-screen engine + hybrid view (ICE/MG RPM and torque, inverter temps, SOC, HV V/A/kW) plus a power-flow sketch. **HV** is the block monitor with a voltage-diff lamp. Missing PIDs show `no response`.
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked. After `ATZ` the app sets the adapter up again.
 7. CSV session log can be shared from the Log screen.
@@ -84,12 +84,13 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 ### Extra tools (More)
 
 1. **Alerts** — new DTCs (Mode 03/07/0A, optional Toyota Mode 13), hot engine coolant (from 105 °C), HV temperature, 12 V low, block-delta drift. Thresholds are editable, with a decimal point or comma. Local notifications. Codes are never cleared.
-2. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently. The service connects only when nothing is connected or connecting. After a lost link it tries again, waiting 1 to 30 seconds between attempts, until you press **Cancel**.
-3. **Battery health** — guided rest → hard acceleration (only when safe) → rest. A score needs cell readings at rest and under load. Without them the test reports "not enough data". The test stops if the connection ends. Saves dated scores, compares over time and across profiles, and can share a test certificate PDF. Score and outlook are local heuristics, not a dealer diagnosis or remaining-years prediction.
-4. **Used-car check** — one tap: MIL, readiness (`0101`), stored/pending/permanent DTCs, distance since clear (`0131`), hybrid snapshot. Share PDF or text.
-5. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh is estimated from pack current and voltage while the car moves with the engine off, because charging from the engine is not regen. It needs those community PIDs to respond.
-6. **Fuel cost in ₪** — liters from `015E` fuel rate, else MAF estimate. Price per liter is user-set. Default **7.00 ₪/L is a labelled placeholder**, not a claim about the current regulated 95-octane price. Yearly CSV export.
-7. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight bytes that change between two replies to the same request, annotate, export CSV. `7DF` asks every ECU. Any other header needs an allowed reply address, which is the header plus 8. The last 5,000 samples are kept. Read-only: modes 01/03/07/09/0A/13/21/22.
+2. **Why is the light on?** — asks the car whether its own engine light is on, lists each code as confirmed, suspected, or waiting for a retest, and shows the speed, engine speed, and temperatures the car saved when it stored a fault (Mode 02 freeze frame). Also: distance driven with the light on, distance and warm-ups since codes were cleared, and unfinished self-tests. Share it as a PDF. Also reachable from **Menu → Alerts** on the dial.
+3. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently. The service connects only when nothing is connected or connecting. After a lost link it tries again, waiting 1 to 30 seconds between attempts, until you press **Cancel**.
+4. **Battery health** — guided rest → hard acceleration (only when safe) → rest. A score needs cell readings at rest and under load. Without them the test reports "not enough data". The test stops if the connection ends. Saves dated scores, compares over time and across profiles, and can share a test certificate PDF. Score and outlook are local heuristics, not a dealer diagnosis or remaining-years prediction.
+5. **Used-car check** — one tap: MIL, readiness (`0101`), stored/pending/permanent DTCs, distance since clear (`0131`), hybrid snapshot. Share PDF or text.
+6. **EV-mode / trips** — % time and distance with RPM ≈ 0 while moving. Regen Wh is estimated from pack current and voltage while the car moves with the engine off, because charging from the engine is not regen. It needs those community PIDs to respond.
+7. **Fuel cost in ₪** — liters from `015E` fuel rate, else MAF estimate. Price per liter is user-set. Default **7.00 ₪/L is a labelled placeholder**, not a claim about the current regulated 95-octane price. Yearly CSV export.
+8. **CAN/PID explorer** — poll a header + request (optional Mode 21 scan range), highlight bytes that change between two replies to the same request, annotate, export CSV. `7DF` asks every ECU. Any other header needs an allowed reply address, which is the header plus 8. The last 5,000 samples are kept. Read-only: modes 01/03/07/09/0A/13/21/22.
 
 Family dashboard / cloud sync is intentionally omitted.
 
@@ -138,6 +139,8 @@ Full tables, sources, and confidence levels are in [PIDS.md](PIDS.md).
 
 - Mode 01: `0104` load, `0105` coolant, `010C` RPM, `010D` speed, `010F` IAT, `0110` MAF, `0111` throttle, `012F` fuel level, `0131` distance since clear, `0142` module voltage, `0149` accelerator pedal (engine sound only), `015E` fuel rate, `019A` HEV V/A when supported
 - Mode 01 PID `0101` MIL / readiness
+- Mode 01 PIDs `0121` distance with the light on, `0130` warm-ups since clear
+- Mode 02 freeze frame 0
 - Mode 03 / 07 / 0A DTCs
 
 **Community-sourced, unverified on the owner's cars:**

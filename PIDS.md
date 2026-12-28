@@ -54,12 +54,16 @@ This file records **publicly documented** diagnostic requests used by the starte
 | `0110` | MAF | `(256A+B)/100` g/s | SAE |
 | `0111` | Throttle | `A*100/255` % | SAE |
 | `012F` | Fuel level | `A*100/255` % | SAE |
+| `0121` | Distance with the engine light on | `256A+B` km | SAE |
+| `0130` | Warm-ups since codes cleared | `A` | SAE |
 | `0131` | Distance since codes cleared | `256A+B` km | SAE |
 | `0142` | Control-module voltage | `(256A+B)/1000` V | SAE |
 | `0149` | Accelerator pedal position D | `A*100/255` %, rests above zero. Engine sound only. Not verified on the Lexus. | SAE |
 | `015E` | Engine fuel rate | `(256A+B)*0.05` L/h | SAE |
 | `015B` on `7E2` | Hybrid pack remaining charge | `A*100/255` % (same ratio as community `A*20/51`) | SAE / High |
 | `019A` on `7E2` | HEV battery voltage / current | 6 data bytes: A support, C/D `raw/64` V, E/F signed `/10` A | SAE; Pelican marks support on some IS/ES years |
+
+Mode 02 freeze frame 0 uses the same formulas: request `02 PID 00`, reply `42 PID 00 data`. PID `02` names the code that caused the frame, and `0000` means there is none. SAE, and unverified on the owner's cars.
 
 Mode 03 / 07 / 0A DTCs are SAE. Toyota Mode 13 on `7E2` is community and **Low**.
 

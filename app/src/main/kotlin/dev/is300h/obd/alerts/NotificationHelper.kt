@@ -33,18 +33,21 @@ class NotificationHelper(private val context: Context) {
             .setContentIntent(openApp())
             .build()
 
-    fun notifyAlert(event: AlertEvent) {
+    /** A [demo] alert says so first, so nobody takes it for a fault in their own car. */
+    fun notifyAlert(event: AlertEvent, demo: Boolean = false) {
+        val title = if (demo) "DEMO: ${event.title}" else event.title
+        val message = if (demo) "Simulated by the demo adapter, not your car. ${event.message}" else event.message
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_dial)
-            .setContentTitle(event.title)
-            .setContentText(event.message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("${event.message}\n${AlertGuide.explain(event).action}"))
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$message\n${AlertGuide.explain(event).action}"))
             .setAutoCancel(true)
             .setContentIntent(openApp())
             .build()
         try {
             // The title is the tag, so two new codes show as two notifications.
-            NotificationManagerCompat.from(context).notify(event.title, event.kind.ordinal + 100, notification)
+            NotificationManagerCompat.from(context).notify(title, event.kind.ordinal + 100, notification)
         } catch (_: SecurityException) {
             // POST_NOTIFICATIONS not granted yet.
         }
