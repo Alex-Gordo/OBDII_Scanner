@@ -30,6 +30,8 @@ object DtcGuide {
     /** Faults that can strand the car, damage it, or involve high voltage. */
     private val urgent = setOf("P0300", "P0301", "P0302", "P0303", "P0304", "P0A7F", "P0A80", "P0A82", "P0A93", "P0AA6", "P3000")
 
+    fun isUrgent(code: String): Boolean = code in urgent
+
     fun explain(code: String?): AlertAdvice {
         val meaning = known[code] ?: when (code?.firstOrNull()) {
             'P' -> "A fault in the engine, gearbox, or hybrid system. This app has no description for this code."

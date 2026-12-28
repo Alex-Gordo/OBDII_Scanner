@@ -44,6 +44,10 @@ Tap the battery score to see its meaning, each reason it is below 100, and a lin
 
 One alert lights only its own lamp.
 
+## Urgent banner
+
+A red bar with a few words appears on the dashboard while a reading is dangerous: engine coolant from 105 °C, inverter from 110 °C, hybrid battery from 50 °C, or a low 12 V battery on the move. It takes the place of the power bar in portrait and of the clock line in landscape. A tap opens the alerts. The most dangerous problem is shown first, and the bar goes away when the reading is normal again. Trouble codes do not use the bar, because a code can stay stored long after its fault. The rules are in `shared/.../alerts/AlertRules.kt`, which the phone notifications use too.
+
 ## Motion
 
 The start-up show lasts 2.6 s: dots run round the dial, the ring joins, the needle sweeps to the redline and back, and the side gauges fade in. It plays once per app start. The menu slide peaks at 870 ms with about 25% overshoot and settles by 1.2 s.

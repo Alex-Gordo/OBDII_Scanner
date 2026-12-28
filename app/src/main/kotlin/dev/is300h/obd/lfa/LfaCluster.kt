@@ -55,7 +55,7 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
     val place = dialPlace(w, h, slide, density)
     val reveal = LfaStartup.sideGaugeReveal(pose.startup)
 
-    val alarm = if (reading.coolantLamp || reading.warnCheckEngine || reading.batteryLamp) 0.32f else 0f
+    val alarm = if (reading.urgent != null || reading.coolantLamp || reading.warnCheckEngine || reading.batteryLamp) 0.32f else 0f
     Canvas(Modifier.fillMaxSize()) {
         val glow = max(LfaLight.haloStrength(needle.rpm, pose.sport), alarm)
         drawHalo(place.center, place.radius, glow * LfaStartup.ringJoin(pose.startup))
@@ -93,7 +93,7 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
 
     if (reveal > 0.02f) {
         WarningLamps(reading, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 18.dp).graphicsLayer { alpha = reveal })
-        if (!menuOpen) DashboardControls(reading, landscape, reveal, reveal * (1f - settled), actions)
         BottomStrip(reading, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal })
+        if (!menuOpen) DashboardControls(reading, landscape, reveal, reveal * (1f - settled), actions)
     }
 }

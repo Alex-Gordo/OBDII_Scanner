@@ -15,7 +15,7 @@ internal fun AlertList(active: List<ClusterAlert>) {
     if (active.isEmpty()) {
         Text("No active alerts", color = Silver, fontSize = 15.sp)
         Hint(
-            "The app watches for new trouble codes, a hot engine or hybrid battery, a weak 12 V battery, and uneven battery blocks.",
+            "The app watches for new trouble codes, a hot engine, inverter, or hybrid battery, a weak 12 V battery, and uneven battery blocks.",
         )
     }
     active.forEachIndexed { index, alert ->

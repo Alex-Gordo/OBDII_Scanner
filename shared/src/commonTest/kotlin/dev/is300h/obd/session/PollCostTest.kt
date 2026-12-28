@@ -3,6 +3,7 @@ package dev.is300h.obd.session
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.connection.ObdTransport
 import dev.is300h.obd.elm.Elm327Session
+import dev.is300h.obd.vehicle.VehicleProfile
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,15 +22,14 @@ class PollCostTest {
         }
     }
 
-    private fun commandsInSecondCycle(withHybrid: Boolean) = runBlocking {
-        val profile = VehicleProfiles.IS_300H_2019
+    private fun commandsInSecondCycle(withHybrid: Boolean, profile: VehicleProfile = VehicleProfiles.IS_300H_2019, powertrain: Boolean = false) = runBlocking {
         val transport = Counting(MockObdTransport(profile))
         val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
         session.open()
         session.initialize()
         suspend fun cycle() {
             DiagnosticPoller(session).pollTripPids(DashboardPoller(session).poll())
-            if (withHybrid) HybridPoller(session, profile).poll(includePowertrain = false)
+            if (withHybrid) HybridPoller(session, profile).poll(includePowertrain = powertrain)
         }
         cycle()
         val before = transport.writes
@@ -44,7 +44,15 @@ class PollCostTest {
 
     @Test
     fun aHybridCycleSelectsAndRestoresOnce() {
-        // 11 readings, 5 to select the hybrid ECU, 6 hybrid queries, 3 to restore.
-        assertEquals(25, commandsInSecondCycle(withHybrid = true))
+        // 11 readings, 5 to select the hybrid ECU, 6 hybrid queries, 2 inverter temperatures, 3 to restore.
+        assertEquals(27, commandsInSecondCycle(withHybrid = true))
+    }
+
+    @Test
+    fun theEsAsksEachOfItsThreeEcusOnlyOnce() {
+        // 11 readings, 15 to select three ECUs, 11 hybrid queries, 4 inverter temperatures, 3 to restore.
+        assertEquals(44, commandsInSecondCycle(withHybrid = true, VehicleProfiles.ES_300H_2019))
+        // 12 more powertrain queries, and no other change of ECU.
+        assertEquals(56, commandsInSecondCycle(withHybrid = true, VehicleProfiles.ES_300H_2019, powertrain = true))
     }
 }

@@ -132,6 +132,15 @@ The app polls `7E2` Mode 21 first, then `7D2` / `747` Mode 22 fallbacks. A silen
 | `747` | `221814` | Temps | Pelican mixed 16-bit / 8-bit; app uses `raw*255.9/65535-50` | Low | 6 |
 | `747` | `22181D` | Pack current | community `(raw-32768)/100` | Low | Corolla lists |
 
+### Temperature limits
+
+The app calls a hybrid battery urgent from 50 °C and an inverter from 110 °C. Both are community figures, not Toyota limits for these cars:
+
+- [PriusChat](https://priuschat.com/goto/post?id=2209160) quotes a government test of a first-generation Prius pack: normal up to about 50 °C, maximum about 55 °C.
+- [PriusChat](https://www.priuschat.com/goto/post?id=682510) quotes the 2004 Prius repair manual, which logs a fault above 111 °C at the inverter.
+
+The inverter temperatures are read on every screen, so the warning does not depend on what is open.
+
 ### Block-delta guidance
 
 Dr. Prius-style **voltage diff** is `max(block) - min(block)`. Public owner notes treat ~0.1 V as typical for a healthy Prius-like pair-block pack and ~0.3 V as a watch line under load.

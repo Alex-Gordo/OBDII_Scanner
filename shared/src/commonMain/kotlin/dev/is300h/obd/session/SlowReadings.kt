@@ -13,6 +13,9 @@ internal object SlowReadings {
         MODE21_2195_IR, MODE21_219B_FAN,
     )
 
+    /** Inverter temperatures. An overheating inverter must raise an alert on every screen. */
+    val WATCHED = setOf(MODE21_2170_INV1, MODE21_2171_INV2, MODE22_10A4_INV1, MODE22_10A5_INV2)
+
     /**
      * Fills the values of the [skipped] queries in from [previous]. When the car answered
      * none of the others, it may be gone, so the old values are dropped too.

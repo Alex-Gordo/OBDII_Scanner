@@ -18,6 +18,7 @@ internal class AlertControl(private val core: RuntimeCore) {
     /** A new connection may be another car, so everything counts as new again. */
     fun reset() {
         alertEngine = AlertEngine(store.alertSettings())
+        notifications.reset()
     }
 
     fun save(settings: AlertSettings) {
