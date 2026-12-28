@@ -1,6 +1,6 @@
 package dev.is300h.obd.alerts
 
-/** Short meanings for common trouble codes. Any other code is explained by its system letter. */
+/** Short meanings for common trouble codes. Any other code gets its standard name, or is explained by its system letter. */
 object DtcGuide {
     /** The hybrids press the brakes with an electric pump. Without it the pedal gets very hard. */
     private val brakeForce = setOf("C1252", "C1253", "C1256")
@@ -15,7 +15,7 @@ object DtcGuide {
     fun isUrgent(code: String): Boolean = code in urgent
 
     fun explain(code: String?): AlertAdvice {
-        val meaning = DTC_MEANINGS[code] ?: when (code?.firstOrNull()) {
+        val meaning = DTC_MEANINGS[code] ?: CodeLibrary.find(code)?.let { "Standard name: ${it.title}." } ?: when (code?.firstOrNull()) {
             'P' -> "A fault in the engine, gearbox, or hybrid system. This app has no description for this code."
             'C' -> "A fault in the chassis, such as brakes or steering. This app has no description for this code."
             'B' -> "A fault in the body systems, such as airbags or comfort. This app has no description for this code."
