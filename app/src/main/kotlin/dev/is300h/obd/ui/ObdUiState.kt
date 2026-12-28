@@ -84,7 +84,7 @@ data class ObdUiState(
     val engineAudioPaused: Boolean = false,
     val engineAudioDucked: Boolean = false,
     val engineIndex: Int = 0,
-    val engineName: String = "Exotic V10",
+    val engineName: String = "LFA-style V10",
     val engineNative: Boolean = false,
     val polarityKind: dev.is300h.obd.audio.PolarityTestKind = dev.is300h.obd.audio.PolarityTestKind.DOOR_AB,
     val polarityA: dev.is300h.obd.audio.PolarityCapture? = null,
