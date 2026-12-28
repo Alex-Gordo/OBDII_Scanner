@@ -40,7 +40,10 @@ def main() -> None:
         for code in yaml.load(path.read_text(encoding="utf-8"), Loader=LOADER):
             name = code["code"]
             # The name becomes part of a path.
-            if not re.fullmatch(r"[PCBU][0-9A-F]{4}", name) or name in seen:
+            # Toyota uses many standard chassis and body codes for something else, so those stay out.
+            if name[0] in "CB":
+                continue
+            if not re.fullmatch(r"[PU][0-9A-F]{4}", name) or name in seen:
                 sys.exit(f"Bad or repeated code: {name!r}")
             seen.add(name)
             groups[name[:3]].append(entry(code))

@@ -146,7 +146,7 @@ Each reply becomes a partial `HybridSnapshot`, and the parts are merged. The fir
 
 `AlertRules` judges one set of readings. Notifications and the red banner on the dial both use it, so they cannot disagree. `AlertEngine` adds new trouble codes and keeps a lasting problem from being reported more than once a minute. `NotificationHelper` decides which repeats make a sound: every 5 minutes for an urgent alert, every 30 for others. The texts are in `AlertGuide`, `DtcGuide`, and `DtcMeanings.kt`.
 
-`CodeLibrary` adds general descriptions of about 9,500 standard codes. They are text files in `app/src/main/assets/codes`, one per first three letters of a code. `LexusObdApp` tells the library how to read them, because `shared` cannot open Android assets. The app's own meaning always comes first. A code whose Toyota meaning differs from the standard one belongs in `CodeLibrary.toyotaMeaning`, so that the two are never shown together. Which codes are urgent, and what to do, never comes from the library.
+`CodeLibrary` adds general descriptions of about 8,600 standard P and U codes. They are text files in `app/src/main/assets/codes`, one per first three letters of a code. `LexusObdApp` tells the library how to read them, because `shared` cannot open Android assets. The app's own meaning always comes first. Chassis (C) and body (B) codes stay out, because Toyota uses many of them for something else, and a wrong name for a brake or airbag code is worse than none. Which codes are urgent, and what to do, never comes from the library.
 
 ## Safety
 

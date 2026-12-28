@@ -25,17 +25,11 @@ object CodeLibrary {
 
     private var latest: Pair<String, String>? = null
 
-    /**
-     * Toyota gives these codes another meaning than the standard list. Both would only confuse,
-     * so the app shows its own meaning alone.
-     */
-    private val toyotaMeaning = setOf("C0200", "C0205")
-
     const val NOTE = "General information for all makes, from OBDex. Not checked against Lexus manuals. " +
         "Limits and examples of other makers may not apply to this car."
 
     fun find(code: String?): CodeDetails? {
-        if (code == null || code in toyotaMeaning || !code.matches(STANDARD)) return null
+        if (code == null || !code.matches(STANDARD)) return null
         val name = code.take(3)
         val text = latest?.takeIf { it.first == name }?.second
             ?: source(name)?.also { latest = name to it }
@@ -58,6 +52,10 @@ object CodeLibrary {
         )
     }
 
-    private val STANDARD = Regex("[PCBU][0-9A-F]{4}")
+    /**
+     * Only P and U codes. Toyota uses many standard chassis and body codes for something else: B0116 is an
+     * airbag code there, and a camera washer in the standard list. A wrong name is worse than none.
+     */
+    private val STANDARD = Regex("[PU][0-9A-F]{4}")
     private val LIKELIHOOD = listOf('H' to "Most likely", 'M' to "Possible", 'L' to "Less likely")
 }

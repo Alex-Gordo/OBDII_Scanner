@@ -16,7 +16,8 @@ class CodeLibraryTest {
     private val files = mapOf(
         "P0A" to "Credit\n#P0A7A\nT Generator Inverter Performance\nD Long text.\nL Rare\nH Common\nS Lamp on\n" +
             "#P0A80\nT Replace Battery\nD Last one.\n",
-        "C02" to "Credit\n#C0200\nT ABS Solenoid Valve Front Left Circuit\nD Other meaning.\n",
+        "C02" to "Credit\n#C0200\nT ABS Solenoid Valve Front Left Circuit\nD Other meaning.\n#C0246\nT ABS Performance\nD No.\n",
+        "B01" to "Credit\n#B0116\nT Camera Washer Actuator N\nD Airbag at Toyota.\n",
     )
 
     @BeforeTest
@@ -54,8 +55,10 @@ class CodeLibraryTest {
     }
 
     @Test
-    fun toyotaMeaningIsNotMixedWithTheStandardOne() {
-        assertNull(CodeLibrary.find("C0200"))
+    fun chassisAndBodyCodesNeverGetAStandardName() {
+        for (code in listOf("C0200", "C0246", "B0116")) assertNull(CodeLibrary.find(code), code)
+        assertContains(DtcGuide.explain("C0246").meaning, "brakes or steering")
+        assertContains(DtcGuide.explain("B0116").meaning, "airbags or comfort")
         assertContains(DtcGuide.explain("C0200").meaning, "speed sensor")
     }
 

@@ -35,14 +35,15 @@ class CodeLibraryAssetsTest {
         val codes = names.flatMap { name ->
             app.assets.open("codes/$name").bufferedReader().readLines().filter { it.startsWith("#") }.map { it.drop(1) }
         }
-        assertEquals(9533, codes.toSet().size)
-        assertEquals(setOf("C0200", "C0205"), codes.filter { CodeLibrary.find(it)?.description.isNullOrBlank() }.toSet())
+        assertEquals(8584, codes.toSet().size)
+        assertEquals(emptyList<String>(), codes.filter { CodeLibrary.find(it)?.description.isNullOrBlank() })
+        assertTrue("no chassis or body codes, see CodeLibrary", codes.all { it[0] in "PU" })
     }
 
     @Test
     fun aCodeWithoutOurOwnTextGetsItsStandardName() {
         assertEquals("Standard name: Generator Inverter Performance.", DtcGuide.explain("P0A7A").meaning)
-        assertTrue("speed sensor" in DtcGuide.explain("C0200").meaning)
+        assertTrue("airbags or comfort" in DtcGuide.explain("B0116").meaning)
     }
 
     @Test
