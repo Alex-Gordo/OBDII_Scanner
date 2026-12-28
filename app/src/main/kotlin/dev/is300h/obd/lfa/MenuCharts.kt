@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -45,12 +46,14 @@ internal fun BlockBars(blocks: List<Float>) {
 }
 
 @Composable
-internal fun RtaCurve(reading: ClusterReading) {
+internal fun RtaCurve(sound: ClusterSound) {
+    // Real rooms swing far more than the target does. The scale grows with them, so no peak is cut off.
+    val range = (sound.rtaDb + sound.targetDb).maxOf(::abs).coerceIn(4f, 12f)
     Canvas(Modifier.fillMaxWidth().height(52.dp)) {
         val mid = size.height / 2f
         fun curve(values: List<Float>): Path {
             val points = values.mapIndexed { i, db ->
-                Offset(size.width * i / (values.size - 1).coerceAtLeast(1), (mid - db / 4f * mid).coerceIn(2f, size.height - 2f))
+                Offset(size.width * i / (values.size - 1).coerceAtLeast(1), (mid - db / range * mid).coerceIn(2f, size.height - 2f))
             }
             return Path().apply {
                 moveTo(points.first().x, points.first().y)
@@ -60,7 +63,7 @@ internal fun RtaCurve(reading: ClusterReading) {
                 }
             }
         }
-        val measured = curve(reading.rtaDb)
+        val measured = curve(sound.rtaDb)
         val glow = Path().apply {
             addPath(measured)
             lineTo(size.width, size.height)
@@ -68,7 +71,7 @@ internal fun RtaCurve(reading: ClusterReading) {
             close()
         }
         drawPath(glow, Brush.verticalGradient(listOf(Ice.copy(alpha = 0.35f), Color.Transparent)))
-        if (reading.targetDb.isNotEmpty()) drawPath(curve(reading.targetDb), Muted.copy(alpha = 0.7f), style = Stroke(1.dp.toPx()))
+        if (sound.targetDb.isNotEmpty()) drawPath(curve(sound.targetDb), Muted.copy(alpha = 0.7f), style = Stroke(1.dp.toPx()))
         drawPath(measured, Ice, style = Stroke(2.dp.toPx()))
     }
 }

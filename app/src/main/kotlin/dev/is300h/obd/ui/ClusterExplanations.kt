@@ -76,4 +76,4 @@ internal fun liveHealth(state: ObdUiState): ClusterHealth? {
     return ClusterHealth(report.score ?: return null, band, HealthStory.losses(report), tested)
 }
 
-private fun time(pattern: String, ms: Long): String = SimpleDateFormat(pattern, Locale.US).format(Date(ms))
+internal fun time(pattern: String, ms: Long): String = SimpleDateFormat(pattern, Locale.US).format(Date(ms))

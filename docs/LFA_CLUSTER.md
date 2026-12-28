@@ -34,6 +34,8 @@ Tap an alert to see what it means and what to do. The first one starts open. Rep
 
 Tap the battery score to see its meaning, each reason it is below 100, and a link to the battery test. It shows the latest test of the chosen car model, also after a restart. The score is the app's own estimate.
 
+**Audio** shows the latest sound measurement of the chosen car model against its target curve, with the head-unit advice. After a restart it shows the last saved session. It leads to the car audio tuning screen, also without a car. Until something is measured, the demo dial shows an example that says so.
+
 ## Warning lamps
 
 | Lamp | Lights when |
@@ -61,6 +63,7 @@ To save power, the bezel and scale are painted once and reused. Only the two lay
 | `app/.../ui/LfaHost.kt` | Feeds the dial and handles Back, swipes, and leaving for other screens |
 | `app/.../ui/ClusterReadings.kt`, `DemoReading.kt` | Live and demo values |
 | `app/.../ui/ClusterExplanations.kt` | Alerts and battery score with their explanations |
+| `app/.../ui/ClusterSounds.kt` | The sound measurement on the Audio page |
 | `app/.../ui/ClusterMotion.kt`, `NeedleMotion.kt` | Start-up, menu slide, needle and trail |
 | `app/.../lfa/LfaCluster.kt` | Puts the layers together |
 | `app/.../lfa/Dial*.kt` | Bezel, scale, trail, streak, needle, readouts, and position |
