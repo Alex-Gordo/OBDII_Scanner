@@ -32,5 +32,6 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.SETTINGS -> SettingsScreen(state, viewModel)
         AppScreen.AUDIO -> AudioScreen(state, viewModel)
         AppScreen.STATS -> StatsScreen(state)
+        AppScreen.SENSORS -> SensorsScreen(state)
     }
 }

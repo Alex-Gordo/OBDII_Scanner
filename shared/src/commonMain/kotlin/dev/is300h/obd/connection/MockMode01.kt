@@ -1,11 +1,12 @@
 package dev.is300h.obd.connection
 
+import dev.is300h.obd.pid.SupportList
 import kotlin.math.sin
 
 internal fun MockCar.mode01(pid: Int): String {
     if (pid in silentPids) return NO_DATA
     if (pid == 0x9A) return packReading019A()
-    val data = mode01Data(pid) ?: return NO_DATA
+    val data = (if (SupportList.isList(pid)) offered(pid) else mode01Data(pid) ?: mockSensor(pid)) ?: return NO_DATA
     return frame("7E8", byteArrayOf(0x41, pid.toByte()) + data)
 }
 
@@ -32,6 +33,14 @@ private fun MockCar.mode01Data(pid: Int): ByteArray? {
         0x5E -> words(if (engineOff) 0 else 40)
         else -> null
     }
+}
+
+/** The list of what this car answers, built from the answers themselves. The last bit says that another list follows. */
+private fun MockCar.offered(list: Int): ByteArray? {
+    fun has(pid: Int) = mode01Data(pid) != null || mockSensor(pid) != null || (pid == 0x9A && profile.hybridSupported)
+    if (list != 0 && (list + 1..0xFF).none(::has)) return null
+    val bits = (1..32).map { n -> if (n < 32) has(list + n) else (list + 33..0xFF).any(::has) }
+    return ByteArray(4) { byte -> (0 until 8).sumOf { if (bits[byte * 8 + it]) 0x80 shr it else 0 }.toByte() }
 }
 
 private fun percent(share: Double): ByteArray = byteArrayOf((share * 255).toInt().toByte())

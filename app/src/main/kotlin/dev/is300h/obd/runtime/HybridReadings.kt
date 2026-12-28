@@ -22,13 +22,13 @@ internal class HybridReadings(core: RuntimeCore, private val session: Elm327Sess
     suspend fun read(screen: AppScreen, followDrive: Boolean): Reading {
         val needHybrid = _state.value.profile.hybridSupported &&
             (screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID ||
-                screen == AppScreen.HEALTH || screen == AppScreen.ALERTS ||
+                screen == AppScreen.HEALTH || screen == AppScreen.ALERTS || screen == AppScreen.SENSORS ||
                 parts.log.isLogging || parts.trips.runs)
         if (!needHybrid) {
             reset()
             return Reading(HybridSnapshot(), isNew = true)
         }
-        val includePowertrain = screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID
+        val includePowertrain = screen == AppScreen.OVERVIEW || screen == AppScreen.HYBRID || screen == AppScreen.SENSORS
         // The hybrid queries take the bus for a while. While the engine sound follows the
         // car they run less often, unless a test or a log needs every reading.
         val everyReading = parts.log.isLogging || parts.health.runs

@@ -3,11 +3,14 @@ package dev.is300h.obd.ui
 import dev.is300h.obd.battery.RestingVoltage
 import dev.is300h.obd.faults.FaultReport
 import dev.is300h.obd.selftest.SelfTestReport
+import dev.is300h.obd.sensors.SensorScan
 
 /** Answers of the diagnostic checks on the connected car. */
 data class CarChecks(
     /** The car's own engine light, as last answered. Null until the car has said so. */
     val lightOn: Boolean? = null,
+    /** The regular code read has run on this connection, so an empty list of codes means something. */
+    val codesRead: Boolean = false,
     val faults: FaultReport? = null,
     val readingFaults: Boolean = false,
     val selfTests: SelfTestReport? = null,
@@ -19,6 +22,8 @@ data class CarChecks(
     val rested: Boolean = true,
     /** Saved resting readings of all cars. */
     val resting: List<RestingVoltage> = emptyList(),
+    /** Which standard readings the car offers, and the values of the extra ones. */
+    val sensors: SensorScan = SensorScan(),
 ) {
     /** A missed answer says nothing about the light, so the last one stands. */
     fun withLight(answer: Boolean?): CarChecks = copy(lightOn = answer ?: lightOn)
