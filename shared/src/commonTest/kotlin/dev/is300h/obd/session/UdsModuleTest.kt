@@ -52,8 +52,9 @@ class UdsModuleTest {
         assertEquals(listOf("C1256"), decode("7B8075902 7F52561408".replace(" ", "")).codes)
         assertEquals("Did not answer", decode("7B8037F1911").summary)
         assertEquals("Did not answer", decode("7B8037F1978").summary)
-        // Another sub-function, no status bits, half a code, an empty code, a reply cut short.
-        for (odd in listOf("7B80359037F", "7B8025902", "7B80559027F5256", "7B80759027F00000008", "7B8100B59027F525614")) {
+        assertEquals("No codes", decode("7B803590208").summary, "confirmed codes only")
+        // No usable status bits, another sub-function, no status byte, half a code, an empty code, a reply cut short.
+        for (odd in listOf("7B803590200", "7B803590272", "7B80359037F", "7B8025902", "7B80559027F5256", "7B80759027F00000008", "7B8100B59027F525614")) {
             assertEquals("Unclear answer", decode(odd).summary, odd)
         }
     }
