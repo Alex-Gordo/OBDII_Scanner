@@ -23,6 +23,8 @@ internal class FakeAdapter(
     val car: MockObdTransport = MockObdTransport(VehicleProfiles.GENERIC),
     private val connectMs: Long = 1_000,
     private val refuse: Boolean = false,
+    /** The link drops when this command is sent, and every write fails from then on. */
+    private val dropsAt: String? = null,
 ) : ObdTransport by car {
     override val kind = TransportKind.BLE
     override val displayName = "Fake Veepeak"
@@ -45,6 +47,10 @@ internal class FakeAdapter(
 
     override suspend fun write(data: ByteArray) {
         sent += data.decodeToString().trim()
+        if (dropsAt != null && dropsAt in sent) {
+            if (sent.last() == dropsAt) dropLink()
+            throw IOException("link lost")
+        }
         car.write(data)
     }
 

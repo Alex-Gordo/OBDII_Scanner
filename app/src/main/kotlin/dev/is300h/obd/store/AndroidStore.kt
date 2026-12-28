@@ -4,6 +4,8 @@ import android.content.Context
 import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.AudioSessionCodec
+import dev.is300h.obd.battery.RestingVoltage
+import dev.is300h.obd.battery.RestingVoltageCodec
 import dev.is300h.obd.fuel.FuelSettings
 import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthReportCodec
@@ -48,6 +50,12 @@ class AndroidStore(context: Context) {
         File(root, "audio.csv"), AudioSessionCodec::header, AudioSessionCodec::encode, AudioSessionCodec::decode,
     )
 
+    private val resting = CsvFile(
+        File(root, "battery12v.csv"), RestingVoltageCodec::header, RestingVoltageCodec::encode, RestingVoltageCodec::decode,
+    )
+
+    fun saveResting(reading: RestingVoltage) = resting.append(reading)
+    fun loadResting(): List<RestingVoltage> = resting.load()
     fun saveHealth(report: BatteryHealthReport) = health.append(report)
     fun loadHealth(): List<BatteryHealthReport> = health.load()
     fun saveTrip(trip: TripSummary) = trips.append(trip)

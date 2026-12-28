@@ -24,7 +24,6 @@ internal class MockAdapter {
         }
         cmd == "ATFCSM1" && (flowHeader == null || flowData == null) -> "?"
         cmd == "ATI" -> "ELM327 v2.2"
-        cmd == "ATRV" -> "14.2V"
         else -> {
             change(cmd)
             "OK"

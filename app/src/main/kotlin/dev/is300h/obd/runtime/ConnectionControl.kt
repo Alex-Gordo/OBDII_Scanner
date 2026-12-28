@@ -64,7 +64,7 @@ internal class ConnectionControl(
     private suspend fun connectNow(next: ObdTransport, persist: Boolean): Boolean = mutex.withLock {
         connector.open(next) {
             reconnect.wanted = persist && store.autoStart
-            connector.watch(next) { handleLinkDrop(next) }
+            connector.watch.start(next) { handleLinkDrop(next) }
         }
     }
 

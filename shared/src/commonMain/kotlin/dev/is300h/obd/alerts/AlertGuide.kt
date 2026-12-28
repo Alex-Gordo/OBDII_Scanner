@@ -1,5 +1,7 @@
 package dev.is300h.obd.alerts
 
+import dev.is300h.obd.battery.RestBand
+
 /** Plain words for an alert: what it means for the car, and what the driver can do about it. */
 data class AlertAdvice(val meaning: String, val action: String)
 
@@ -26,7 +28,7 @@ object AlertGuide {
         AlertKind.COOLANT, AlertKind.INVERTER -> "Ease off. Stop somewhere safe if it stays."
         AlertKind.HV_TEMP -> "Drive gently and cool the cabin."
         AlertKind.TWELVE_VOLT -> "Drive to a safe place. The car may not start again."
-        AlertKind.NEW_DTC, AlertKind.BLOCK_DELTA -> "Drive gently and have it checked."
+        AlertKind.NEW_DTC, AlertKind.BLOCK_DELTA, AlertKind.TWELVE_VOLT_REST -> "Drive gently and have it checked."
     }
 
     fun explain(event: AlertEvent): AlertAdvice = when (event.kind) {
@@ -36,6 +38,7 @@ object AlertGuide {
             "The inverter, which feeds the electric motors, is much hotter than normal. The car may cut power to protect it.",
             "Ease off and stop somewhere safe to let it cool. If it happens again, have the inverter coolant and its pump checked.",
         )
+        AlertKind.TWELVE_VOLT_REST -> AlertAdvice(RestBand.LOW.meaning, RestBand.LOW.action)
         AlertKind.HV_TEMP -> AlertAdvice(
             "The hybrid battery is warm. Heat ages it, and the car may limit electric power to protect it.",
             "Drive gently and cool the cabin, because the battery is cooled with cabin air. " +

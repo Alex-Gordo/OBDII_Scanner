@@ -52,7 +52,7 @@ class ObdRuntime(
     internal val display = DisplaySettings(core)
     internal val terminal = TerminalControl(core)
     internal val explorer = ExplorerControl(core)
-    private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults)
+    private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, RestingVoltageControl(core, alerts))
     private val connection = ConnectionControl(core, Connector(core, parts, terminal, explorer), transports)
 
     fun setEngineForeground(foreground: Boolean) = engine.setForeground(foreground)

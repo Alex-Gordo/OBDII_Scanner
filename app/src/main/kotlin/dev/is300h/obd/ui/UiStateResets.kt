@@ -16,7 +16,7 @@ internal fun ObdUiState.forNewConnection(): ObdUiState = withoutLiveReadings().c
     lastDtcs = emptyList(),
     dtcsIncomplete = false,
     alerts = emptyList(),
-    checks = CarChecks(),
+    checks = CarChecks(resting = checks.resting),
     tripLive = null,
     voltageTrend = dev.is300h.obd.pid.VoltageTrendSnapshot(emptyList(), null, null, null, null),
 )
