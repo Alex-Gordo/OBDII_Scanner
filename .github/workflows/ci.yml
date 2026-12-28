@@ -25,6 +25,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
+      # Robolectric downloads its Android image outside Gradle. Without this,
+      # one failed download from Maven Central fails every app test.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       # The runner image has the Android SDK. Gradle downloads the platform,
       # NDK, and CMake versions from app/build.gradle.kts when they are missing.
       - name: Unit tests and debug APK
