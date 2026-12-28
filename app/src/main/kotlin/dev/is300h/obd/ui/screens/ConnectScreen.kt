@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.sp
 import dev.is300h.obd.connection.DiscoveredDevice
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.lfa.Amber
+import dev.is300h.obd.lfa.EvGreen
 import dev.is300h.obd.lfa.Explained
 import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.Ice
@@ -35,6 +36,7 @@ internal fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnect
     val scan = rememberScanAction(viewModel)
     Page {
         SectionTitle("Adapter")
+        CurrentLink(state, viewModel::disconnect)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.scanning) {
                 DialButton("Stop scanning", viewModel::stopScan, Modifier.weight(1f), icon = LfaIcon.SEARCH)
@@ -59,6 +61,23 @@ internal fun ConnectScreen(state: ObdUiState, viewModel: ObdViewModel, onConnect
                 viewModel.setAutoStart(it)
                 if (it) onConnectedHint()
             })
+        }
+    }
+}
+
+/** The adapter in use. Letting it go is rare, for example to use it with another app, so the button lives only here. */
+@Composable
+private fun CurrentLink(state: ObdUiState, onDisconnect: () -> Unit) {
+    val waiting = state.connecting || (state.linkLost && (state.autoStart || state.checks.carTest.running))
+    if (state.connectedName == null && !waiting) return
+    PanelCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            LfaGlyph(LfaIcon.LINK, if (waiting) Amber else EvGreen, size = 24.dp)
+            Column(Modifier.weight(1f)) {
+                Text(state.connectedName ?: "Connecting…", color = Silver, fontSize = 16.sp)
+                Text(state.status, color = Muted, fontSize = 13.sp)
+            }
+            DialButton(if (waiting) "Cancel" else "Disconnect", onDisconnect)
         }
     }
 }

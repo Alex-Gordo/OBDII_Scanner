@@ -1,40 +1,68 @@
 package dev.is300h.obd.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.is300h.obd.lfa.EvGreen
+import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.lfa.LfaIcon
+import dev.is300h.obd.lfa.Muted
+import dev.is300h.obd.lfa.Silver
+import dev.is300h.obd.lfa.Stat
+import dev.is300h.obd.lfa.StatGrid
+import dev.is300h.obd.report.reportTime
+import dev.is300h.obd.trip.TripSummary
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
+import dev.is300h.obd.ui.kit.DialButton
+import dev.is300h.obd.ui.kit.HeroRow
+import dev.is300h.obd.ui.kit.HeroValue
+import dev.is300h.obd.ui.kit.Page
+import dev.is300h.obd.ui.kit.PanelCard
+import dev.is300h.obd.ui.kit.SectionTitle
+import dev.is300h.obd.ui.kit.ShareBar
+
+/** The trip of this moment, and the ones before it. */
+@Composable
+internal fun TripScreen(state: ObdUiState, viewModel: ObdViewModel, onStats: () -> Unit) = Page {
+    val live = state.tripLive
+    if (live == null) Text("Connect to start a trip.", color = Silver) else LiveTrip(live)
+    PanelCard {
+        Text(viewModel.monthFuelText(), color = Silver)
+        Text("Weekly EV trend", color = Muted, fontSize = 12.sp)
+        Text(viewModel.weeklyTrendText(), color = Silver)
+    }
+    if (state.trips.isNotEmpty()) {
+        SectionTitle("Last trips")
+        PanelCard { ValueRows(state.trips.takeLast(8).reversed().map(::tripLine)) }
+    }
+    DialButton("Statistics", onStats, Modifier.fillMaxWidth(), icon = LfaIcon.CHART)
+    Hint("Engine off means driving with no r/min. Recovered energy uses community pack values and is unverified.")
+}
 
 @Composable
-internal fun TripScreen(state: ObdUiState, viewModel: ObdViewModel, onStats: () -> Unit) {
-    val live = state.tripLive
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Trip · EV-mode · fuel", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onStats) { Text("Statistics") }
-        Text("EV mode = RPM ≈ 0 while speed > 0. Regen uses community pack current/voltage and is unverified.")
-        if (live != null) {
-            Text("Distance ${"%.2f".format(live.distanceKm)} km")
-            Text("EV time ${"%.1f".format(live.evTimePct)}% · EV distance ${"%.1f".format(live.evDistancePct)}%")
-            Text(if (live.fuelKnown) "Fuel ${"%.3f".format(live.fuelLiters)} L (${live.fuelSource})" else "Fuel unknown: the car has not reported it")
-            Text("Cost ${live.fuelCostIls?.let { "₪${"%.2f".format(it)}" } ?: "—"}")
-            Text(live.regenNote)
-            live.regenWh?.let { Text("Regen estimate ${"%.1f".format(it)} Wh") }
-        } else {
-            Text("Connect to start a trip.")
-        }
-        Text(viewModel.monthFuelText())
-        Text("Weekly EV trend", style = MaterialTheme.typography.titleSmall)
-        Text(viewModel.weeklyTrendText())
-        state.trips.takeLast(8).reversed().forEach { t ->
-            Text("${t.profileId}: ${"%.1f".format(t.distanceKm)} km · EV ${"%.0f".format(t.evDistancePct)}% · ${if (t.fuelKnown) t.fuelCostIls?.let { "₪%.2f".format(it) } ?: "—" else "fuel unknown"}")
-        }
-    }
+private fun LiveTrip(trip: TripSummary) {
+    HeroRow(
+        HeroValue("%.1f".format(trip.distanceKm), "km", "Distance"),
+        HeroValue((trip.durationMs / 60_000).toString(), "min", "Time"),
+        HeroValue("%.0f".format(trip.evDistancePct), "%", "Engine off", EvGreen),
+    )
+    ShareBar((trip.evDistancePct / 100).toFloat())
+    StatGrid(
+        Stat("FUEL", if (trip.fuelKnown) "%.2f".format(trip.fuelLiters) else "—", "L"),
+        Stat("COST", trip.fuelCostIls?.let { "₪%.2f".format(it) } ?: "—", ""),
+        Stat("AVERAGE", if (trip.fuelKnown && trip.distanceKm >= 0.5) "%.1f".format(trip.fuelLiters / trip.distanceKm * 100) else "—", "L/100"),
+        Stat("OFF, TIME", "%.0f".format(trip.evTimePct), "%"),
+        Stat("RECOVERED", num(trip.regenWh, 0), "Wh"),
+        Stat("CHARGE", "${num(trip.socStart, 0)} → ${num(trip.socEnd, 0)}", "%"),
+    )
+    if (trip.regenWh == null) Hint(trip.regenNote)
+    if (!trip.fuelKnown) Hint("Fuel unknown: the car has not reported it.")
+}
+
+private fun tripLine(trip: TripSummary): Pair<String, String> {
+    val cost = if (trip.fuelKnown) trip.fuelCostIls?.let { "₪%.2f".format(it) } ?: "—" else "fuel unknown"
+    return reportTime(trip.startedMs) to "%.1f km · EV %.0f%% · %s".format(trip.distanceKm, trip.evDistancePct, cost)
 }

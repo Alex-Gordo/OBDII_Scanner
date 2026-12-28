@@ -12,17 +12,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.is300h.obd.lfa.Amber
 import dev.is300h.obd.lfa.EvGreen
+import dev.is300h.obd.lfa.Explained
 import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.Hot
 import dev.is300h.obd.lfa.Muted
 import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.lfa.band
 import dev.is300h.obd.pid.VoltageDiff
-import dev.is300h.obd.ui.kit.PanelCard
 import dev.is300h.obd.ui.kit.StatusTag
 
+/** How even the battery blocks are, with the guidance behind a tap. */
 @Composable
-internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) = PanelCard {
+internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) {
     val band = VoltageDiff.bandFor(delta)
     val tint = when (band) {
         VoltageDiff.Band.HEALTHY -> EvGreen
@@ -30,11 +31,14 @@ internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) = PanelCa
         VoltageDiff.Band.HIGH -> Hot
         VoltageDiff.Band.UNKNOWN -> Muted
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Voltage diff", Modifier.weight(1f), color = Silver, fontSize = 15.sp)
-        Text(delta?.let { "%.3f V".format(it) } ?: "—", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        StatusTag(VoltageDiff.label(band), tint)
+    Explained(startOpen = band == VoltageDiff.Band.HIGH, headline = {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Voltage diff", Modifier.weight(1f), color = Silver, fontSize = 15.sp)
+            Text(delta?.let { "%.3f V".format(it) } ?: "—", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            StatusTag(VoltageDiff.label(band), tint)
+        }
+    }) {
+        if (diff.mixedWidths) Hint("Mixed sense-block widths: pair Δ ${fmt(diff.pairDeltaV)}, raw Δ ${fmt(diff.rawDeltaV)}.")
+        Hint(VoltageDiff.GUIDANCE)
     }
-    if (diff.mixedWidths) Hint("Mixed sense-block widths: pair Δ ${fmt(diff.pairDeltaV)}, raw Δ ${fmt(diff.rawDeltaV)}.")
-    Hint(VoltageDiff.GUIDANCE)
 }

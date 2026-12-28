@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -19,6 +20,7 @@ import dev.is300h.obd.sensors.SensorScan
 import dev.is300h.obd.sensors.StandardSensors
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.kit.SectionTitle
+import dev.is300h.obd.ui.kit.fadeEdge
 
 /** Every value the app can read from this car, coloured where a limit is known. */
 @Composable
@@ -30,7 +32,8 @@ internal fun SensorsScreen(state: ObdUiState) {
             state.profile.engineReads,
         )
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    val list = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().fadeEdge { list.canScrollForward }, list, contentPadding = PaddingValues(bottom = 16.dp)) {
         if (state.connectedName == null) {
             item { Text("Connect to a car first. The demo adapter on the Connect page works too.") }
             return@LazyColumn
