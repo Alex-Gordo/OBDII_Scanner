@@ -9,8 +9,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.is300h.obd.alerts.CodeLibrary
 import dev.is300h.obd.alerts.DtcGuide
 import dev.is300h.obd.faults.Fault
 import dev.is300h.obd.faults.FreezeFrame
@@ -18,7 +20,8 @@ import dev.is300h.obd.faults.FreezeFrame
 /** One code: how sure the car is, what it means, what to do, and the readings from that moment. */
 @Composable
 internal fun FaultCard(fault: Fault, frames: List<FreezeFrame>) {
-    val advice = DtcGuide.explain(fault.code)
+    val advice = remember(fault.code) { DtcGuide.explain(fault.code) }
+    val details = remember(fault.code) { CodeLibrary.find(fault.code) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${fault.code} · ${fault.status.title}", style = MaterialTheme.typography.titleMedium)
@@ -26,6 +29,7 @@ internal fun FaultCard(fault: Fault, frames: List<FreezeFrame>) {
             Text(fault.status.meaning, style = MaterialTheme.typography.bodySmall)
             Text("What to do", style = MaterialTheme.typography.titleSmall)
             Text(advice.action)
+            details?.let { CodeDetailsText(it) }
             frames.forEach { FrameValues(it) }
         }
     }

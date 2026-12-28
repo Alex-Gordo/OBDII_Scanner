@@ -1,5 +1,6 @@
 package dev.is300h.obd.faults
 
+import dev.is300h.obd.alerts.CodeLibrary
 import dev.is300h.obd.alerts.DtcGuide
 import dev.is300h.obd.pid.ReadinessDecoder
 
@@ -59,6 +60,9 @@ data class FaultReport(
             val advice = DtcGuide.explain(fault.code)
             appendLine(advice.meaning)
             appendLine(advice.action)
+            CodeLibrary.find(fault.code)?.causes?.takeIf { it.isNotEmpty() }?.let { causes ->
+                appendLine("Likely causes, for all makes: ${causes.joinToString("; ") { it.text }}")
+            }
         }
         for (frame in frames) {
             appendLine()
