@@ -19,7 +19,6 @@ class StatsScreenTest : AppUiTest() {
         compose.onNodeWithText("No trips yet.", substring = true).assertExists()
         compose.onNodeWithText("Show an example").performClick()
         compose.onNodeWithText("Example numbers, not your driving.").assertExists()
-        compose.onNodeWithText("All").performClick()
         compose.onNodeWithText("Strongest acceleration").performScrollTo().assertExists()
         assertTrue("an example is never saved", runtime.store.loadTrips().isEmpty())
     }

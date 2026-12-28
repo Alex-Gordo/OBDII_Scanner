@@ -16,8 +16,12 @@ class DriveSampler(private val session: Elm327Session) {
         session.withBus { sampleLocked(previous) }
 
     /** For a caller that already holds the bus with functional addressing. */
-    internal suspend fun sampleLocked(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
+    internal suspend fun sampleLocked(
+        previous: Mode01Decoder.LiveSample,
+        onSpeedRead: () -> Unit = {},
+    ): Mode01Decoder.LiveSample {
         val sample = Mode01Decoder.apply(previous, SPEED, request(SPEED)?.let { decode(SPEED, it) })
+        onSpeedRead()
         if (pedalMisses >= MAX_PEDAL_MISSES) return sample
         val reply = request(Mode01Decoder.PEDAL_PID)
         val pedal = reply?.let { decode(Mode01Decoder.PEDAL_PID, it) }

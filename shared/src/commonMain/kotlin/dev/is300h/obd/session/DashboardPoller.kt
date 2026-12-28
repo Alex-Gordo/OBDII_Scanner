@@ -17,13 +17,15 @@ class DashboardPoller(
      * PID and handed to [onLive] straight away. With [followRpm] the engine speed
      * is read again too, so a live tach does not wait for the whole cycle. With both,
      * engine speed is read half as often, to keep speed and pedal quick.
+     * [onSpeedRead] runs as each speed reply arrives, because later replies can be seconds late.
      */
     suspend fun poll(
         previous: Mode01Decoder.LiveSample = Mode01Decoder.LiveSample(),
         drive: DriveSampler? = null,
         followRpm: Boolean = false,
+        onSpeedRead: () -> Unit = {},
         onLive: (Mode01Decoder.LiveSample) -> Unit = {},
-    ): Mode01Decoder.LiveSample = session.withBus { pollLocked(previous, drive, followRpm, onLive) }
+    ): Mode01Decoder.LiveSample = session.withBus { pollLocked(previous, drive, followRpm, onSpeedRead, onLive) }
 
     /** Engine speed only, for the pause between two full cycles. A failed read never throws. */
     suspend fun pollRpm(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample = session.withBus {
@@ -43,13 +45,15 @@ class DashboardPoller(
         previous: Mode01Decoder.LiveSample,
         drive: DriveSampler?,
         followRpm: Boolean,
+        onSpeedRead: () -> Unit,
         onLive: (Mode01Decoder.LiveSample) -> Unit,
     ): Mode01Decoder.LiveSample {
         var sample = previous
         session.restoreFunctional()
         for ((index, pid) in Mode01Decoder.DASHBOARD_PIDS.withIndex()) {
             sample = Mode01Decoder.apply(sample, pid, read(pid))
-            if (drive != null) sample = drive.sampleLocked(sample)
+            if (pid == SPEED) onSpeedRead()
+            if (drive != null) sample = drive.sampleLocked(sample, onSpeedRead)
             val rpmDue = followRpm && !stalled && pid !in FAST_PIDS && (drive == null || index % 2 == 1)
             if (rpmDue) sample = Mode01Decoder.apply(sample, RPM, read(RPM))
             if (drive != null || followRpm) onLive(sample)
@@ -73,8 +77,9 @@ class DashboardPoller(
 
     private companion object {
         const val RPM = 0x0C
+        const val SPEED = 0x0D
 
         /** Engine speed and the reading right after it. Reading it again there would show nothing new. */
-        val FAST_PIDS = setOf(RPM, 0x0D)
+        val FAST_PIDS = setOf(RPM, SPEED)
     }
 }

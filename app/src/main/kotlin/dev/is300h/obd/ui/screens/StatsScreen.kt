@@ -44,7 +44,11 @@ internal fun StatsScreen(state: ObdUiState) {
         Text("Statistics", style = MaterialTheme.typography.titleMedium)
         if (history.isEmpty()) {
             Text("No trips yet. The app saves a trip each time it is connected to the car while you drive.")
-            OutlinedButton(onClick = { example = true }) { Text("Show an example") }
+            OutlinedButton(onClick = {
+                example = true
+                // The example ends yesterday, so on the first of a month "This month" would be empty.
+                period = StatsPeriod.ALL
+            }) { Text("Show an example") }
             return@Column
         }
         if (showsExample) {

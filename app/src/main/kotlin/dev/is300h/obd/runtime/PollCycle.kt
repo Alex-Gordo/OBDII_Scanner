@@ -27,10 +27,11 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
     suspend fun read() {
         val screen = _state.value.screen
         val followDrive = parts.engine.followsDrive()
-        var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, followRpm = showsTach) { sample ->
+        var speedAtMs = core.now()
+        val speedRead = { speedAtMs = core.now() }
+        var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, showsTach, speedRead) { sample ->
             _state.update { it.copy(live = sample) }
         }
-        val speedAtMs = core.now()
         live = diag.pollTripPids(live)
         voltageTrend.add(core.now(), live.controlModuleVoltage)
         _state.update { it.copy(live = live, voltageTrend = voltageTrend.snapshot()) }
