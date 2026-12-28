@@ -175,7 +175,7 @@ The app has no internet permission and no cloud sync.
 | Trips, battery tests, 12 V readings, audio sessions | `trips.csv`, `health.csv`, `battery12v.csv`, `audio.csv` in app storage |
 | Session logs, reports, PDFs, exports | `logs/` in app storage, shared through a `FileProvider` |
 
-Android's own backup may copy the settings and `battery12v.csv`. The rules in `res/xml` keep the other lists and `logs/` out of it.
+Android's own backup may copy the settings. The rules in `res/xml` keep the saved lists and `logs/` out of it. A new list needs an `<exclude>` there, and `BackupRulesTest` fails without one.
 
 Each saved list is a header line and one line per item. A line that cannot be read is skipped. Demo trips, battery scores, and 12 V readings are not saved.
 
