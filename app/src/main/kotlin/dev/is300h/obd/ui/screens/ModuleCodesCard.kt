@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.faults.FaultReport
 import dev.is300h.obd.faults.ModuleCodes
@@ -23,7 +24,7 @@ internal fun ModuleCodesCard(report: FaultReport) {
             Text("Brakes and airbags", style = MaterialTheme.typography.titleMedium)
             report.modules.forEach { module ->
                 ValueRows(listOf(module.module.title to module.summary))
-                module.explained().forEach { Text(it) }
+                module.notes().forEach { Text(it.text, color = if (it.urgent) MaterialTheme.colorScheme.error else Color.Unspecified) }
             }
             Text(ModuleCodes.NOTE, style = MaterialTheme.typography.bodySmall)
         }

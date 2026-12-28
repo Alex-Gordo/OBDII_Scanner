@@ -69,7 +69,7 @@ class ModuleReaderTest {
         // A code more or less than announced, a status byte after each code, an empty code, no number, half a reply.
         for (odd in listOf("7B80453024200", "7B8065301420008", "7B80453010000", "7B80153", "7B81009530442004420")) {
             assertEquals("Unclear answer", decode(odd).summary, odd)
-            assertContains(decode(odd).explained().single(), "there may be codes: 53")
+            assertContains(decode(odd).notes().single().text, "there may be codes: 53")
         }
     }
 }

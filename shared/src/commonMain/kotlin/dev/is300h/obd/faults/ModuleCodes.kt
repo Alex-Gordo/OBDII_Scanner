@@ -8,6 +8,9 @@ enum class CarModule(val title: String, val noun: String, val requestId: String,
     AIRBAGS("Airbags", "airbags", "780", "788"),
 }
 
+/** One line about a unit. Urgent lines stand out on the screen. */
+data class ModuleNote(val text: String, val urgent: Boolean = false)
+
 /** The codes of one control unit. Null codes mean that there was no usable answer, which is not "no faults". */
 data class ModuleCodes(
     val module: CarModule,
@@ -29,8 +32,15 @@ data class ModuleCodes(
         else -> "The ${module.noun} report ${codes.joinToString()}."
     }
 
-    fun explained(): List<String> = codes.orEmpty().map { "$it: ${DtcGuide.explain(it).meaning}" } +
-        listOfNotNull(unclear?.let { "The app cannot read this answer, so there may be codes: $it" })
+    /** What each code means, then what to do. Next to an urgent code, calmer advice would only distract. */
+    fun notes(): List<ModuleNote> {
+        val found = codes.orEmpty()
+        val urgent = found.filter(DtcGuide::isUrgent)
+        val advice = urgent.ifEmpty { found }.map { DtcGuide.explain(it).action }.distinct()
+        return found.map { ModuleNote("$it: ${DtcGuide.explain(it).meaning}", it in urgent) } +
+            advice.map { ModuleNote(it, urgent.isNotEmpty()) } +
+            listOfNotNull(unclear?.let { ModuleNote("The app cannot read this answer, so there may be codes: $it") })
+    }
 
     companion object {
         const val NOTE = "Read with an unofficial Toyota request, so check it with a workshop. " +

@@ -56,7 +56,9 @@ data class FaultReport(
         for (fault in faults) {
             appendLine()
             appendLine("${fault.code}: ${fault.status.title}. ${fault.status.meaning}")
-            appendLine(DtcGuide.explain(fault.code).meaning)
+            val advice = DtcGuide.explain(fault.code)
+            appendLine(advice.meaning)
+            appendLine(advice.action)
         }
         for (frame in frames) {
             appendLine()
@@ -68,7 +70,7 @@ data class FaultReport(
         unfinishedTests?.let { appendLine("Unfinished self-tests: ${it.joinToString().ifEmpty { "none" }}") }
         for (module in modules) {
             appendLine("${module.module.title}: ${module.summary}")
-            module.explained().forEach(::appendLine)
+            module.notes().forEach { appendLine(it.text) }
         }
         if (modules.isNotEmpty()) appendLine(ModuleCodes.NOTE)
         if (notParked) appendLine(ModuleCodes.MOVING)
