@@ -7,7 +7,7 @@ internal fun MockCar.mode01(pid: Int): String {
     if (pid in silentPids) return NO_DATA
     if (pid == 0x9A) return packReading019A()
     val data = (if (SupportList.isList(pid)) offered(pid) else mode01Data(pid) ?: mockSensor(pid)) ?: return NO_DATA
-    return frame("7E8", byteArrayOf(0x41, pid.toByte()) + data)
+    return frame(standardId, byteArrayOf(0x41, pid.toByte()) + data)
 }
 
 private fun MockCar.mode01Data(pid: Int): ByteArray? {
@@ -19,7 +19,7 @@ private fun MockCar.mode01Data(pid: Int): ByteArray? {
         0x04 -> percent(if (engineOff) 0.0 else 0.28)
         0x05 -> byteArrayOf((88 + 40).toByte())
         0x0C -> words((d.iceRpm * 4).toInt().coerceAtLeast(0))
-        0x0D -> byteArrayOf(d.speedKmh.coerceIn(0, 255).toByte())
+        0x0D -> byteArrayOf(if (standing) 0 else d.speedKmh.coerceIn(0, 255).toByte())
         0x0F -> byteArrayOf((32 + 40).toByte())
         0x10 -> words(if (engineOff) 200 else 1800 + (wobble * 200).toInt())
         0x11 -> percent(if (d.phase == DemoPhase.ASSIST) 0.32 else 0.12)
@@ -50,5 +50,5 @@ private fun MockCar.packReading019A(): String {
     val d = drive
     val volts = (d.packV * 64.0).toInt().coerceIn(0, 65535)
     val amps = (d.packA * 10.0).toInt()
-    return frame("7E8", byteArrayOf(0x41, 0x9A.toByte(), 0xE0.toByte(), 0x00) + words(volts, amps))
+    return frame(standardId, byteArrayOf(0x41, 0x9A.toByte(), 0xE0.toByte(), 0x00) + words(volts, amps))
 }

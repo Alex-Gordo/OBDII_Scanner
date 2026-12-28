@@ -68,6 +68,7 @@ Two boundaries matter when you add code:
 | `alerts` | Alert rules, and the explanations of alerts and trouble codes |
 | `sensors` | The "All sensors" page: extra standard readings, limits, and rows |
 | `faults`, `selftest`, `battery` | "Why is the light on?", Mode 06 self-tests, the 12 V battery at rest |
+| `hybridtest` | The one-time hybrid sensor test: the request list, and what counts as an answer |
 | `health`, `check`, `trip`, `fuel`, `stats` | Hybrid battery test, used-car check, trips, fuel cost, driving statistics |
 | `explorer`, `logging` | CAN/PID explorer, CSV log rows |
 | `cluster` | Scale, start-up, slide, and light maths of the dial |
@@ -133,7 +134,7 @@ After each cycle the loop pauses for 250 ms, or 400 ms for a car that may have a
 - While the simulated gears play, speed and pedal are read in between too, and all hybrid queries move to every fourth cycle.
 - A CSV log or a battery test reads all hybrid values in every cycle.
 
-The adapter answers one command at a time, so there are two locks. `ElmLink` pairs each command with its own reply. `withBus` keeps a control unit selected for a whole query, because another part of the app could otherwise change the address in the middle. The fault and self-test checks let go of the bus between their questions, so live readings continue while they run.
+The adapter answers one command at a time, so there are two locks. `ElmLink` pairs each command with its own reply. `withBus` keeps a control unit selected for a whole query, because another part of the app could otherwise change the address in the middle. The fault and self-test checks let go of the bus between their questions, so live readings continue while they run. So does the hybrid sensor test, which also reads the speed at the start of each turn and stops unless it is 0.
 
 `restoreFunctional` sends nothing when the adapter is already set to ask every control unit. After a timeout, a failed write, or a cancelled command, `ElmLink` waits for the late reply or clears it before the next command, so an old answer is never read as a new one.
 
