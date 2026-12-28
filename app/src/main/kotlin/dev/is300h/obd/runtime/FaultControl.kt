@@ -18,7 +18,9 @@ internal class FaultControl(private val core: RuntimeCore) {
         if (_state.value.checks.readingFaults) return
         show { it.copy(readingFaults = true) }
         val check = core.scope.launchReporting(onError = { core.reportFailure("Fault check failed", it) }) {
-            val report = FaultReader(session).read(_state.value.profile, core.now(), demo = core.link.isDemo)
+            val demo = core.link.isDemo
+            val parked = demo || _state.value.live.speedKmh == 0
+            val report = FaultReader(session).read(_state.value.profile, core.now(), demo, parked)
             show { it.copy(faults = report).withLight(report.lightOn) }
         }
         job = check

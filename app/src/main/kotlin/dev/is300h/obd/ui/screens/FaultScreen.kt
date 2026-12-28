@@ -47,6 +47,7 @@ private fun FaultAnswer(report: FaultReport) {
     report.faults.forEach { FaultCard(it, report.frames.filter { frame -> frame.code == it.code }) }
     // A frame can outlive its code, for example after the car dropped the code by itself.
     report.frames.filter { frame -> report.faults.none { it.code == frame.code } }.forEach { FrameValues(it) }
+    ModuleCodesCard(report)
     ValueRows(report.history())
     report.unfinishedTests?.let { unfinished ->
         Text(

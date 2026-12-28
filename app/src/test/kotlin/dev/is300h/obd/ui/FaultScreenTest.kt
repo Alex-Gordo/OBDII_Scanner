@@ -23,6 +23,8 @@ class FaultScreenTest : AppUiTest() {
         compose.onNodeWithText("P0420 · Confirmed").assertExists()
         compose.onNodeWithText("catalytic", substring = true).assertExists()
         compose.onNodeWithText("62 km/h").assertExists()
+        compose.onNodeWithText("Brakes (ABS)").assertExists()
+        compose.onNodeWithText("Did not answer").assertExists()
         compose.onNodeWithText("Check again").assertIsEnabled()
     }
 

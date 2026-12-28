@@ -16,6 +16,9 @@ data class FaultReport(
     val kmWithLight: Int? = null,
     val kmSinceClear: Int? = null,
     val warmUpsSinceClear: Int? = null,
+    /** Brakes and airbags. Empty when they were not asked. */
+    val modules: List<ModuleCodes> = emptyList(),
+    val notParked: Boolean = false,
     val demo: Boolean = false,
 ) {
     val headline: String get() {
@@ -59,6 +62,12 @@ data class FaultReport(
         appendLine()
         history().forEach { (label, value) -> appendLine("$label: $value") }
         unfinishedTests?.let { appendLine("Unfinished self-tests: ${it.joinToString().ifEmpty { "none" }}") }
+        for (module in modules) {
+            appendLine("${module.module.title}: ${module.summary}")
+            module.explained().forEach(::appendLine)
+        }
+        if (modules.isNotEmpty()) appendLine(ModuleCodes.NOTE)
+        if (notParked) appendLine(ModuleCodes.MOVING)
         appendLine("Read-only. Codes were not cleared.")
     }
 

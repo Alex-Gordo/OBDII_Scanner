@@ -12,12 +12,13 @@ import dev.is300h.obd.vehicle.VehicleProfile
 
 /**
  * Reads everything behind the engine light: Mode 01, 02, 03, 07, 0A, and Toyota 13. Reads only.
+ * Brakes and airbags are only asked when [read] is told that the car is parked.
  * It lets go of the adapter between the parts, so the live readings go on.
  */
 class FaultReader(private val session: Elm327Session) {
     private val diagnostics = DiagnosticPoller(session)
 
-    suspend fun read(profile: VehicleProfile, nowMs: Long, demo: Boolean): FaultReport {
+    suspend fun read(profile: VehicleProfile, nowMs: Long, demo: Boolean, parked: Boolean = true): FaultReport {
         val status = ask("0101")
         val codes = diagnostics.readDtcs(profile)
         return FaultReport(
@@ -31,6 +32,8 @@ class FaultReader(private val session: Elm327Session) {
             kmWithLight = number(0x21),
             kmSinceClear = number(0x31),
             warmUpsSinceClear = number(0x30),
+            modules = if (parked && profile.hybridSupported) ModuleReader(session).read() else emptyList(),
+            notParked = !parked && profile.hybridSupported,
             demo = demo,
         )
     }
