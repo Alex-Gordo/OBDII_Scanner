@@ -34,7 +34,8 @@ internal class FakeAdapter(
     var closed = false
         private set
     val sent = mutableListOf<String>()
-
+    /** What each command takes on top of the time of the demo car. */
+    var slowMs = 0L
     private var broken = false
 
     override suspend fun connect() {
@@ -56,6 +57,7 @@ internal class FakeAdapter(
             throw IOException("link lost")
         }
         if (broken) throw IOException("link lost")
+        delay(slowMs)
         car.write(data)
     }
 
