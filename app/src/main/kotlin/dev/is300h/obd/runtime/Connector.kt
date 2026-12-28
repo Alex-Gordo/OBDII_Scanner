@@ -7,10 +7,8 @@ import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.forNewConnection
 import dev.is300h.obd.ui.withoutLiveReadings
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Opens and closes one connection and everything that runs on it. Callers take turns. */
@@ -23,7 +21,7 @@ internal class Connector(
     private val link = core.link
     private val _state = core.state
     private val poll = PollLoop(core, parts)
-    private var linkJob: Job? = null
+    val watch = LinkWatch(core.scope)
 
     /** [onOpen] runs once the adapter answers, before the first reading. */
     suspend fun open(next: ObdTransport, onOpen: () -> Unit): Boolean {
@@ -37,24 +35,27 @@ internal class Connector(
             terminal.follow(session)
             session.open()
             session.initialize()
+            // First, so a link that drops during the measurement is noticed too.
+            onOpen()
             parts.alerts.reset()
             parts.resting.measureOnConnect(session, demo = next.kind == TransportKind.MOCK)
             // Nothing may wait from here to poll.start(), or a cancel would leave a half-open connection.
             link.transport = next
             link.session = session
             parts.trips.start()
-            onOpen()
             showConnected(next.displayName)
             poll.start()
             true
         } catch (cancelled: CancellationException) {
             terminal.stop()
+            watch.stop()
             // Without NonCancellable the transport would stay open and hold the adapter.
             withContext(NonCancellable) { runCatching { session.close() } }
             _state.update { it.copy(connecting = false) }
             throw cancelled
         } catch (t: Throwable) {
             terminal.stop()
+            watch.stop()
             runCatching { session.close() }
             link.transport = null
             link.session = null
@@ -74,18 +75,12 @@ internal class Connector(
         )
     }
 
-    fun watch(next: ObdTransport, onDrop: () -> Unit) {
-        linkJob?.cancel()
-        linkJob = core.scope.launch { next.linkDrops.collect { onDrop() } }
-    }
-
     suspend fun close() {
         poll.stop()
         explorer.cancel()
         parts.faults.cancel()
         terminal.stop()
-        linkJob?.cancel()
-        linkJob = null
+        watch.stop()
         parts.trips.finish()
         parts.health.stopUnfinished()
         withContext(NonCancellable) { runCatching { link.session?.close() } }

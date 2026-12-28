@@ -40,7 +40,7 @@ internal class RestingVoltageControl(private val core: RuntimeCore, private val 
     private fun weak(reading: RestingVoltage) = AlertEvent(
         AlertKind.TWELVE_VOLT_REST,
         "12 V battery weak",
-        "It gave ${Fmt.fixed(reading.volts, 1)} V when the app connected.",
+        "It gave ${Fmt.fixed(reading.volts, 1)} V when the app connected. With the ignition on, even a good battery reads lower.",
         reading.timestampMs,
     )
 
