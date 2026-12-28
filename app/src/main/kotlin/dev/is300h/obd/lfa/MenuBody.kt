@@ -21,16 +21,7 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
             ClusterMenu.DASHBOARD -> Unit
             ClusterMenu.HYBRID -> HybridDetails(reading)
             ClusterMenu.BATTERY -> BatteryDetails(reading, actions)
-            ClusterMenu.AUDIO -> {
-                Pair("STAGE", "Stage 1 · head unit")
-                Pair("TARGET", "Rock / metal")
-                if (reading.rtaDb.isEmpty()) {
-                    Text("No sound measurement yet", color = Muted, fontSize = 14.sp)
-                } else {
-                    RtaCurve(reading)
-                    Pair("ADVICE", reading.audioAdvice)
-                }
-            }
+            ClusterMenu.AUDIO -> AudioDetails(reading.audio, actions)
             ClusterMenu.ALERTS -> {
                 AlertList(reading.activeAlerts)
                 if (reading.blindSpots.isNotEmpty()) {

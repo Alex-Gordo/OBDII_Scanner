@@ -30,6 +30,7 @@ class ClusterActions(
     val onClassic: (() -> Unit)? = null,
     val onBatteryTest: (() -> Unit)? = null,
     val onFaultCheck: (() -> Unit)? = null,
+    val onAudio: (() -> Unit)? = null,
     val onSport: ((Boolean) -> Unit)? = null,
     /** Extra controls shown inside the open Settings row. */
     val settingsExtra: (@Composable () -> Unit)? = null,
@@ -93,7 +94,7 @@ internal fun summary(item: ClusterMenu, reading: ClusterReading): String = when 
     ClusterMenu.DASHBOARD, ClusterMenu.SETTINGS -> ""
     ClusterMenu.HYBRID -> if (reading.ev) "EV" else "${reading.rpmText} r/min"
     ClusterMenu.BATTERY -> "${reading.soc?.roundToInt().orDash()}%"
-    ClusterMenu.AUDIO -> if (reading.rtaDb.isEmpty()) "" else "RTA"
+    ClusterMenu.AUDIO -> if (reading.audio.sound == null) "" else "RTA"
     ClusterMenu.ALERTS -> reading.activeAlerts.size.toString()
     ClusterMenu.TRIP -> "${reading.tripKm?.roundToInt().orDash()} km"
 }

@@ -42,6 +42,7 @@ fun LfaHost(
     onClassic: () -> Unit,
     onBatteryTest: () -> Unit,
     onFaultCheck: () -> Unit,
+    onAudio: () -> Unit,
 ) {
     var menu by rememberSaveable { mutableStateOf(ClusterMenu.DASHBOARD) }
     // After a lost link the dial must read "—", not a made-up drive.
@@ -51,7 +52,7 @@ fun LfaHost(
     val clock by rememberClock()
     val seconds by rememberDemoSeconds(demo)
 
-    val base = if (demo) demoReading(seconds) else liveReading(state, clock)
+    val base = if (demo) demoReading(seconds).withOwnSound(state) else liveReading(state, clock)
     val reading = state.engineDemoRpm?.let { base.copy(rpm = it, rpmKnown = true) } ?: base
     val geared = state.engineGearsPlaying && startup >= 1f
     val needle = rememberNeedle(LfaStartup.needleRpm(startup, reading.rpm), if (geared) viewModel::simulatedRev else null)
@@ -79,6 +80,7 @@ fun LfaHost(
                 onClassic = onClassic,
                 onBatteryTest = onBatteryTest,
                 onFaultCheck = onFaultCheck,
+                onAudio = onAudio,
                 onSport = viewModel::setLfaSport,
                 settingsExtra = {
                     MaterialTheme(DialColors) { EngineSoundPanel(state = state, viewModel = viewModel, dark = true) }

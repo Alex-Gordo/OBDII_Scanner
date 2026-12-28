@@ -51,9 +51,7 @@ data class ClusterReading(
     val warnCheckEngine: Boolean = false,
     val warnCoolant: Boolean = false,
     val profile: String = "IS 300h",
-    val audioAdvice: String = "Bass -1 · Mid 0 · Treble +1",
-    val rtaDb: List<Float> = listOf(1.2f, 2.6f, 1.4f, 0.2f, -0.3f, 0.4f, 1.1f, -1.6f, -2.1f),
-    val targetDb: List<Float> = listOf(0.5f, 2.5f, 1.0f, 0f, 0f, 0f, 1.0f, -0.5f, -1.0f),
+    val audio: ClusterAudio = DemoAudio,
     val alerts: List<ClusterAlert> = DemoAlerts,
     val urgent: UrgentNotice? = null,
     /** Readings the car does not answer, so their warnings cannot come. */

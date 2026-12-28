@@ -3,6 +3,7 @@ package dev.is300h.obd.design
 import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
 import dev.is300h.obd.lfa.ClusterAlert
+import dev.is300h.obd.lfa.ClusterAudio
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.UrgentNotice
 import dev.is300h.obd.lfa.demoAlert
@@ -14,7 +15,7 @@ internal fun noReplyReading() = ClusterReading(
     evShare = null, mg1Rpm = null, mg2Rpm = null, mg2Torque = null, hvTempC = null, blockMin = null, blockMax = null,
     blockDelta = null, health = null, blocks = emptyList(), tripKm = null, tripMin = null, consumption = null,
     odometerKm = null, fuelPct = null, outsideC = null, inverterC = null, gear = "—", demo = false,
-    rtaDb = emptyList(), targetDb = emptyList(), alerts = emptyList(),
+    audio = ClusterAudio("Stage 1 · head unit", "Rock / metal"), alerts = emptyList(),
 )
 
 internal fun warningReading() = ClusterReading(
