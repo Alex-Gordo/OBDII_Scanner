@@ -69,6 +69,8 @@ Mode 06 self-test results: `0600`, `0620` up to `06A0` list the supported monito
 
 Brake (`7B0`, reply `7B8`) and airbag (`780`, reply `788`) codes are read with Toyota Mode 13, once per check and only while parked. **Low**: the brake address is in [ELM327-emulator](https://github.com/Ircama/ELM327-emulator), the airbag address in [openpilot](https://docs.comma.ai/_modules/selfdrive/car/toyota/values.html), and neither shows that these cars answer Mode 13 there. A reply that does not have exactly the announced number of codes is shown as unclear, with its bytes. Newer cars may need UDS `19 02`, which the safety filter blocks.
 
+Plain-language code meanings were checked against the [2AR-FXE list](https://toyota-club.net/files/techdata/dtc/ems_2arfxe.htm) (the IS 300h engine), a [Prius brake list](https://prius.ecrostech.com/GenInfo/DTCs/Brake.htm), and public [P0Axx](https://en.avtotachki.com/kody-neispravnostey-gibrida-p0axx/) and [hybrid](https://thehybridgeek.happyfox.com/kb/article/13-hybrid-battery-system-trouble-codes-explained-what-they-mean-and-what-to-do) lists. The `U` codes follow a [network code list](https://www.aa1car.com/trouble-codes/can_codes.htm).
+
 `ATRV` asks the adapter, not the car, for the voltage at the plug.
 
 Mode 03 / 07 / 0A DTCs are SAE. Toyota Mode 13 on `7E2` is community and **Low**.
