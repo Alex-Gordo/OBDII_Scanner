@@ -52,7 +52,7 @@ data class ObdUiState(
     val tripLive: TripSummary? = null,
     val explorerSamples: List<ExplorerSample> = emptyList(),
     val explorerChanges: List<String> = emptyList(),
-    val explorerMessage: String = "Read-only. Modes 01/03/07/09/0A/21/22 only.",
+    val explorerMessage: String = "Read-only. Modes 01/03/07/09/0A/13/21/22 only.",
     val explorerRunning: Boolean = false,
     val audioTarget: dev.is300h.obd.audio.TargetCurveKind = dev.is300h.obd.audio.TargetCurveKind.ROCK_METAL,
     val audioStage: dev.is300h.obd.audio.AudioStage = dev.is300h.obd.audio.AudioStage.STAGE1_HU,

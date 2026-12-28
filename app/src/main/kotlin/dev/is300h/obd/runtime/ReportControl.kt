@@ -34,7 +34,9 @@ internal class ReportControl(private val core: RuntimeCore) {
     }
 
     fun runUsedCarCheck() {
-        scope.launchReporting(onError = { core.reportFailure("Used-car check failed", it) }) {
+        if (core.link.session == null || _state.value.checks.runningUsedCar) return
+        showRunning(true)
+        val check = scope.launchReporting(onError = { core.reportFailure("Used-car check failed", it) }) {
             val session = core.link.session ?: return@launchReporting
             // The user can disconnect while the check runs, so remember now whether the car is simulated.
             val demo = core.link.isDemo
@@ -76,5 +78,8 @@ internal class ReportControl(private val core: RuntimeCore) {
                 )
             }
         }
+        check.invokeOnCompletion { showRunning(false) }
     }
+
+    private fun showRunning(running: Boolean) = _state.update { it.copy(checks = it.checks.copy(runningUsedCar = running)) }
 }

@@ -34,4 +34,14 @@ class PowerFlowTest {
         assertEquals(PowerFlowMode.REGEN, regen.mode)
         assertTrue(regen.wheelsToMg2)
     }
+
+    @Test
+    fun missingHybridValuesAreNotCalledIdleOrCharging() {
+        val none = HybridSnapshot()
+        val driving = PowerFlow.compute(Mode01Decoder.LiveSample(rpm = 1500.0, speedKmh = 48), none)
+        assertEquals(PowerFlowMode.UNKNOWN, driving.mode)
+        assertTrue(driving.engineToWheels && !driving.mg2ToWheels)
+        assertEquals(PowerFlowMode.UNKNOWN, PowerFlow.compute(Mode01Decoder.LiveSample(rpm = 1200.0, speedKmh = 0), none).mode)
+        assertEquals(PowerFlowMode.EV, PowerFlow.compute(Mode01Decoder.LiveSample(rpm = 0.0, speedKmh = 30), none).mode)
+    }
 }

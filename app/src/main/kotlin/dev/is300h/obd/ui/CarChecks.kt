@@ -12,6 +12,7 @@ data class CarChecks(
     val readingFaults: Boolean = false,
     val selfTests: SelfTestReport? = null,
     val readingSelfTests: Boolean = false,
+    val runningUsedCar: Boolean = false,
     /** The voltage at the plug when this connection opened. */
     val plugVoltage: RestingVoltage? = null,
     /** False when the app was connected to a car less than an hour earlier. */

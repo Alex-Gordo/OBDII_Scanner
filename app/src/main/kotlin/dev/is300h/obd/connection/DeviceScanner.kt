@@ -51,6 +51,7 @@ class DeviceScanner(private val context: Context) {
     fun start(): String? {
         missingScanPermission(context)?.let { return it }
         val adapter = bluetooth ?: return "Bluetooth is not available on this phone."
+        if (!adapter.isEnabled) return "Bluetooth is off. Turn it on and tap Scan again."
         _devices.value = emptyList()
         try {
             adapter.bondedDevices.orEmpty().forEach { device ->

@@ -22,7 +22,10 @@ internal fun UsedCarScreen(state: ObdUiState, viewModel: ObdViewModel) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Used-car check", style = MaterialTheme.typography.titleMedium)
         Text("Reads stored/pending/permanent DTCs, readiness, MIL, distance since clear, and a hybrid snapshot. Codes are never cleared.")
-        Button(onClick = viewModel::runUsedCarCheck, enabled = state.connectedName != null) { Text("Run check") }
+        Button(onClick = viewModel::runUsedCarCheck, enabled = state.connectedName != null && !state.checks.runningUsedCar) {
+            Text(if (state.checks.runningUsedCar) "Asking the car…" else "Run check")
+        }
+        if (state.connectedName == null) Text("Connect to a car first.")
         state.usedCar?.let { report ->
             Text(report.toText(reportTime(report.timestampMs)))
             state.usedCarFile?.let { file ->

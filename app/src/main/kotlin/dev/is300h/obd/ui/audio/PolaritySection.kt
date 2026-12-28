@@ -1,7 +1,7 @@
 package dev.is300h.obd.ui.audio
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -19,7 +19,7 @@ import dev.is300h.obd.ui.ObdViewModel
 internal fun PolaritySection(state: ObdUiState, viewModel: ObdViewModel, withMic: (() -> Unit) -> Unit) {
     Text("Polarity A/B", style = MaterialTheme.typography.titleSmall)
     Text(state.polarityAdvice.ifBlank { "Measure config A, flip door-woofer polarity, then measure config B." }, style = MaterialTheme.typography.bodySmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = state.polarityKind == PolarityTestKind.DOOR_AB,
             onClick = { viewModel.setPolarityKind(PolarityTestKind.DOOR_AB) },

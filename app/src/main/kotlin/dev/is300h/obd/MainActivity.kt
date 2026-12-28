@@ -26,12 +26,13 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { /* UI re-checks on the next scan tap. */ }
+    ) { /* Scan checks again when it is tapped. */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestPermissions()
+        // Not again after a rotation. Scan asks once more when it needs to.
+        if (savedInstanceState == null) requestPermissions()
         setContent {
             IS300hOBDTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

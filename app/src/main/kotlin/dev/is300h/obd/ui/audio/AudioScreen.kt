@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,7 +22,7 @@ import dev.is300h.obd.ui.ObdViewModel
 
 @Composable
 internal fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
-    var label by remember { mutableStateOf("after Helix + deadening") }
+    var label by rememberSaveable { mutableStateOf("after Helix + deadening") }
     val withMic = rememberMicAction { viewModel.noteAudioStatus("Microphone permission is required for a live measure. Demo still works.") }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Car audio tuning", style = MaterialTheme.typography.titleMedium)

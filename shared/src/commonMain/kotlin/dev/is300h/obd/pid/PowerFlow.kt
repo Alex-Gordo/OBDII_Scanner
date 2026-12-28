@@ -50,7 +50,8 @@ object PowerFlow {
         val driveTorque = mg2Torque != null && mg2Torque > 5.0
 
         val mode = when {
-            rpm == null && current == null && mg2Torque == null -> PowerFlowMode.UNKNOWN
+            // Moving with the engine off is EV. Nothing else can be told without the hybrid values.
+            current == null && mg2Torque == null && (rpm == null || engineOn || !moving) -> PowerFlowMode.UNKNOWN
             moving && (regenTorque || (charging && !engineOn)) -> PowerFlowMode.REGEN
             !engineOn && moving && (discharging || driveTorque || current == null) -> PowerFlowMode.EV
             engineOn && charging -> PowerFlowMode.CHARGE
@@ -63,12 +64,12 @@ object PowerFlow {
         val mg1ToBattery = engineToMg1 && (charging || mode == PowerFlowMode.CHARGE)
         val batteryToMg2 = mode == PowerFlowMode.EV || mode == PowerFlowMode.ASSIST
         val mg2ToBattery = mode == PowerFlowMode.REGEN
-        val mg2ToWheels = moving && mode != PowerFlowMode.REGEN && mode != PowerFlowMode.IDLE
+        val mg2ToWheels = moving && mode != PowerFlowMode.REGEN && mode != PowerFlowMode.IDLE && mode != PowerFlowMode.UNKNOWN
         val wheelsToMg2 = mode == PowerFlowMode.REGEN
         val engineToWheels = engineOn && moving && mode != PowerFlowMode.EV
 
         val summary = when (mode) {
-            PowerFlowMode.UNKNOWN -> "Waiting for RPM or hybrid current / MG torque."
+            PowerFlowMode.UNKNOWN -> "Waiting for the hybrid battery current or motor torque."
             PowerFlowMode.IDLE -> "Idle / READY. Little pack current."
             PowerFlowMode.EV -> "EV drive: battery feeding MG2, engine off."
             PowerFlowMode.ASSIST -> "Hybrid assist: engine and battery sharing the load."

@@ -27,7 +27,9 @@ fun ObdApp(viewModel: ObdViewModel) {
         returnOnConnect = false
         visitingClassic = true
     }
-    if (state.lfaCluster && !visitingClassic) {
+    val onDial = state.lfaCluster && !visitingClassic
+    SystemBars(onDial)
+    if (onDial) {
         LfaHost(
             state,
             viewModel,

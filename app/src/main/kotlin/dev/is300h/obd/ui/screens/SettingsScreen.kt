@@ -2,20 +2,16 @@ package dev.is300h.obd.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.elm.NumberInput
@@ -24,19 +20,19 @@ import dev.is300h.obd.ui.EngineSoundPanel
 import dev.is300h.obd.ui.NumberField
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
+import dev.is300h.obd.ui.SwitchRow
 
 @Composable
 internal fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) {
-    var price by remember { mutableStateOf(state.fuelSettings.pricePerLiterIls.toString()) }
+    var price by rememberSaveable { mutableStateOf(state.fuelSettings.pricePerLiterIls.toString()) }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Settings", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Open on the dial")
-                Text("Off opens the app on these classic screens.", style = MaterialTheme.typography.bodySmall)
-            }
-            Switch(checked = state.lfaCluster, onCheckedChange = viewModel::setLfaCluster)
-        }
+        SwitchRow(
+            "Open on the dial",
+            state.lfaCluster,
+            viewModel::setLfaCluster,
+            note = "Off opens the app on these classic screens.",
+        )
         EngineSoundPanel(state, viewModel)
         Text(FuelSettings.PLACEHOLDER_LABEL)
         if (state.fuelSettings.priceIsPlaceholder) {
