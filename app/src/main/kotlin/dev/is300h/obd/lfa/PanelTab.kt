@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+internal val TabHeight = 56.dp
+
 /** One tab: an icon over its name, with an ice-blue mark at the edge when it is open. */
 @Composable
 internal fun PanelTab(icon: LfaIcon, label: String, open: Boolean, modifier: Modifier, badge: Int = 0, sideways: Boolean = false, onClick: () -> Unit) {

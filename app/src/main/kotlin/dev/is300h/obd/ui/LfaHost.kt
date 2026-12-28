@@ -38,6 +38,7 @@ private val DialColors = darkColorScheme(primary = Color(0xFF63C3F5), onPrimary 
 fun LfaHost(
     state: ObdUiState,
     viewModel: ObdViewModel,
+    onPage: (AppScreen) -> Unit,
     onConnect: () -> Unit,
     onClassic: () -> Unit,
     onBatteryTest: () -> Unit,
@@ -68,14 +69,13 @@ fun LfaHost(
     BackHandler(enabled = menu != ClusterMenu.DASHBOARD) { menu = ClusterMenu.DASHBOARD }
 
     CompositionLocalProvider(LocalClusterFont provides ClusterFont) {
-        LfaCluster(
+        // The same tabs as on every page, at the same place, so the dial needs no menu button.
+        WithTabs(onDial = { menu = ClusterMenu.DASHBOARD }, onPage = onPage) { LfaCluster(
             reading = withGear(reading, state, needle.gear),
             pose = ClusterPose(startup, slide, menu, state.lfaSport),
             needle = needle,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .swipeMenus(menu) { menu = it },
             actions = ClusterActions(
                 onMenu = { menu = it },
@@ -92,6 +92,6 @@ fun LfaHost(
                     MaterialTheme(DialColors) { EngineSoundPanel(state = state, viewModel = viewModel, dark = true) }
                 },
             ),
-        )
+        ) }
     }
 }

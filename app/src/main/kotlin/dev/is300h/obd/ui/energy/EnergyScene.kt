@@ -29,8 +29,8 @@ import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.lfa.drawGlyph
 import dev.is300h.obd.pid.PowerFlowState
 
-private const val HEIGHT = 0.52f
-private const val NODE = 5f
+private const val HEIGHT = 0.375f
+private const val NODE = 4.5f
 
 /** The car with the power on its way: engine, both motors, battery and wheels. */
 @Composable

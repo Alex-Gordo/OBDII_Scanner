@@ -72,7 +72,7 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
             val top = with(density) { (place.center.y + place.radius * 1.03f + 12.dp.toPx()).toDp() }
             val drawer = Modifier.padding(top = top).fillMaxWidth().height((maxHeight - StripHeight - top).coerceAtLeast(0.dp))
                 .graphicsLayer { alpha = settled }
-            MenuTabs(reading, pose.menu, pose.sport, actions, drawer)
+            QuickPage(reading, pose.menu, pose.sport, actions, drawer)
         }
     }
 

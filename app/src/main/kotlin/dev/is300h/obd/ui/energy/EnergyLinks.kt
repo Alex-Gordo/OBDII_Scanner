@@ -8,15 +8,15 @@ import dev.is300h.obd.lfa.Ice
 import dev.is300h.obd.pid.PowerFlowState
 
 /** Places in the drawing, in hundredths of its width. The car looks to the right. */
-internal val EngineAt = Offset(67f, 33f)
-internal val Mg1At = Offset(54f, 33f)
-internal val Mg2At = Offset(41f, 33f)
-internal val BatteryAt = Offset(26f, 25f)
-internal val RearWheel = Offset(20f, 40.5f)
-internal val FrontWheel = Offset(80f, 40.5f)
+internal val EngineAt = Offset(69f, 20.2f)
+internal val Mg1At = Offset(57.5f, 20.2f)
+internal val Mg2At = Offset(46f, 20.2f)
+internal val BatteryAt = Offset(34.8f, 15.4f)
+internal val RearWheel = at(1040, 335)
+internal val FrontWheel = at(3840, 335)
 
 /** Engine and motor reach the wheel side by side, so both can be seen at once. */
-private const val LANE = 1.3f
+private const val LANE = 1.2f
 
 /** Orange is engine power, blue is electric drive, green goes into the battery. */
 internal val EnginePower = Heat
@@ -31,7 +31,7 @@ internal fun energyLinks(flow: PowerFlowState, rearDrive: Boolean): List<EnergyL
     val hub = if (rearDrive) RearWheel else FrontWheel
     val engineShaft = listOf(EngineAt, Offset(EngineAt.x, hub.y + LANE), hub + Offset(0f, LANE))
     val motorShaft = listOf(Mg2At, Offset(Mg2At.x, hub.y - LANE), hub - Offset(0f, LANE))
-    val cable = listOf(BatteryAt, Offset(32f, 33f), Mg2At)
+    val cable = listOf(BatteryAt, Offset(37.5f, Mg2At.y), Mg2At)
     return listOf(
         EnergyLink(engineShaft, EnginePower, flow.engineToWheels),
         EnergyLink(listOf(EngineAt, Mg1At), EnginePower, flow.engineToMg1),

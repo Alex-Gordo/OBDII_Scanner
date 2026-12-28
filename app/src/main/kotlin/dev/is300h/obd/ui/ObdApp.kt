@@ -33,6 +33,7 @@ fun ObdApp(viewModel: ObdViewModel) {
         LfaHost(
             state,
             viewModel,
+            onPage = ::visit,
             onConnect = {
                 viewModel.setScreen(AppScreen.CONNECT)
                 returnOnConnect = state.connectedName == null

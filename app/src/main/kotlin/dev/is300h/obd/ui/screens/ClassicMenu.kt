@@ -20,26 +20,26 @@ import dev.is300h.obd.lfa.PanelTab
 import dev.is300h.obd.lfa.TabHeight
 import dev.is300h.obd.ui.AppScreen
 
-/** The pages with a tab, after the dial itself. */
+/** The pages with a tab, after the dial itself. No screen stands for the dial. */
 private val Tabs = listOf(AppScreen.OVERVIEW to "Hybrid", AppScreen.HYBRID to "Battery", AppScreen.TRIP to "Trip", AppScreen.MORE to "Tools")
 
-private fun isOpen(tab: AppScreen, screen: AppScreen) = screen == tab || (tab == AppScreen.MORE && screen.isTool)
+private fun isOpen(tab: AppScreen, screen: AppScreen?) = screen == tab || (tab == AppScreen.MORE && screen?.isTool == true)
 
 @Composable
-private fun TabRow(screen: AppScreen, onDial: () -> Unit, onScreen: (AppScreen) -> Unit, modifier: Modifier, sideways: Boolean) {
-    PanelTab(LfaIcon.GAUGE, "Dial", false, modifier, sideways = sideways, onClick = onDial)
+private fun TabRow(screen: AppScreen?, onDial: () -> Unit, onScreen: (AppScreen) -> Unit, modifier: Modifier, sideways: Boolean) {
+    PanelTab(LfaIcon.GAUGE, "Dial", screen == null, modifier, sideways = sideways, onClick = onDial)
     Tabs.forEach { (tab, label) -> PanelTab(tab.icon, label, isOpen(tab, screen), modifier, sideways = sideways) { onScreen(tab) } }
 }
 
 /** The tabs at the foot of the pages, like those of the dial's menu. */
 @Composable
-internal fun ClassicTabs(screen: AppScreen, onDial: () -> Unit, onScreen: (AppScreen) -> Unit) = Row(
+internal fun ClassicTabs(screen: AppScreen?, onDial: () -> Unit, onScreen: (AppScreen) -> Unit) = Row(
     Modifier.fillMaxWidth().height(TabHeight).drawBehind { drawLine(Line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
 ) { TabRow(screen, onDial, onScreen, Modifier.weight(1f).fillMaxHeight(), sideways = false) }
 
 /** The same tabs down the left side, where a phone on its side has room. */
 @Composable
-internal fun ClassicRail(screen: AppScreen, onDial: () -> Unit, onScreen: (AppScreen) -> Unit) = Column(
+internal fun ClassicRail(screen: AppScreen?, onDial: () -> Unit, onScreen: (AppScreen) -> Unit) = Column(
     Modifier.fillMaxHeight().width(76.dp).drawBehind { drawRail() },
 ) { TabRow(screen, onDial, onScreen, Modifier.fillMaxWidth().weight(1f), sideways = true) }
 
