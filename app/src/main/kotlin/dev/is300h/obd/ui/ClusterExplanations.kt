@@ -32,6 +32,11 @@ internal fun liveAlerts(state: ObdUiState): List<ClusterAlert> {
                 AlertGuide.coolant.meaning, AlertGuide.coolant.action, "Happening now",
             )
         },
+        // A code explains the light by itself.
+        state.checks.lightOn?.takeIf { on -> on && state.alerts.none { it.kind == AlertKind.NEW_DTC } }?.let {
+            val advice = AlertGuide.engineLight
+            ClusterAlert("HIGH", "Engine light on", "The car reports no code yet.", advice.meaning, advice.action, "Happening now")
+        },
         (state.live.controlModuleVoltage ?: state.hybrid.auxBatteryV)
             ?.takeIf { it < AlertGuide.TWELVE_VOLT_LAMP && state.alerts.none { alert -> alert.kind == AlertKind.TWELVE_VOLT } }
             ?.let {

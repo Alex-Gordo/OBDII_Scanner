@@ -62,6 +62,19 @@ class ClusterReadingsTest {
     }
 
     @Test
+    fun theEngineLampFollowsTheCarsOwnLight() {
+        val code = listOf(AlertEvent(AlertKind.NEW_DTC, "New code", "P0171", 0L, "P0171"))
+        fun reading(light: Boolean?, alerts: List<AlertEvent>) = liveReading(ObdUiState(checks = CarChecks(light), alerts = alerts), "")
+        val suspected = reading(false, code)
+        assertFalse(suspected.warnCheckEngine)
+        assertEquals("the code stays listed", 1, suspected.alerts.size)
+        val unexplained = reading(true, emptyList())
+        assertTrue(unexplained.warnCheckEngine)
+        assertEquals("Engine light on", unexplained.alerts.single().title)
+        assertEquals("New code", reading(true, code).alerts.single().title)
+    }
+
+    @Test
     fun aNewCodeLightsOnlyTheEngineLamp() {
         val state = ObdUiState(connectedName = "Veepeak", alerts = listOf(AlertEvent(AlertKind.NEW_DTC, "New code", "P0A80", 0L)))
         val reading = liveReading(state, "08:15")

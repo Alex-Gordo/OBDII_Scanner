@@ -5,7 +5,7 @@ import dev.is300h.obd.vehicle.VehicleProfiles
 
 internal const val NO_DATA = "NO DATA"
 
-/** The simulated ECUs. Replies are in MockMode01, MockMode21, and MockMode22. */
+/** The simulated ECUs. Replies are in MockMode01, MockMode02, MockMode21, and MockMode22. */
 internal class MockCar(
     val profile: VehicleProfile,
     /** What the engine ECU still holds. Empty after a clear request gets through. */
@@ -30,6 +30,7 @@ internal class MockCar(
 
     fun reply(cmd: String): String = when {
         cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
+        cmd.startsWith("02") -> mode02(cmd)
         cmd == "03" -> storedCodesReply()
         cmd == "04" -> {
             storedCodes = emptyList()

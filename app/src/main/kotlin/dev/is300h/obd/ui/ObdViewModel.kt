@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 class ObdViewModel(application: Application) : AndroidViewModel(application) {
     private val runtime: ObdRuntime = (application as LexusObdApp).runtime
     val state: StateFlow<ObdUiState> = runtime.state
+    internal val faults = runtime.faults
 
     fun setProfile(profile: VehicleProfile) = runtime.setProfile(profile.id)
     fun setScreen(screen: AppScreen) = runtime.setScreen(screen)

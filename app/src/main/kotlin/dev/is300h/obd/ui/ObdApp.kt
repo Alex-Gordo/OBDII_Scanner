@@ -22,6 +22,11 @@ fun ObdApp(viewModel: ObdViewModel) {
             visitingClassic = false
         }
     }
+    fun visit(screen: AppScreen?) {
+        screen?.let(viewModel::setScreen)
+        returnOnConnect = false
+        visitingClassic = true
+    }
     if (state.lfaCluster && !visitingClassic) {
         LfaHost(
             state,
@@ -31,15 +36,9 @@ fun ObdApp(viewModel: ObdViewModel) {
                 returnOnConnect = state.connectedName == null
                 visitingClassic = true
             },
-            onClassic = {
-                returnOnConnect = false
-                visitingClassic = true
-            },
-            onBatteryTest = {
-                viewModel.setScreen(AppScreen.HEALTH)
-                returnOnConnect = false
-                visitingClassic = true
-            },
+            onClassic = { visit(null) },
+            onBatteryTest = { visit(AppScreen.HEALTH) },
+            onFaultCheck = { visit(AppScreen.FAULTS) },
         )
         return
     }

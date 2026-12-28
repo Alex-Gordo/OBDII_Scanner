@@ -27,7 +27,7 @@ internal class ConnectionControl(
 
     fun connectMock() {
         reconnect.wanted = false
-        launchConnect(MockObdTransport(_state.value.profile), persist = false)
+        launchConnect(MockObdTransport(_state.value.profile, MockObdTransport.DEMO_CODES), persist = false)
     }
 
     /** False when this phone cannot reach the adapter. Otherwise [prepare] runs before the old connection closes. */

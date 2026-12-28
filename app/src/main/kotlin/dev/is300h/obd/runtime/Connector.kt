@@ -79,6 +79,7 @@ internal class Connector(
     suspend fun close() {
         poll.stop()
         explorer.cancel()
+        parts.faults.cancel()
         terminal.stop()
         linkJob?.cancel()
         linkJob = null

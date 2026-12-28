@@ -3,6 +3,7 @@ package dev.is300h.obd.lfa
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,13 @@ internal fun Explained(
         }
     }
 }
+
+/** A line that opens a check outside the menu. */
+@Composable
+internal fun MenuLink(text: String, onClick: (() -> Unit)?) = Box(
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onClick?.invoke() },
+    contentAlignment = Alignment.CenterStart,
+) { Text(text, color = Ice, fontSize = 15.sp) }
 
 /** A small heading with a sentence under it. */
 @Composable

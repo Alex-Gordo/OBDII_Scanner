@@ -21,6 +21,12 @@ class DiagnosticPoller(
         readReadinessLocked()
     }
 
+    /** The car's own engine light. Null when no ECU answered. */
+    suspend fun readLight(): Boolean? = session.withBus {
+        session.restoreFunctional()
+        ReadinessDecoder.lightOn(session.send("0101"))
+    }
+
     private suspend fun readReadinessLocked(): ReadinessDecoder.Status? {
         session.restoreFunctional()
         val raw = session.send("0101")

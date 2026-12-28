@@ -30,6 +30,8 @@ Swiping sideways steps through the pages, and Back closes the menu.
 
 Tap an alert to see what it means and what to do. The first one starts open. Repeats of an alert become one line with the newest reading, the time, and the count. A warning lamp that is lit by a live value also gets a line, so a lit lamp always has a reason. The texts are in `shared/.../alerts/AlertGuide.kt`, and the meanings of common trouble codes in `DtcGuide.kt`. A code that is not in that short list is described only by its system, and the app says so.
 
+**Why is the light on?** under the alerts opens the fault check of the connected car.
+
 Tap the battery score to see its meaning, each reason it is below 100, and a link to the battery test. It shows the latest test of the chosen car model, also after a restart. The score is the app's own estimate.
 
 ## Warning lamps
@@ -37,7 +39,7 @@ Tap the battery score to see its meaning, each reason it is below 100, and a lin
 | Lamp | Lights when |
 | --- | --- |
 | 12 V battery | a 12 V alert is active, or the live voltage is below 12.1 V |
-| Check engine | a new stored DTC alert is active |
+| Check engine | the car says that its own engine light is on. If the car does not answer that, a new trouble code lights it |
 | Coolant | live coolant is at least 105 °C. The phone also shows a notification. |
 
 One alert lights only its own lamp.

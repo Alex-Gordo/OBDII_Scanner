@@ -1,19 +1,14 @@
 package dev.is300h.obd.lfa
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.is300h.obd.health.HealthBand
 import kotlin.math.roundToInt
@@ -65,10 +60,7 @@ private fun ScoreCard(reading: ClusterReading, actions: ClusterActions) {
             "The score starts at 100 and loses points for uneven blocks and heat. It is this app's estimate, not a Lexus diagnosis.",
         )
         if (reading.connected && !reading.demo) {
-            Box(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.onBatteryTest?.invoke() },
-                contentAlignment = Alignment.CenterStart,
-            ) { Text(if (health == null) "Open the battery test" else "Test again", color = Ice, fontSize = 15.sp) }
+            MenuLink(if (health == null) "Open the battery test" else "Test again", actions.onBatteryTest)
         }
     }
 }

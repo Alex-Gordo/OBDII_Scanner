@@ -47,8 +47,9 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
 
     private suspend fun readDtcs() {
         val read = diag.readDtcs(_state.value.profile)
+        val lightOn = diag.readLight()
         _state.update {
-            it.copy(lastDtcs = read.knownCodes(it.lastDtcs), dtcsIncomplete = read.incomplete.isNotEmpty())
+            it.copy(checks = it.checks.copy(lightOn = lightOn), lastDtcs = read.knownCodes(it.lastDtcs), dtcsIncomplete = read.incomplete.isNotEmpty())
         }
     }
 

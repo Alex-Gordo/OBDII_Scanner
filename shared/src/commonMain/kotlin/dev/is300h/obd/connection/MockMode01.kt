@@ -14,7 +14,7 @@ private fun MockCar.mode01Data(pid: Int): ByteArray? {
     val wobble = sin(tick / 8.0)
     val engineOff = d.iceRpm < 50
     return when (pid) {
-        0x01 -> byteArrayOf(0x00, 0x07, 0xE5.toByte(), 0x00)
+        0x01 -> byteArrayOf((if (storedCodes.isEmpty()) 0 else 0x80 or storedCodes.size).toByte(), 0x07, 0xE5.toByte(), 0x00)
         0x04 -> percent(if (engineOff) 0.0 else 0.28)
         0x05 -> byteArrayOf((88 + 40).toByte())
         0x0C -> words((d.iceRpm * 4).toInt().coerceAtLeast(0))
@@ -22,7 +22,9 @@ private fun MockCar.mode01Data(pid: Int): ByteArray? {
         0x0F -> byteArrayOf((32 + 40).toByte())
         0x10 -> words(if (engineOff) 200 else 1800 + (wobble * 200).toInt())
         0x11 -> percent(if (d.phase == DemoPhase.ASSIST) 0.32 else 0.12)
+        0x21 -> words(if (storedCodes.isEmpty()) 0 else 37)
         0x2F -> percent(0.62)
+        0x30 -> byteArrayOf(41)
         0x31 -> words(0x04D2)
         0x42 -> words(14100 + (wobble * 80).toInt())
         0x49 -> byteArrayOf((d.pedalPct * 255 / 100).toInt().toByte())

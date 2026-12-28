@@ -51,6 +51,11 @@ object ReadinessDecoder {
         return Status(mil, count, diesel, monitors)
     }
 
+    /** Any ECU can switch the light on, for example the hybrid one. Null when none answered. */
+    fun lightOn(raw: String): Boolean? =
+        IsoTpAssembler.assemble(raw).filter { it.complete }.mapNotNull { decode(it.payload)?.milOn }
+            .takeIf { it.isNotEmpty() }?.any { it }
+
     fun decodeFromRaw(raw: String): Status? {
         val payload = IsoTpAssembler.payloadFor(raw, 0x41, 0x01, "7E8", "0101")
             ?: IsoTpAssembler.assemble(raw).firstOrNull()?.payload

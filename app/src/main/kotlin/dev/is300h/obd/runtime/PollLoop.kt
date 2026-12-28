@@ -12,6 +12,7 @@ internal class PollParts(
     val trips: TripControl,
     val alerts: AlertControl,
     val log: SessionLog,
+    val faults: FaultControl,
 )
 
 /** Reads the car over and over while an adapter is connected. */

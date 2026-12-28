@@ -84,6 +84,11 @@ class MockObdTransport(
         return if (adapter.autoFormat) car.reply(cmd) else rawFrame(cmd)
     }
 
+    companion object {
+        /** The demo car has a worn catalytic converter, so the fault screens have something to explain. */
+        val DEMO_CODES = listOf(0x0420)
+    }
+
     /** ATCAF0: the first byte is the ISO-TP length, the service follows it. */
     private fun rawFrame(cmd: String): String {
         val bytes = Hex.parseBytes(cmd)
