@@ -83,7 +83,7 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 
 ### Extra tools (More)
 
-1. **Alerts** — new DTCs (Mode 03/07/0A, optional Toyota Mode 13), HV temperature, 12 V low, block-delta drift. Thresholds are editable, with a decimal point or comma. Local notifications. Codes are never cleared.
+1. **Alerts** — new DTCs (Mode 03/07/0A, optional Toyota Mode 13), hot engine coolant (from 105 °C), HV temperature, 12 V low, block-delta drift. Thresholds are editable, with a decimal point or comma. Local notifications. Codes are never cleared.
 2. **Auto-start** — toggle on the Link screen. A `connectedDevice` foreground service keeps the trip log running. `ACL_CONNECTED` tries to start it when a saved/likely OBD adapter connects. Android may still require the app to have been opened recently. The service connects only when nothing is connected or connecting. After a lost link it tries again, waiting 1 to 30 seconds between attempts, until you press **Cancel**.
 3. **Battery health** — guided rest → hard acceleration (only when safe) → rest. A score needs cell readings at rest and under load. Without them the test reports "not enough data". The test stops if the connection ends. Saves dated scores, compares over time and across profiles, and can share a test certificate PDF. Score and outlook are local heuristics, not a dealer diagnosis or remaining-years prediction.
 4. **Used-car check** — one tap: MIL, readiness (`0101`), stored/pending/permanent DTCs, distance since clear (`0131`), hybrid snapshot. Share PDF or text.

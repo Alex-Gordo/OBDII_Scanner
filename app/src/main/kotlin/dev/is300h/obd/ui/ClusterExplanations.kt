@@ -17,13 +17,16 @@ import java.util.Locale
  * line. A lamp that is lit by the live value alone gets a line too, so it never lacks a reason.
  */
 internal fun liveAlerts(state: ObdUiState): List<ClusterAlert> {
-    val logged = state.alerts.groupBy { it.kind to it.code }.values.map { repeats ->
+    val hotNow = state.live.coolantC?.takeIf { it >= AlertGuide.COOLANT_HOT_C }
+    // While the engine is hot, its live line replaces the logged one.
+    val past = state.alerts.filterNot { hotNow != null && it.kind == AlertKind.COOLANT }
+    val logged = past.groupBy { it.kind to it.code }.values.map { repeats ->
         val latest = repeats.maxBy(AlertEvent::timestampMs)
         val times = if (repeats.size > 1) ", at least ${repeats.size} times on this connection" else ""
         line(latest, AlertGuide.explain(latest), "Last seen at ${time("HH:mm", latest.timestampMs)}$times")
     }
     val live = listOfNotNull(
-        state.live.coolantC?.takeIf { it >= AlertGuide.COOLANT_HOT_C }?.let {
+        hotNow?.let {
             ClusterAlert(
                 "HIGH", "Engine coolant hot", "Reading $it °C. The lamp lights from ${AlertGuide.COOLANT_HOT_C} °C.",
                 AlertGuide.coolant.meaning, AlertGuide.coolant.action, "Happening now",
@@ -42,7 +45,7 @@ internal fun liveAlerts(state: ObdUiState): List<ClusterAlert> {
 
 private fun line(event: AlertEvent, advice: AlertAdvice, seen: String): ClusterAlert {
     val severity = when (event.kind) {
-        AlertKind.HV_TEMP, AlertKind.NEW_DTC -> "HIGH"
+        AlertKind.HV_TEMP, AlertKind.NEW_DTC, AlertKind.COOLANT -> "HIGH"
         else -> "WATCH"
     }
     return ClusterAlert(severity, event.title, event.message, advice.meaning, advice.action, seen)

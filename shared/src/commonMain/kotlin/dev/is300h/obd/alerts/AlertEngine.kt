@@ -39,57 +39,36 @@ class AlertEngine(
             }
             lastDtcs = current
         }
+        /** Add an alert, unless the same kind fired less than [cooldownMs] ago. */
+        fun warn(kind: AlertKind, title: String, message: String) {
+            val last = lastFired[kind]
+            if (last != null && nowMs - last < cooldownMs) return
+            events += AlertEvent(kind, title, message, nowMs)
+            lastFired[kind] = nowMs
+        }
+        val coolant = live.coolantC
+        if (coolant != null && coolant >= AlertGuide.COOLANT_HOT_C) {
+            warn(AlertKind.COOLANT, "Engine coolant hot", "Reading $coolant °C (warns from ${AlertGuide.COOLANT_HOT_C} °C).")
+        }
         val maxTemp = hybrid.temperaturesC.maxOfOrNull { it.celsius }
         if (maxTemp != null && maxTemp >= settings.hvTempC) {
-            maybeAdd(events, AlertKind.HV_TEMP, nowMs, cooldownMs) {
-                AlertEvent(
-                    AlertKind.HV_TEMP,
-                    "HV battery temperature high",
-                    "Pack probe ${Fmt.fixed(maxTemp, 1)} °C (threshold ${settings.hvTempC} °C).",
-                    nowMs,
-                )
-            }
+            val reading = "Pack probe ${Fmt.fixed(maxTemp, 1)} °C (threshold ${settings.hvTempC} °C)."
+            warn(AlertKind.HV_TEMP, "HV battery temperature high", reading)
         }
         val twelve = live.controlModuleVoltage ?: hybrid.auxBatteryV
         if (twelve != null && twelve < settings.twelveVoltLow) {
-            maybeAdd(events, AlertKind.TWELVE_VOLT, nowMs, cooldownMs) {
-                AlertEvent(
-                    AlertKind.TWELVE_VOLT,
-                    "12 V system low",
-                    "Reading ${Fmt.fixed(twelve, 2)} V (threshold ${settings.twelveVoltLow} V).",
-                    nowMs,
-                )
-            }
+            val reading = "Reading ${Fmt.fixed(twelve, 2)} V (threshold ${settings.twelveVoltLow} V)."
+            warn(AlertKind.TWELVE_VOLT, "12 V system low", reading)
         }
         val delta = hybrid.deltaBlockV ?: hybrid.rawDeltaBlockV
         if (delta != null && delta >= settings.blockDeltaV) {
-            maybeAdd(events, AlertKind.BLOCK_DELTA, nowMs, cooldownMs) {
-                AlertEvent(
-                    AlertKind.BLOCK_DELTA,
-                    "HV block delta high",
-                    "Delta ${Fmt.fixed(delta, 3)} V (threshold ${settings.blockDeltaV} V). Community PID, verify on the car.",
-                    nowMs,
-                )
-            }
+            val reading = "Delta ${Fmt.fixed(delta, 3)} V (threshold ${settings.blockDeltaV} V). Community PID, verify on the car."
+            warn(AlertKind.BLOCK_DELTA, "HV block delta high", reading)
         }
         return events
     }
 
     fun seedDtcs(codes: Collection<String>) {
         lastDtcs = codes.toSet()
-    }
-
-    private fun maybeAdd(
-        events: MutableList<AlertEvent>,
-        kind: AlertKind,
-        nowMs: Long,
-        cooldownMs: Long,
-        build: () -> AlertEvent,
-    ) {
-        val last = lastFired[kind]
-        if (last == null || nowMs - last >= cooldownMs) {
-            events += build()
-            lastFired[kind] = nowMs
-        }
     }
 }
