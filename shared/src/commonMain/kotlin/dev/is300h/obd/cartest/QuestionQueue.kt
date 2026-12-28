@@ -5,6 +5,7 @@ internal class QuestionQueue {
     private val waiting = ArrayDeque<CarProbe>()
     private val answers = linkedMapOf<CarProbe, ProbeResult>()
     private val stalls = mutableMapOf<CarProbe, Int>()
+    private val emptyOnce = mutableSetOf<CarProbe>()
     private var lastBatch = emptyList<CarProbe>()
 
     val left: Int get() = waiting.size
@@ -20,14 +21,19 @@ internal class QuestionQueue {
         return waiting.takeWhile { it.unit == unit }.take(PER_BATCH).also { lastBatch = it }
     }
 
-    /** A null [result] means that the adapter got stuck. The question is asked once more at the end. */
-    fun done(probe: CarProbe, result: ProbeResult?) {
+    /**
+     * True when the question is closed. One lost frame must not hide a reading, so an empty answer gets a second try.
+     * A null [result] means that the adapter got stuck. Then the question is asked once more at the end.
+     */
+    fun done(probe: CarProbe, result: ProbeResult?): Boolean {
+        if (result != null && result.outcome in DOUBTFUL && emptyOnce.add(probe)) return false
         waiting.remove(probe)
         when {
             result != null -> answers[probe] = result
             stalled(probe) < 2 -> waiting += probe
             else -> answers[probe] = ProbeResult(probe, ProbeOutcome.UNCLEAR, "The adapter did not finish the answer")
         }
+        return true
     }
 
     /** The car still answers, so its silence on the last few questions was real. */
@@ -39,6 +45,7 @@ internal class QuestionQueue {
     fun doubtLastBatch() {
         val doubtful = lastBatch.filter { answers[it]?.outcome == ProbeOutcome.SILENT }
         doubtful.forEach(answers::remove)
+        emptyOnce -= lastBatch.toSet()
         doubtful.reversed().forEach(waiting::addFirst)
         lastBatch = emptyList()
     }
@@ -54,5 +61,6 @@ internal class QuestionQueue {
     private companion object {
         const val PER_BATCH = 4
         const val MAX_STALLS = 3
+        val DOUBTFUL = setOf(ProbeOutcome.SILENT, ProbeOutcome.UNCLEAR)
     }
 }

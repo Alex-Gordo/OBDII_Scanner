@@ -7,6 +7,8 @@ import dev.is300h.obd.pid.Mode01Decoder
 internal class SpeedCheck(private val demo: Boolean, private val now: () -> Long, private val asker: Asker) {
     private var kmh: Double? = null
     private var readAtMs = 0L
+    private var misses = 0
+    private var heardSinceBreak = true
 
     /** When the car last said something. */
     var heardAtMs = now()
@@ -20,6 +22,9 @@ internal class SpeedCheck(private val demo: Boolean, private val now: () -> Long
         private set
 
     val known: Boolean get() = demo || kmh != null
+
+    /** The car answers, but not with its speed. One lost reply does not count as that. */
+    val hidden: Boolean get() = misses >= MANY
 
     // The demo car always drives.
     val standing: Boolean get() = demo || kmh == 0.0
@@ -35,16 +40,23 @@ internal class SpeedCheck(private val demo: Boolean, private val now: () -> Long
         readAtMs = now()
         kmh = Mode01Decoder.decodeFromRaw(0x0D, speed)
         answering = kmh != null || Mode01Decoder.decodeFromRaw(0x0C, rpm) != null
-        if (answering) heardAtMs = now()
+        if (known) misses = 0 else if (answering) misses++
+        if (answering) {
+            heardAtMs = now()
+            heardSinceBreak = true
+        }
         if (known && !standing) moved = true
     }
 
-    /** The adapter was away, so the car could not be heard. Its silence counts from now. */
+    /** The adapter was away, so the car could not be heard. Its silence counts from now, but only once. */
     fun listenAgain() {
+        if (!heardSinceBreak) return
+        heardSinceBreak = false
         heardAtMs = now()
     }
 
     private companion object {
-        const val HOLDS_MS = 1_000L
+        const val HOLDS_MS = 2_000L
+        const val MANY = 5
     }
 }

@@ -43,4 +43,32 @@ class CarTestConditionsTest {
         newTest(hybrid = false).turnUntil(session, CarTestStep.RECORDING)
         assertTrue(transport.asked().all { it.startsWith("01") })
     }
+
+    @Test
+    fun oneMissingSpeedDoesNotEndTheParkedPart() = runTest {
+        val (transport, session) = connectTimed()
+        transport.park()
+        val test = newTest()
+        repeat(3) { test.turn(session) }
+        transport.car.silentPids = setOf(0x0D)
+        repeat(4) { test.turn(session) }
+        assertEquals(CarTestStep.ASKING, test.step)
+        test.turn(session)
+        assertEquals(CarTestStep.NO_SPEED, test.step)
+    }
+
+    @Test
+    fun silenceLongAfterTheLastQuestionsReopensNone() = runTest {
+        val (transport, session) = connectTimed()
+        transport.park()
+        val test = newTest()
+        repeat(9) { test.turn(session) }
+        assertEquals(ProbeOutcome.SILENT, test.results.last().outcome)
+        transport.park(false)
+        test.turn(session)
+        val left = test.left
+        transport.car.unreachableCar = true
+        test.turn(session)
+        assertEquals(left, test.left)
+    }
 }

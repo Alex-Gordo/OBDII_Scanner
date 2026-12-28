@@ -71,7 +71,10 @@ class CarTestTest {
         transport.sent.clear()
         val left = test.left
         test.turn(session)
-        assertEquals(left - 1, test.left, "one question for each reading of the speed")
+        assertEquals(left, test.left, "pointing the adapter at the unit took longer than a speed of 0 counts")
+        transport.extraMs = 250
+        test.turn(session)
+        assertTrue(test.left in left - 3..left - 1, "${test.left} of $left")
         transport.park(false)
         test.turn(session)
         assertEquals(CarTestStep.MOVING, test.step)

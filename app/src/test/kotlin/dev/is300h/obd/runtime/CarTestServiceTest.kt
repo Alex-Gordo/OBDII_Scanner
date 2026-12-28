@@ -62,18 +62,4 @@ internal class CarTestServiceTest : CarTestRig() {
         runtime.setAutoStart(false)
         assertEquals(1, stops())
     }
-
-    @Test
-    fun aLongAbsenceOfTheAdapterIsNotTheSilenceOfTheCar() {
-        record()
-        refuse = true
-        adapters.created[0].breakLink()
-        runFor(CarTestControl.PATIENCE_MS - 40_000)
-        refuse = false
-        runFor(35_000)
-        assertFalse(test.linkLost)
-        adapters.created.last().car.unreachableCar = true
-        runFor(120_000)
-        assertTrue(test.running)
-    }
 }

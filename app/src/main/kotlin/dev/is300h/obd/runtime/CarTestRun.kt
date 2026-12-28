@@ -21,7 +21,12 @@ internal class CarTestRun(profile: VehicleProfile, val demo: Boolean, private va
 
     /** For the notification, because the screen may be off when the parked part ends. */
     val notice: String
-        get() = if (test.step == CarTestStep.ASKING) "Stay parked. Asking the car everything once." else "You can drive. Recording the car test."
+        get() = when (test.step) {
+            CarTestStep.ASKING -> "Stay parked. Asking the car everything once."
+            CarTestStep.NO_CAR -> "No answer from the car. Is it in READY?"
+            CarTestStep.NO_SPEED, CarTestStep.RECORDING -> "You can drive. Recording the car test."
+            CarTestStep.CATCHING_UP, CarTestStep.MOVING -> "Recording the car test."
+        }
 
     fun note(text: String) {
         unsaved.append(CarTestText.note(sinceStart(), text))

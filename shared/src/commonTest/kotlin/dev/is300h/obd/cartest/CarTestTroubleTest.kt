@@ -16,7 +16,7 @@ class CarTestTroubleTest {
         val queue = QuestionQueue().apply { add(listOf(charge, fan)) }
         queue.done(charge, null)
         assertEquals(listOf(fan, charge), queue.nextBatch())
-        queue.done(fan, ProbeResult(fan, ProbeOutcome.SILENT))
+        queue.done(fan, ProbeResult(fan, ProbeOutcome.REFUSED))
         queue.done(charge, null)
         assertEquals(0, queue.left)
         assertEquals(ProbeOutcome.UNCLEAR, queue.results.last().outcome)
@@ -36,7 +36,7 @@ class CarTestTroubleTest {
     fun onlySilenceRightBeforeTheCarFellAsleepIsDoubted() {
         val queue = QuestionQueue().apply { add(listOf(charge)) }
         queue.nextBatch()
-        queue.done(charge, ProbeResult(charge, ProbeOutcome.SILENT))
+        assertEquals(listOf(false, true), List(2) { queue.done(charge, ProbeResult(charge, ProbeOutcome.SILENT)) })
         queue.trustLastBatch()
         queue.doubtLastBatch()
         assertEquals(0, queue.left)

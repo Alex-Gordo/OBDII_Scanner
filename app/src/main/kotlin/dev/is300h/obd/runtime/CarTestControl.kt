@@ -64,6 +64,7 @@ internal class CarTestControl(private val core: RuntimeCore) {
         current.note("adapter lost")
         current.save()
         show { it.copy(linkLost = true) }
+        awake.say("Adapter out of reach. The app connects again by itself.")
         giveUp = core.scope.launch {
             delay(PATIENCE_MS)
             finish(CarTestEnd.LINK_LOST)

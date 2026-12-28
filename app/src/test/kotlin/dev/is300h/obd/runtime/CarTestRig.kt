@@ -12,7 +12,8 @@ import org.robolectric.Shadows.shadowOf
 internal abstract class CarTestRig {
     protected val app = ApplicationProvider.getApplicationContext<LexusObdApp>()
     protected var refuse = false
-    protected val adapters = FakeAdapters { FakeAdapter(MockObdTransport(VehicleProfiles.IS_300H_2019), refuse = refuse) }
+    protected var asleep = false
+    protected val adapters = FakeAdapters { FakeAdapter(MockObdTransport(VehicleProfiles.IS_300H_2019).also { it.unreachableCar = asleep }, refuse = refuse, closeMs = 100) }
     protected val runtime = ObdRuntime(app, adapters, ::simulatedNow).also {
         app.runtime = it
         // Android refuses the foreground service without it.

@@ -31,7 +31,8 @@ class CarTest(
         !speed.answering -> CarTestStep.NO_CAR
         lists.done && left == 0 -> CarTestStep.RECORDING
         speed.standing -> if (speed.moved) CarTestStep.CATCHING_UP else CarTestStep.ASKING
-        !speed.known -> CarTestStep.NO_SPEED
+        speed.hidden -> CarTestStep.NO_SPEED
+        !speed.known && !speed.moved -> CarTestStep.ASKING
         else -> CarTestStep.MOVING
     }
 
@@ -60,15 +61,15 @@ class CarTest(
     private suspend fun askNew(session: Elm327Session) {
         val batch = queue.nextBatch()
         asker.select(session, batch.first().unit)
-        for ((index, probe) in batch.withIndex()) {
-            // The car may have driven off since its speed was read, so the rest waits for the next turn.
-            if (index > 0 && !speed.fresh) return
-            var result = asker.ask(session, probe)?.let { ProbeResult.of(probe, it) }
-            // One lost frame must not hide a reading, so an empty answer gets a second chance.
-            if (result != null && result.outcome in DOUBTFUL && speed.fresh) result = asker.ask(session, probe)?.let { ProbeResult.of(probe, it) }
-            queue.done(probe, result)
-            // Without the prompt each further question could cost a whole timeout.
-            if (result == null) return
+        for (probe in batch) {
+            do {
+                // The car may have driven off since its speed was read, so the rest waits for the next turn.
+                if (!speed.fresh) return
+                val result = asker.ask(session, probe)?.let { ProbeResult.of(probe, it) }
+                val closed = queue.done(probe, result)
+                // Without the prompt each further question could cost a whole timeout.
+                if (result == null) return
+            } while (!closed)
         }
     }
 
@@ -82,6 +83,5 @@ class CarTest(
 
     private companion object {
         const val PER_ROUND = 6
-        val DOUBTFUL = setOf(ProbeOutcome.SILENT, ProbeOutcome.UNCLEAR)
     }
 }
