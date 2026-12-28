@@ -34,7 +34,7 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         tripKm = state.tripLive?.distanceKm?.toFloat(),
         tripMin = state.tripLive?.let { (it.durationMs / 60_000L).toInt() },
         consumption = state.tripLive?.let { trip ->
-            if (trip.distanceKm > 0.2) (trip.fuelLiters / trip.distanceKm * 100.0).toFloat() else null
+            if (trip.fuelKnown && trip.distanceKm > 0.2) (trip.fuelLiters / trip.distanceKm * 100.0).toFloat() else null
         },
         odometerKm = null,
         fuelPct = live.fuelLevelPct?.toFloat(),

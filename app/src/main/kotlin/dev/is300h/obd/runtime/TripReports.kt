@@ -39,7 +39,9 @@ internal class TripReports(core: RuntimeCore) {
             c.get(Calendar.MONTH) == month && c.get(Calendar.YEAR) == year
         }
         val price = store.fuelSettings().pricePerLiterIls
-        val liters = trips.sumOf { it.fuelLiters }
+        val known = trips.filter { it.fuelKnown }
+        if (known.isEmpty() && trips.isNotEmpty()) return "This month: fuel unknown, the car did not report it"
+        val liters = known.sumOf { it.fuelLiters }
         val cost = liters * price
         val placeholder = if (store.fuelSettings().priceIsPlaceholder) " (placeholder price)" else ""
         return "This month: ${"%.2f".format(liters)} L · ₪${"%.2f".format(cost)}$placeholder"

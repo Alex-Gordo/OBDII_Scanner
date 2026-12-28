@@ -15,6 +15,7 @@ class TripTracker(
     private var evDistanceKm = 0.0
     private var movingTimeMs = 0L
     private val fuel = FuelMeter()
+    private val driving = DrivingMeter()
     private val regen = RegenMeter(startedMs)
     private var socStart: Double? = null
     private var socEnd: Double? = null
@@ -35,6 +36,7 @@ class TripTracker(
             }
         }
         fuel.add(sample, hours)
+        driving.add(sample, dtMs)
         regen.add(sample, coasting = speed > 0 && engineOff)
         if (sample.socPercent != null) {
             if (socStart == null) socStart = sample.socPercent
@@ -61,9 +63,10 @@ class TripTracker(
         },
         fuelLiters = fuel.liters,
         fuelSource = fuel.source,
-        fuelCostIls = pricePerLiterIls?.let { fuel.liters * it },
+        fuelCostIls = pricePerLiterIls?.takeIf { fuel.source != FuelMeter.NO_SOURCE }?.let { fuel.liters * it },
         socStart = socStart,
         socEnd = socEnd,
+        driving = driving.snapshot(),
     )
 
     companion object {
@@ -74,6 +77,7 @@ class TripTracker(
             live: Mode01Decoder.LiveSample,
             hybrid: HybridSnapshot,
             packIsNew: Boolean = true,
+            speedAtMs: Long = nowMs,
         ): TripSample = TripSample(
             timestampMs = nowMs,
             rpm = live.rpm,
@@ -84,6 +88,8 @@ class TripTracker(
             packVoltageV = hybrid.packVoltageV,
             socPercent = hybrid.socPercent ?: live.hybridSocPct,
             packIsNew = packIsNew,
+            speedAtMs = speedAtMs,
+            counterKm = live.distanceSinceClearKm,
         )
     }
 }

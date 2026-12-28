@@ -56,7 +56,10 @@ class ObdRuntimeHistoryTest {
         runtime.disconnect()
         runFor(1_000)
         assertEquals(1, runtime.store.loadTrips().size)
-        assertTrue(runtime.store.loadTrips().single().distanceKm > 0)
+        val trip = runtime.store.loadTrips().single()
+        assertTrue(trip.distanceKm > 0)
+        assertTrue("${trip.driving}", trip.driving!!.movingMs > 0 && trip.driving!!.topSpeedKmh > 0)
+        assertNotNull(trip.driving!!.counterStartKm)
         assertNotNull(runtime.store.loadHealth().single().score)
     }
 

@@ -23,19 +23,6 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What the menu can ask the host to do. Null handlers leave the control inert, for stills. */
-class ClusterActions(
-    val onMenu: ((ClusterMenu) -> Unit)? = null,
-    val onConnect: (() -> Unit)? = null,
-    val onClassic: (() -> Unit)? = null,
-    val onBatteryTest: (() -> Unit)? = null,
-    val onFaultCheck: (() -> Unit)? = null,
-    val onAudio: (() -> Unit)? = null,
-    val onSport: ((Boolean) -> Unit)? = null,
-    /** Extra controls shown inside the open Settings row. */
-    val settingsExtra: (@Composable () -> Unit)? = null,
-)
-
 /** Landscape menu: one list. The chosen row opens in place; the other rows keep a live value on the right. */
 @Composable
 internal fun MenuPanel(

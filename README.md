@@ -102,6 +102,16 @@ The classic **More** screen lists the tools. Trips and fuel cost are on the **Tr
 
 There is no cloud sync, and the app has no internet permission.
 
+### Statistics
+
+**Menu → Trip → Statistics** on the dial, or **Trip** and **More** in the classic UI. It adds up the saved trips for this month, this year, or all time, for one car profile or all: distance, time, fuel, cost, engine-off share, records, and a few facts. **Show an example** fills the page with made-up numbers until the first trip is saved.
+
+- Only trips made with the app connected count. The car's own counter of km since codes were cleared (`0131`) is saved with each trip and shows about how far the car went without the app. Clearing the codes restarts it, so that stretch is left out. So is a jump that is too big to be real, such as after a change of car.
+- Trips of the same car less than five minutes apart count as one, because a lost link ends a saved trip.
+- A trip without a fuel reading is shown as unknown, not as 0 L.
+- Acceleration and braking are averages over about three seconds, because speed arrives in whole km/h. A trip saved by an older version has none.
+- Everything stays on the phone and out of its backups, so uninstalling the app deletes it.
+
 ## Conceptual UX borrowings
 
 Ideas only. No code, assets, or proprietary data were copied.
@@ -145,7 +155,8 @@ Still to do, with the Veepeak OBDCheck BLE+ in a car:
 - Verify IS 300h `2181` block count and formula, plus MG/inverter Mode 21 PIDs.
 - Verify ES 300h chemistry (NiMH vs Li-ion), headers (`7E2` vs `7D2`/`747`), mixed sense-block widths, and CGW behaviour.
 - Confirm whether `019A` answers on `7E2` for each car.
-- Confirm `015E` / `0110` support for fuel cost.
+- Confirm `015E` / `0110` support for fuel cost, and compare the fuel on the Statistics page with a full-tank refill.
+- Confirm that `0131` answers and moves with the odometer.
 - Confirm Toyota Mode 13 enhanced DTCs on `7E2`.
 - While parked, run **Why is the light on?** and note whether the brake (`7B0`) and airbag (`780`) units answer Mode 13, `19020D`, or neither.
 - Run **Early engine warnings** and note which Mode 06 tests the car lists.

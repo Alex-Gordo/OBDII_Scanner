@@ -29,7 +29,7 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
                 }
                 if (reading.connected && !reading.demo) MenuLink("Why is the light on?", actions.onFaultCheck)
             }
-            ClusterMenu.TRIP -> TripDetails(reading)
+            ClusterMenu.TRIP -> TripDetails(reading, actions)
             ClusterMenu.SETTINGS -> SettingsControls(reading, sport, portrait, actions)
         }
     }
@@ -52,7 +52,7 @@ private fun HybridDetails(reading: ClusterReading) {
 }
 
 @Composable
-private fun TripDetails(reading: ClusterReading) {
+private fun TripDetails(reading: ClusterReading, actions: ClusterActions) {
     StatGrid(
         Stat("DISTANCE", dec(reading.tripKm, 1), "km"),
         Stat("TIME", reading.tripMin.orDash(), "min"),
@@ -62,6 +62,7 @@ private fun TripDetails(reading: ClusterReading) {
         Stat("12 V", dec(reading.volts, 2), "V"),
     )
     Hint("EV share is the part of the distance driven with the engine off.")
+    MenuLink("Statistics", actions.onStats)
 }
 
 /** A quiet sentence that explains the numbers above it. */
