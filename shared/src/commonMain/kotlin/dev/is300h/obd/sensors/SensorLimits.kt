@@ -51,12 +51,16 @@ object SensorLimits {
         else -> Judgement(NO_LIMIT, "Not being charged. In READY, about 13.5 to 14.5 V is normal")
     }
 
-    fun blockGap(volts: Double): Judgement? = when (VoltageDiff.bandFor(volts)) {
-        VoltageDiff.Band.UNKNOWN -> null
-        VoltageDiff.Band.HEALTHY -> Judgement(OK, "Typical below ${Fmt.fixed(VoltageDiff.HEALTHY_MAX_V, 1)} V")
-        VoltageDiff.Band.WATCH -> Judgement(WATCH, "High above ${Fmt.fixed(VoltageDiff.WATCH_MAX_V, 1)} V")
-        VoltageDiff.Band.HIGH ->
-            Judgement(BAD, "High above ${Fmt.fixed(VoltageDiff.WATCH_MAX_V, 1)} V. A short peak under hard acceleration can be normal")
+    /** The user can set the alert lower than the usual limits. A gap that sets it off is never OK. */
+    fun blockGap(volts: Double, settings: AlertSettings): Judgement {
+        val high = "High above ${Fmt.fixed(VoltageDiff.WATCH_MAX_V, 1)} V"
+        val band = VoltageDiff.bandFor(volts)
+        return when {
+            band == VoltageDiff.Band.HIGH -> Judgement(BAD, "$high. A short peak under hard acceleration can be normal")
+            band == VoltageDiff.Band.WATCH -> Judgement(WATCH, high)
+            volts >= settings.blockDeltaV -> Judgement(WATCH, "Your alert starts at ${settings.blockDeltaV} V")
+            else -> Judgement(OK, "Typical below ${Fmt.fixed(VoltageDiff.HEALTHY_MAX_V, 1)} V")
+        }
     }
 
     fun longTrim(percent: Double) = Judgement(
@@ -71,6 +75,6 @@ object SensorLimits {
         codes.any { DtcGuide.isUrgent(it.code) } -> Judgement(BAD, "At least one needs attention soon")
         codes.isNotEmpty() -> Judgement(WATCH, "See \"Why is the light on?\"")
         incomplete -> Judgement(NO_LIMIT, "The answer was incomplete, so codes may be missing")
-        else -> Judgement(OK, "The car stores no codes")
+        else -> Judgement(OK, "None in the engine and hybrid units. Brakes and airbags are not asked here")
     }
 }

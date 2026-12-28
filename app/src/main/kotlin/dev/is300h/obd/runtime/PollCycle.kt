@@ -22,7 +22,7 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
     private val sensors = SensorReadings(core, session)
     private val voltageTrend = VoltageTrend()
     private var dtcTick = 0
-    private var codesRead = false
+    private var codesAsked = false
 
     /** A battery test shows no tach, and needs its block voltages as often as possible. */
     private val showsTach: Boolean get() = parts.engine.foreground && !parts.health.runs
@@ -46,17 +46,17 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
         parts.trips.showLive()
         parts.log.append(live, hybrid)
         dtcTick++
-        if (dtcTick % 8 == 0 || (screen == AppScreen.SENSORS && !codesRead)) readDtcs()
+        if (dtcTick % 8 == 0 || (screen == AppScreen.SENSORS && !codesAsked)) readDtcs()
         parts.alerts.evaluate(live, hybrid)
         sensors.read(screen)
     }
 
     private suspend fun readDtcs() {
-        codesRead = true
+        codesAsked = true
         val read = diag.readDtcs(_state.value.profile)
         val lightOn = diag.readLight()
         _state.update {
-            it.copy(checks = it.checks.withLight(lightOn), lastDtcs = read.knownCodes(it.lastDtcs), dtcsIncomplete = read.incomplete.isNotEmpty())
+            it.copy(checks = it.checks.withLight(lightOn).copy(codesRead = true), lastDtcs = read.knownCodes(it.lastDtcs), dtcsIncomplete = read.incomplete.isNotEmpty())
         }
     }
 

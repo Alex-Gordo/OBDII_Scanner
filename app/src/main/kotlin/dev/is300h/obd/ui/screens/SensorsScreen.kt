@@ -22,10 +22,10 @@ import dev.is300h.obd.ui.ObdUiState
 @Composable
 internal fun SensorsScreen(state: ObdUiState) {
     val small = MaterialTheme.typography.bodySmall
-    val board = remember(state.live, state.hybrid, state.checks, state.lastDtcs, state.dtcsIncomplete) {
+    val board = remember(state.live, state.hybrid, state.checks, state.lastDtcs, state.dtcsIncomplete, state.alertSettings) {
         SensorBoard(
-            state.live, state.hybrid, state.checks.sensors, state.checks.lightOn, state.lastDtcs,
-            state.dtcsIncomplete, state.alertSettings, state.profile.hybridSupported,
+            state.live, state.hybrid, state.checks.sensors, state.checks.lightOn,
+            state.lastDtcs.takeIf { state.checks.codesRead }, state.dtcsIncomplete, state.alertSettings, state.profile.hybridSupported,
         )
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

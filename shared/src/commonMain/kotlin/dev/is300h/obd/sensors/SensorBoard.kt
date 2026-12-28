@@ -12,7 +12,8 @@ class SensorBoard(
     private val hybrid: HybridSnapshot,
     private val scan: SensorScan,
     private val lightOn: Boolean?,
-    private val codes: List<DtcDecoder.Dtc>,
+    /** Null until the codes were read. The engine light alone does not tell. */
+    private val codes: List<DtcDecoder.Dtc>?,
     private val codesIncomplete: Boolean,
     private val settings: AlertSettings,
     private val hasHybrid: Boolean,
@@ -52,12 +53,15 @@ class SensorBoard(
     private fun twelveVolt(volts: Double) = SensorLimits.twelveVolt(volts, (live.speedKmh ?: 0) > 0, settings)
 
     private fun carRows(): List<SensorRow> {
-        // The codes and the light are read together. Without an answer about the light, "no codes" is not known either.
-        val read = lightOn != null || codes.isNotEmpty() || codesIncomplete
-        val text = if (codes.isEmpty()) "None" else codes.joinToString { it.code }
+        val text = when {
+            codes == null -> null
+            codes.isNotEmpty() -> codes.joinToString { it.code }
+            codesIncomplete -> "Not fully read"
+            else -> "None"
+        }
         return listOf(
             SensorRow("Engine light", lightOn?.let { if (it) "On" else "Off" }, lightOn?.let(SensorLimits::engineLight)),
-            SensorRow("Fault codes", text.takeIf { read }, SensorLimits.codes(codes, codesIncomplete)),
+            SensorRow("Fault codes", text, codes?.let { SensorLimits.codes(it, codesIncomplete) }),
         )
     }
 

@@ -46,6 +46,19 @@ class SensorsScreenTest : AppUiTest() {
         listOf("P0420", "Coolant", "Fuel trim, long term", "Block voltages", "MG2 torque", "Outside air", "011C: 06").forEach(::shows)
     }
 
+    /** "Why is the light on?" reads the light too, but does not fill the list of codes on this page. */
+    @Test
+    fun anotherCheckDoesNotMakeTheCodesLookRead() {
+        connectDemo()
+        runtime.faults.check()
+        waitFor { state.checks.faults != null }
+        assertTrue("the regular read has not run yet", !state.checks.codesRead && state.lastDtcs.isEmpty())
+        open(AppScreen.SENSORS)
+        compose.onNodeWithText("None").assertDoesNotExist()
+        waitFor { state.checks.codesRead }
+        shows("P0420")
+    }
+
     @Test
     fun theExtraSensorsAreOnlyReadWhileThePageIsOpen() {
         openWithDemo()

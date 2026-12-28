@@ -9,6 +9,8 @@ import dev.is300h.obd.sensors.SensorScan
 data class CarChecks(
     /** The car's own engine light, as last answered. Null until the car has said so. */
     val lightOn: Boolean? = null,
+    /** The regular code read has run on this connection, so an empty list of codes means something. */
+    val codesRead: Boolean = false,
     val faults: FaultReport? = null,
     val readingFaults: Boolean = false,
     val selfTests: SelfTestReport? = null,

@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 
 class SensorReaderTest {
     private val car = MockObdTransport(VehicleProfiles.IS_300H_2019)
@@ -63,5 +64,20 @@ class SensorReaderTest {
         val scan = run(rounds = 6)
         assertTrue(scan.asked && scan.supported.isEmpty())
         assertEquals(List(3) { "0100" }, sent)
+    }
+
+    @Test
+    fun aStalledAdapterEndsTheRoundAtOnce() = runTest {
+        val (transport, session) = connectTimed()
+        val reader = SensorReader(session)
+        var scan = SensorScan()
+        repeat(2) { scan = reader.read(scan) }
+        transport.sent.clear()
+        transport.silent = true
+        scan = reader.read(scan)
+        assertEquals(1, transport.sent.count { it.second.startsWith("01") }, "${transport.sent}")
+        assertEquals(1, scan.values.values.count { it == null })
+        transport.silent = false
+        assertTrue(reader.read(scan).values.size > scan.values.size, "the next round goes on")
     }
 }

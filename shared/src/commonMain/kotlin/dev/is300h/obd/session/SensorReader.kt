@@ -17,15 +17,24 @@ class SensorReader(private val session: Elm327Session) {
     private var attempts = 0
     private var next = 0
 
+    /** The last question got no finished reply. The round ends then, because each further one could cost a whole timeout. */
+    private var stalled = false
+
     /** One step: the list first, afterwards the next [count] sensors in turn. */
     suspend fun read(previous: SensorScan, count: Int = PER_CYCLE): SensorScan {
+        stalled = false
         if (!previous.asked) return askForList(previous)
         val raw = previous.raw.toMutableMap()
         val values = previous.values.toMutableMap()
         val unread = StandardSensors.undecoded(previous.supported).filter { it !in raw }.take(count)
-        for (pid in unread) raw[pid] = StandardSensor.dataBytes(pid, ask(pid).orEmpty())?.joinToString(" ", transform = Fmt::hexByte).orEmpty()
+        for (pid in unread) {
+            val reply = ask(pid).orEmpty()
+            if (stalled) return previous.copy(raw = raw)
+            raw[pid] = StandardSensor.dataBytes(pid, reply)?.joinToString(" ", transform = Fmt::hexByte).orEmpty()
+        }
         val sensors = StandardSensors.offered(previous.supported)
         repeat(minOf(count - unread.size, sensors.size)) {
+            if (stalled) return@repeat
             val sensor = sensors[next++ % sensors.size]
             values[sensor.pid] = ask(sensor.pid)?.let(sensor::decode)
         }
@@ -38,7 +47,7 @@ class SensorReader(private val session: Elm327Session) {
         val found = mutableSetOf<Int>()
         var complete = true
         for (list in SupportList.ALL) {
-            if (list != 0 && list !in found) break
+            if (stalled || (list != 0 && list !in found)) break
             val named = SupportList.named(REPLY, list, ask(list).orEmpty())
             if (named.isEmpty()) complete = false
             found += named
@@ -51,8 +60,11 @@ class SensorReader(private val session: Elm327Session) {
     /** Null without an answer. One failed reading must not end the round. */
     private suspend fun ask(pid: Int): String? = try {
         session.withBus {
+            stalled = true
             session.restoreFunctional()
-            session.send("01${Fmt.hexByte(pid)}").takeUnless { ElmText.isNoData(it) || it.contains("TIMEOUT") }
+            val raw = session.send("01${Fmt.hexByte(pid)}")
+            stalled = !raw.contains('>')
+            raw.takeUnless { ElmText.isNoData(it) || it.contains("TIMEOUT") }
         }
     } catch (cancelled: CancellationException) {
         throw cancelled

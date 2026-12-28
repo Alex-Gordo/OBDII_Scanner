@@ -19,9 +19,10 @@ class SensorBoardTest {
         hybrid: HybridSnapshot = HybridSnapshot(),
         scan: SensorScan = SensorScan(),
         light: Boolean? = null,
-        codes: List<DtcDecoder.Dtc> = emptyList(),
+        codes: List<DtcDecoder.Dtc>? = null,
+        incomplete: Boolean = false,
         hasHybrid: Boolean = true,
-    ) = SensorBoard(live, hybrid, scan, light, codes, false, settings, hasHybrid)
+    ) = SensorBoard(live, hybrid, scan, light, codes, incomplete, settings, hasHybrid)
 
     private fun SensorBoard.row(name: String) = sections.flatMap { it.rows }.single { it.name == name }
 
@@ -55,7 +56,12 @@ class SensorBoardTest {
     @Test
     fun codesAreOnlyNoneWhenTheCarAnswered() {
         assertNull(board().row("Fault codes").value)
-        assertEquals("None", board(light = false).row("Fault codes").value)
+        assertNull(board(light = false).row("Fault codes").value, "the light is also read by another check")
+        val none = board(light = false, codes = emptyList()).row("Fault codes")
+        assertEquals("None" to SensorStatus.OK, none.value to none.status)
+        assertTrue("Brakes and airbags are not asked" in none.note.orEmpty())
+        val partly = board(light = false, codes = emptyList(), incomplete = true).row("Fault codes")
+        assertEquals("Not fully read" to SensorStatus.NO_LIMIT, partly.value to partly.status)
         val stored = board(light = true, codes = listOf(DtcDecoder.Dtc("P0420", DtcDecoder.Kind.STORED, "test")))
         assertEquals(SensorStatus.WATCH, stored.row("Fault codes").status)
         assertEquals(SensorStatus.BAD, stored.row("Engine light").status)

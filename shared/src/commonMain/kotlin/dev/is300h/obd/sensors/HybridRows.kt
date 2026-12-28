@@ -4,6 +4,9 @@ import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.pid.HybridSnapshot
 
+/** A query that every hybrid profile has and that only a full round of hybrid readings sends. */
+internal const val FULL_ROUND_ID = "2161"
+
 internal fun batteryRows(hybrid: HybridSnapshot, settings: AlertSettings): List<SensorRow> = with(hybrid) {
     val row = Rows(this)
     val range = if (socMinPercent != null && socMaxPercent != null) {
@@ -11,6 +14,8 @@ internal fun batteryRows(hybrid: HybridSnapshot, settings: AlertSettings): List<
     } else {
         null
     }
+    // The same choice as the alerts make.
+    val gap = deltaBlockV ?: rawDeltaBlockV
     val temps = temperaturesC.map { row(friendly(it.name), it.celsius, 1, "°C", SensorLimits.hybridBattery(it.celsius, settings)) }
     listOf(
         row("Charge", socPercent, 1, "%", detail = range),
@@ -19,7 +24,7 @@ internal fun batteryRows(hybrid: HybridSnapshot, settings: AlertSettings): List<
         row("Power", packPowerKw, 1, "kW", detail = "Plus while it helps, minus while it charges"),
         row("Charge limit", chargeLimitKw, 1, "kW"),
         row("Discharge limit", dischargeLimitKw, 1, "kW"),
-        row("Gap between blocks", deltaBlockV, 2, "V", deltaBlockV?.let(SensorLimits::blockGap)),
+        row("Gap between blocks", gap, 2, "V", gap?.let { SensorLimits.blockGap(it, settings) }),
         row.list("Block voltages", blockVolts, 2, "V"),
         row.list("Block resistances", blockResistancesOhm, 3, "Ω"),
     ) + temps.ifEmpty { listOf(row("Battery temperature", null, 1, "°C")) } +
@@ -49,8 +54,8 @@ private fun friendly(name: String): String = when {
 }
 
 private class Rows(hybrid: HybridSnapshot) {
-    /** Every hybrid value is asked for on this page, so after one round a missing value had no answer. */
-    private val asked = hybrid.pidStatus.isNotEmpty()
+    /** Other screens ask for fewer values, so a missing one had no answer only after a full round. */
+    private val asked = FULL_ROUND_ID in hybrid.pidStatus
 
     operator fun invoke(name: String, value: Double?, decimals: Int, unit: String, judgement: Judgement? = null, detail: String? = null) =
         SensorRow(name, value?.let { "${Fmt.fixed(it, decimals)} $unit".trim() }, judgement, silent = asked, detail = detail)
