@@ -8,7 +8,7 @@ val DEMO_CODES: List<Int> = listOf(0x0420)
 
 internal const val NO_DATA = "NO DATA"
 
-/** The simulated ECUs. Replies are in MockMode01, MockMode02, MockMode21, and MockMode22. */
+/** The simulated ECUs. Replies are in MockMode01, MockMode02, MockMode06, MockMode21, and MockMode22. */
 internal class MockCar(
     val profile: VehicleProfile,
     /** What the engine ECU still holds. Empty after a clear request gets through. */
@@ -45,6 +45,7 @@ internal class MockCar(
     private fun answer(cmd: String): String = when {
         cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
         cmd.startsWith("02") -> mode02(cmd)
+        cmd.startsWith("06") -> mode06(cmd)
         cmd == "03" -> codesReply(0x43, storedCodes)
         cmd == "04" -> {
             storedCodes = emptyList()

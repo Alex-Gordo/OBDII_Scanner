@@ -65,6 +65,10 @@ This file records **publicly documented** diagnostic requests used by the starte
 
 Mode 02 freeze frame 0 uses the same formulas: request `02 PID 00`, reply `42 PID 00 data`. PID `02` names the code that caused the frame, and `0000` means there is none. SAE, and unverified on the owner's cars.
 
+Mode 06 self-test results: `0600`, `0620` up to `06A0` list the supported monitors, and `06 MID` reads one. Each result is nine bytes: monitor, test, unit, value, minimum, maximum. Monitors `A2` to `AD` are misfires of cylinders 1 to 12, where test `0B` is the average over ten drives and `0C` the current drive. Units from `80` up are signed. SAE, with the tables cross-checked against [python-OBD](https://github.com/brendan-w/python-OBD). Unverified on the owner's cars. Tests numbered `80` and up are the maker's own, so the app shows their limits but does not name them.
+
+`ATRV` asks the adapter, not the car, for the voltage at the plug.
+
 Mode 03 / 07 / 0A DTCs are SAE. Toyota Mode 13 on `7E2` is community and **Low**.
 
 ## Lexus IS 300h (2019, XE30, 2AR-FSE)
