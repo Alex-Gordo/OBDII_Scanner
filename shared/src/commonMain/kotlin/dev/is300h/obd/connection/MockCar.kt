@@ -21,6 +21,9 @@ internal class MockCar(
 
     /** Codes of the brake control unit. Null when it does not know the question. */
     var brakeCodes: List<Int>? = emptyList()
+
+    /** Codes with a failure type and a status, from a brake unit that knows UDS 19. */
+    var udsBrakeCodes: List<Long>? = null
     var restingVoltage = "12.3V"
     private var awake = false
 
@@ -58,6 +61,7 @@ internal class MockCar(
         cmd == "0A" -> frame("7E8", byteArrayOf(0x4A, 0x00, 0x00))
         cmd == "13" && adapter.header == "7B0" -> brakeReply()
         cmd == "13" -> if (onHybridEcu) frame("7EA", byteArrayOf(0x53, 0x00, 0x00)) else NO_DATA
+        cmd == "19020D" && adapter.header == "7B0" -> udsBrakeReply()
         cmd.startsWith("21") -> mode21(cmd)
         cmd.startsWith("22") -> mode22(cmd)
         else -> NO_DATA
@@ -66,6 +70,12 @@ internal class MockCar(
     private fun brakeReply(): String {
         val codes = brakeCodes ?: return frame("7B8", byteArrayOf(0x7F, 0x13, 0x11))
         return frame("7B8", byteArrayOf(0x53, codes.size.toByte()) + words(codes))
+    }
+
+    private fun udsBrakeReply(): String {
+        val codes = udsBrakeCodes ?: return frame("7B8", byteArrayOf(0x7F, 0x19, 0x11))
+        val words = codes.flatMap { listOf((it shr 16).toInt(), it.toInt() and 0xFFFF) }
+        return frame("7B8", byteArrayOf(0x59, 0x02, 0x7F) + words(words))
     }
 
     /** CAN reply to Mode 03 or 07: SID, number of codes, then two bytes per code. */

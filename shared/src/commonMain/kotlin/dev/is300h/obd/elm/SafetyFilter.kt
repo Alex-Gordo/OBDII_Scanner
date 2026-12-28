@@ -17,7 +17,8 @@ package dev.is300h.obd.elm
  * Embedded CR/LF would end the ELM command and let a second request follow.
  *
  * Mode 22 (ReadDataByIdentifier) is allowed because it is a read. Mode 2E
- * (WriteDataByIdentifier) is blocked. Services that are not on the read
+ * (WriteDataByIdentifier) is blocked. Of UDS 19 only the exact requests in
+ * [SafetyRules.ALLOWED_REQUESTS] pass. Services that are not on the read
  * allowlist are rejected even when they are absent from older denylists.
  */
 object SafetyFilter {
@@ -35,7 +36,7 @@ object SafetyFilter {
         }
         if (hex.length < 2) return Decision(false, "OBD request too short")
         val service = hex.substring(0, 2).toInt(16)
-        if (service !in SafetyRules.ALLOWED_SERVICES) {
+        if (service !in SafetyRules.ALLOWED_SERVICES && hex !in SafetyRules.ALLOWED_REQUESTS) {
             return Decision(
                 false,
                 "Blocked service 0x${Fmt.hexByte(service)}. This app only sends read requests.",
