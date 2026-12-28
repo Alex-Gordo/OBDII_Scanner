@@ -203,11 +203,13 @@ CI runs all of them and builds the debug APK on every pull request. None of them
 **Add a hybrid reading or a car**
 
 1. Write the decoder in `shared/.../pid/`.
-2. Add a `HybridDecoderKind` in `VehicleProfile.kt`, and handle it in `HybridQueryDecoder.kt`.
-3. Add a `HybridQuery` to `LexusIs300h.kt` or `LexusEs300h.kt`. For a new car, add a profile and list it in `VehicleProfiles.kt`.
-4. If the value changes slowly, add its kind to `SlowReadings`.
-5. Teach the demo car the reply in `MockMode21.kt` or `MockMode22.kt`.
-6. Add a test, and add the source and confidence level to [PIDS.md](../PIDS.md).
+2. For a new kind of value, add a field to `HybridSnapshot` and a line for it in `merge()`. That function copies each field by hand, so a forgotten field is lost without an error.
+3. Add a `HybridDecoderKind` in `VehicleProfile.kt`, and handle it in `HybridQueryDecoder.kt`.
+4. Add a `HybridQuery` to `LexusIs300h.kt` or `LexusEs300h.kt`. For a new car, add a profile and list it in `VehicleProfiles.kt`.
+5. If the value changes slowly, add its kind to `SlowReadings.DECODERS`, and copy its field in `SlowReadings.keep()`. Without the copy, the value shows for one cycle and is missing for the next three.
+6. If an alert depends on it and it is one of the `powertrainQueries`, add its kind to `SlowReadings.WATCHED`. Otherwise it is read only on the hybrid screens.
+7. Teach the demo car the reply in `MockMode21.kt` or `MockMode22.kt`.
+8. Add a test, and add the source and confidence level to [PIDS.md](../PIDS.md).
 
 **Add an alert:** put the rule in `AlertRules.kt` and its explanation in `AlertGuide.kt`. Meanings of trouble codes belong in `DtcMeanings.kt`.
 
