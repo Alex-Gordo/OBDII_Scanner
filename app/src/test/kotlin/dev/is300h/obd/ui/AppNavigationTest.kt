@@ -4,8 +4,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.view.WindowCompat
+import dev.is300h.obd.vehicle.VehicleProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /** The whole app: which screen opens first, and the ways between the dial and the pages. */
@@ -53,6 +55,25 @@ class AppNavigationTest : WholeAppTest() {
         back()
         assertDial()
         assertFalse(compose.activity.isFinishing)
+    }
+
+    /** All sensors reads many values in every round. Behind the dial they would only slow it down. */
+    @Test
+    fun theDialDoesNotKeepAllSensorsOpen() {
+        for (profile in listOf(VehicleProfiles.GENERIC, VehicleProfiles.IS_300H_2019)) {
+            compose.runOnUiThread { viewModel.setProfile(profile) }
+            touch()
+            tap("Tools")
+            tap("All sensors")
+            assertPage(AppScreen.SENSORS)
+            tap("Dial")
+            assertDial()
+            assertNotEquals(AppScreen.SENSORS, viewModel.state.value.screen)
+            // Connecting picks All sensors as the first page of a car without hybrid values.
+            compose.runOnUiThread { viewModel.setScreen(viewModel.state.value.homeScreen()) }
+            settle()
+            assertNotEquals(AppScreen.SENSORS, viewModel.state.value.screen)
+        }
     }
 
     @Test

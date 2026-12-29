@@ -45,12 +45,14 @@ internal fun TripScreen(state: ObdUiState, viewModel: ObdViewModel, onStats: () 
 
 @Composable
 private fun LiveTrip(trip: TripSummary) {
+    // Too short to split into a share with the engine on and one with it off.
+    val tooShort = trip.distanceKm < 0.05
     HeroRow(
         HeroValue("%.1f".format(trip.distanceKm), "km", "Distance"),
         HeroValue((trip.durationMs / 60_000).toString(), "min", "Time"),
-        HeroValue(if (trip.distanceKm < 0.05) "—" else "%.0f".format(trip.evDistancePct), "% of distance", "Engine off", EvGreen),
+        HeroValue(if (tooShort) "—" else "%.0f".format(trip.evDistancePct), "% of distance", "Engine off", EvGreen),
     )
-    ShareBar((trip.evDistancePct / 100).toFloat())
+    ShareBar(if (tooShort) 0f else (trip.evDistancePct / 100).toFloat())
     StatGrid(
         Stat("FUEL", if (trip.fuelKnown) "%.2f".format(trip.fuelLiters) else "—", "L"),
         Stat("COST", trip.fuelCostIls?.let { "₪%.2f".format(it) } ?: "—", ""),
