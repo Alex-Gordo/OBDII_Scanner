@@ -44,7 +44,7 @@ internal fun MenuPanel(
             .padding(end = 26.dp),
     ) {
         Text(
-            "Menu",
+            "At a glance",
             color = Color.White,
             fontSize = 21.sp,
             fontWeight = FontWeight.SemiBold,

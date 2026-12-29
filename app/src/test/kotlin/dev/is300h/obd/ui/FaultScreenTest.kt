@@ -20,7 +20,7 @@ class FaultScreenTest : AppUiTest() {
         compose.onNodeWithText("Check now").assertIsEnabled().performClick()
         waitFor { state.checks.faults != null && !state.checks.readingFaults }
         compose.onNodeWithText("The engine light is on. The car reports P0420.").assertExists()
-        compose.onNodeWithText("P0420 · Confirmed").assertExists()
+        compose.onNodeWithText("Confirmed").assertExists()
         compose.onNodeWithText("catalytic", substring = true).assertExists()
         compose.onNodeWithText("62 km/h").assertExists()
         compose.onNodeWithText("Brakes (ABS)").assertExists()

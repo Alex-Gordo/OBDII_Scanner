@@ -25,10 +25,10 @@ internal fun SettingsControls(reading: ClusterReading, sport: Boolean, portrait:
         FaceChoice("Sport", sport, Modifier.weight(1f)) { actions.onSport?.invoke(true) }
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.onClassic?.invoke() },
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { actions.onSettings?.invoke() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Switch to classic UI", color = Silver, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text("All settings", color = Silver, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Text("→", color = Muted, fontSize = 18.sp)
     }
     // The landscape list has its own connection row.

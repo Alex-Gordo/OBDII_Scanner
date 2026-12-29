@@ -13,6 +13,8 @@ enum class PowerFlowMode {
     UNKNOWN,
     IDLE,
     EV,
+    /** The engine alone drives the car, straight and through the two motors. */
+    ENGINE,
     ASSIST,
     CHARGE,
     REGEN,
@@ -29,7 +31,6 @@ data class PowerFlowState(
     val engineToWheels: Boolean,
     val batteryKw: Double?,
     val mg2Kw: Double?,
-    val summary: String,
 )
 
 object PowerFlow {
@@ -52,30 +53,30 @@ object PowerFlow {
         val mode = when {
             // Moving with the engine off is EV. Nothing else can be told without the hybrid values.
             current == null && mg2Torque == null && (rpm == null || engineOn || !moving) -> PowerFlowMode.UNKNOWN
-            moving && (regenTorque || (charging && !engineOn)) -> PowerFlowMode.REGEN
-            !engineOn && moving && (discharging || driveTorque || current == null) -> PowerFlowMode.EV
+            // Without the speed, a braking motor can be what charges the battery.
+            live.speedKmh == null && mg2Torque != null && mg2Torque < -5.0 -> PowerFlowMode.UNKNOWN
+            moving && (regenTorque || (charging && rpm != null && !engineOn)) -> PowerFlowMode.REGEN
+            // A missing engine speed does not mean that the engine is off.
+            moving && rpm == null -> if (driveTorque && discharging) PowerFlowMode.EV else PowerFlowMode.UNKNOWN
+            !engineOn && moving && (discharging || driveTorque || mg2Torque == null && current == null) -> PowerFlowMode.EV
             engineOn && charging -> PowerFlowMode.CHARGE
-            engineOn && (discharging || driveTorque) -> PowerFlowMode.ASSIST
-            engineOn && !moving -> PowerFlowMode.CHARGE
+            engineOn && moving && discharging -> PowerFlowMode.ASSIST
+            engineOn && moving -> PowerFlowMode.ENGINE
             else -> PowerFlowMode.IDLE
         }
 
-        val engineToMg1 = engineOn && (mode == PowerFlowMode.CHARGE || mode == PowerFlowMode.ASSIST)
+        val engineToMg1 = engineOn && (mode == PowerFlowMode.CHARGE || mode == PowerFlowMode.ASSIST || (mode == PowerFlowMode.ENGINE && driveTorque))
         val mg1ToBattery = engineToMg1 && (charging || mode == PowerFlowMode.CHARGE)
         val batteryToMg2 = mode == PowerFlowMode.EV || mode == PowerFlowMode.ASSIST
         val mg2ToBattery = mode == PowerFlowMode.REGEN
-        val mg2ToWheels = moving && mode != PowerFlowMode.REGEN && mode != PowerFlowMode.IDLE && mode != PowerFlowMode.UNKNOWN
-        val wheelsToMg2 = mode == PowerFlowMode.REGEN
-        val engineToWheels = engineOn && moving && mode != PowerFlowMode.EV
-
-        val summary = when (mode) {
-            PowerFlowMode.UNKNOWN -> "Waiting for the hybrid battery current or motor torque."
-            PowerFlowMode.IDLE -> "Idle / READY. Little pack current."
-            PowerFlowMode.EV -> "EV drive: battery feeding MG2, engine off."
-            PowerFlowMode.ASSIST -> "Hybrid assist: engine and battery sharing the load."
-            PowerFlowMode.CHARGE -> "Engine / MG1 charging the HV battery."
-            PowerFlowMode.REGEN -> "Regen: MG2 returning energy to the battery."
+        val mg2ToWheels = moving && when (mode) {
+            PowerFlowMode.EV, PowerFlowMode.ASSIST -> true
+            PowerFlowMode.ENGINE, PowerFlowMode.CHARGE -> driveTorque
+            else -> false
         }
+        val wheelsToMg2 = mode == PowerFlowMode.REGEN
+        val engineToWheels = engineOn && moving && mode != PowerFlowMode.REGEN
+
         return PowerFlowState(
             mode = mode,
             engineToMg1 = engineToMg1,
@@ -87,7 +88,6 @@ object PowerFlow {
             engineToWheels = engineToWheels,
             batteryKw = batteryKw,
             mg2Kw = mg2Kw,
-            summary = summary,
         )
     }
 

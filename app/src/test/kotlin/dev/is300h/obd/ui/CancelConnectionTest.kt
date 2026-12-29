@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Cancel in the top bar ends a connection attempt and the automatic retries. */
+/** Cancel on the Connect page ends a connection attempt and the automatic retries. */
 @RunWith(RobolectricTestRunner::class)
 class CancelConnectionTest {
     @get:Rule
@@ -66,10 +66,13 @@ class CancelConnectionTest {
         val runtime = show(adapters)
         runtime.connectDevice(VEEPEAK)
         pass(5_000)
-        compose.onNodeWithText("Disconnect").assertExists()
+        compose.onNodeWithText("Connected").assertExists()
         adapters.created[0].dropLink()
         pass(5_000)
         assertTrue("No retry yet", adapters.created.size > 1)
+        // The connection at the top of every page leads to its Cancel button.
+        compose.onNodeWithText("Connecting…").performClick()
+        compose.waitForIdle()
         tapCancel(runtime, adapters)
     }
 }

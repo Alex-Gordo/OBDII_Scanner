@@ -12,7 +12,8 @@ class StarterBatteryScreenTest : AppUiTest() {
         open(AppScreen.CONNECT)
         connectDemo()
         open(AppScreen.BATTERY12V)
-        compose.onNodeWithText("12.3 V · Getting low").assertExists()
+        compose.onNodeWithText("12.3 V").assertExists()
+        compose.onNodeWithText("Getting low").assertExists()
         compose.onNodeWithText("Demo car, simulated and not saved").assertExists()
         assertTrue(runtime.store.loadResting().isEmpty())
     }

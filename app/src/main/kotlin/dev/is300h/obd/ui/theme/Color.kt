@@ -1,36 +1,28 @@
-/*
- * Copyright 2026 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package dev.is300h.obd.ui.theme
 
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import dev.is300h.obd.lfa.Amber
+import dev.is300h.obd.lfa.Card
+import dev.is300h.obd.lfa.Hot
+import dev.is300h.obd.lfa.Ice
+import dev.is300h.obd.lfa.Line
+import dev.is300h.obd.lfa.Muted
+import dev.is300h.obd.lfa.Silver
 
-//Start - Partial Color List
+private val OnIce = Color(0xFF06131B)
+private val Panel = Color(0xFF0E1216)
+private val Raised = Color(0xFF2B3138)
 
-//Light Colors
-val primaryLight = Color(0xFF00506E)
-val primaryContainerLight = Color(0xFF23759B)
-val secondaryLight = Color(0xFF486271)
-val tertiaryLight = Color(0xFF613A73)
-
-
-//Dark Colors
-val primaryDark = Color(0xFF87CFF9)
-val primaryContainerDark = Color(0xFF005C7D)
-val secondaryDark = Color(0xFFB0CADC)
-val tertiaryDark = Color(0xFFE6B5F8)
-
-//End - Partial Color List
+/** The dial's colours, for every standard control in the app. */
+internal val DialColors = darkColorScheme(
+    primary = Ice, onPrimary = OnIce, primaryContainer = Color(0xFF12303F), onPrimaryContainer = Color.White,
+    secondary = Silver, onSecondary = OnIce, secondaryContainer = Raised, onSecondaryContainer = Color.White,
+    tertiary = Amber, onTertiary = OnIce,
+    error = Hot, onError = Color.Black,
+    background = Color.Black, onBackground = Silver,
+    surface = Panel, onSurface = Silver, surfaceVariant = Raised, onSurfaceVariant = Muted,
+    surfaceContainerLowest = Color.Black, surfaceContainerLow = Panel, surfaceContainer = Card,
+    surfaceContainerHigh = Card, surfaceContainerHighest = Card,
+    outline = Color(0xFF6B747D), outlineVariant = Line,
+)

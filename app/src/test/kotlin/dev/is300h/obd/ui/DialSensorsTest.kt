@@ -2,6 +2,8 @@ package dev.is300h.obd.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,35 +19,36 @@ class DialSensorsTest : AppUiTest() {
         compose.waitForIdle()
     }
 
-    private fun openFromTheHybridMenu(link: String, screen: AppScreen) {
+    private fun openFromTheDetails(link: String, screen: AppScreen) {
         // The dial moves forever, so the test steps the clock itself.
         compose.mainClock.autoAdvance = false
         runtime.display.setLfaCluster(true)
+        compose.onNodeWithText("Dial").performClick()
         settle(4_000)
-        for (text in listOf("Menu", "Hybrid", link)) {
-            compose.onNodeWithText(text).assertIsDisplayed().performClick()
-            settle()
-        }
+        compose.onNodeWithContentDescription("km/h", substring = true).performClick()
+        settle()
+        compose.onNodeWithText(link).assertIsDisplayed().performClick()
+        settle()
         assertEquals(screen, state.screen)
         compose.onNodeWithText("Connect to a car first.", substring = true).assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
-        compose.onNodeWithText("OBDII Scanner").assertDoesNotExist()
+        compose.onNode(isHeading()).assertDoesNotExist()
     }
 
     @Test
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
-    fun upright() = openFromTheHybridMenu("All sensors", AppScreen.SENSORS)
+    fun upright() = openFromTheDetails("All sensors", AppScreen.SENSORS)
 
     @Test
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
-    fun theCarTestUpright() = openFromTheHybridMenu("Test my car", AppScreen.CARTEST)
+    fun theCarTestUpright() = openFromTheDetails("Test my car", AppScreen.CARTEST)
 
     @Test
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
-    fun theCarTestOnItsSide() = openFromTheHybridMenu("Test my car", AppScreen.CARTEST)
+    fun theCarTestOnItsSide() = openFromTheDetails("Test my car", AppScreen.CARTEST)
 
     @Test
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
-    fun onItsSide() = openFromTheHybridMenu("All sensors", AppScreen.SENSORS)
+    fun onItsSide() = openFromTheDetails("All sensors", AppScreen.SENSORS)
 }

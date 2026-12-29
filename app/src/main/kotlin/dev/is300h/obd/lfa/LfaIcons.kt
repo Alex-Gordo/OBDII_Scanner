@@ -1,21 +1,6 @@
 package dev.is300h.obd.lfa
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /** Icons on a 24 × 24 grid. [line] is stroked, [solid] is filled. */
 enum class LfaIcon(line: String = "", solid: String = "") {
@@ -53,36 +38,29 @@ enum class LfaIcon(line: String = "", solid: String = "") {
     ),
     LINK(line = "M8 7.5 L16 16.5 L12 20.5 V3.5 L16 7.5 L8 16.5"),
     MENU(line = "M4 7 H20 M4 12 H20 M4 17 H20"),
+    BACK(line = "M14.5 5 L8 12 L14.5 19"),
+    TOOLS(line = "M4.5 4.5 H10 V10 H4.5 Z M14 4.5 H19.5 V10 H14 Z M4.5 14 H10 V19.5 H4.5 Z M14 14 H19.5 V19.5 H14 Z"),
+    CHECKLIST(line = "M6 5.2 H18 V21 H6 Z M9 3.4 H15 V7 H9 Z M9 14 L11.2 16.2 L15.2 11.5"),
+    SENSORS(
+        line = "M4 6.5 H20 M4 12 H20 M4 17.5 H20",
+        solid = "M6.7 6.5 a2.3 2.3 0 1 0 4.6 0 a2.3 2.3 0 1 0 -4.6 0 Z M13.2 12 a2.3 2.3 0 1 0 4.6 0 a2.3 2.3 0 1 0 -4.6 0 Z M5.2 17.5 a2.3 2.3 0 1 0 4.6 0 a2.3 2.3 0 1 0 -4.6 0 Z",
+    ),
+    CHART(line = "M4 20 H20 M7 16.5 V12 M12 16.5 V5.5 M17 16.5 V9"),
+    PULSE(line = "M3 12 H7 L9.7 5.5 L14 18.5 L16.6 12 H21"),
+    CAR(
+        line = "M3.8 16.5 V12 L6.5 7 H17.5 L20.2 12 V16.5 Z M4 12 H20",
+        solid = "M5.4 17.2 a2.1 2.1 0 1 0 4.2 0 a2.1 2.1 0 1 0 -4.2 0 Z M14.4 17.2 a2.1 2.1 0 1 0 4.2 0 a2.1 2.1 0 1 0 -4.2 0 Z",
+    ),
+    SEARCH(line = "M10.5 4 A6.5 6.5 0 1 1 10.49 4 Z M15.3 15.3 L20.5 20.5"),
+    TERMINAL(line = "M3 5 H21 V19 H3 Z M6.5 9.3 L9.5 12 L6.5 14.7 M12 15 H17"),
+    LOG(line = "M6 3.5 H14 L18 7.5 V20.5 H6 Z M14 3.5 V7.5 H18 M9 12 H15 M9 16 H15"),
     ;
 
-    internal val linePath = line.takeIf { it.isNotEmpty() }?.let { PathParser().parsePathString(it).toPath() }
-    internal val solidPath = solid.takeIf { it.isNotEmpty() }?.let {
-        PathParser().parsePathString(it).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd }
-    }
-}
-
-private val IconStroke = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-internal fun DrawScope.drawGlyph(icon: LfaIcon, center: Offset, side: Float, tint: Color) {
-    translate(center.x - side / 2f, center.y - side / 2f) {
-        scale(side / 24f, side / 24f, pivot = Offset.Zero) {
-            icon.linePath?.let { drawPath(it, tint, style = IconStroke) }
-            icon.solidPath?.let { drawPath(it, tint, style = Fill) }
+    // Made at the first drawing, so the names of pages and icons also work where nothing can be drawn.
+    internal val linePath by lazy { line.takeIf { it.isNotEmpty() }?.let { PathParser().parsePathString(it).toPath() } }
+    internal val solidPath by lazy {
+        solid.takeIf { it.isNotEmpty() }?.let {
+            PathParser().parsePathString(it).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd }
         }
     }
-}
-
-@Composable
-fun LfaGlyph(icon: LfaIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
-    Canvas(modifier.size(size)) { drawGlyph(icon, center, this.size.minDimension, tint) }
-}
-
-fun menuIcon(menu: ClusterMenu): LfaIcon = when (menu) {
-    ClusterMenu.DASHBOARD -> LfaIcon.GAUGE
-    ClusterMenu.HYBRID -> LfaIcon.HYBRID
-    ClusterMenu.BATTERY -> LfaIcon.HV_BATTERY
-    ClusterMenu.AUDIO -> LfaIcon.MUSIC
-    ClusterMenu.ALERTS -> LfaIcon.ALERT
-    ClusterMenu.TRIP -> LfaIcon.TRIP
-    ClusterMenu.SETTINGS -> LfaIcon.SETTINGS
 }

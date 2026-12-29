@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 class ClusterActions(
     val onMenu: ((ClusterMenu) -> Unit)? = null,
     val onConnect: (() -> Unit)? = null,
-    val onClassic: (() -> Unit)? = null,
+    val onSettings: (() -> Unit)? = null,
     val onBatteryTest: (() -> Unit)? = null,
     val onFaultCheck: (() -> Unit)? = null,
     val onAudio: (() -> Unit)? = null,

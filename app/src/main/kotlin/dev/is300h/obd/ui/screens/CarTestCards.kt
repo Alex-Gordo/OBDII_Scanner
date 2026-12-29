@@ -5,38 +5,40 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.is300h.obd.cartest.CarTestStep
 import dev.is300h.obd.cartest.CarTestText
 import dev.is300h.obd.cartest.ProbeOutcome
 import dev.is300h.obd.cartest.ProbeResult
+import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.lfa.LocalClusterFont
 import dev.is300h.obd.ui.CarTestState
+import dev.is300h.obd.ui.kit.DialButton
+import dev.is300h.obd.ui.kit.PanelCard
+import dev.is300h.obd.ui.time
+import kotlin.math.min
 
 /** What to do now, in words that can be read at a glance. */
 @Composable
 internal fun CarTestProgress(test: CarTestState, onStop: () -> Unit) {
     val (title, text) = advice(test)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The button stays next to the headline, so it is on screen without scrolling.
-            FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text(title, style = MaterialTheme.typography.headlineMedium)
-                Button(onClick = onStop) { Text("Stop and save") }
-            }
-            Text(text)
-            Text(
-                (if (test.demo) "Demo car, simulated · " else "") + "${test.carName} · ${test.elapsedMs / 60_000} min · ${test.recorded} answers saved",
-                style = MaterialTheme.typography.bodySmall,
-            )
+    PanelCard {
+        // The button stays next to the headline, so it is on screen without scrolling.
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text(title, color = Color.White, fontSize = 26.sp, lineHeight = 34.sp, fontFamily = LocalClusterFont.current, fontWeight = FontWeight.Bold)
+            DialButton("Stop and save", onStop)
         }
+        Text(text)
+        Hint((if (test.demo) "Demo car, simulated · " else "") + "${test.carName} · ${test.elapsedMs / 60_000} min · ${test.recorded} answers saved")
     }
     if (test.step == CarTestStep.ASKING) KeepScreenOn()
 }
@@ -70,10 +72,9 @@ private fun advice(test: CarTestState): Pair<String, String> = when {
 /** What the car answered: a count for each control unit, and every question once the test is over. */
 @Composable
 internal fun CarTestAnswers(test: CarTestState) {
-    val small = MaterialTheme.typography.bodySmall
-    Text(CarTestText.headline(test.results), style = MaterialTheme.typography.titleMedium)
+    Text(CarTestText.headline(test.results), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
     if (!test.running) {
-        Text("An answer shows that the reading exists, not that its value is right. No answer is normal for many of them.", style = small)
+        Hint("An answer shows that the reading exists, not that its value is right. No answer is normal for many of them.")
         val why = if (test.tooSlow) "They are about the hybrid system and the engine, and the adapter was too slow for them." else "The app asks new questions only while the car stands still."
         if (test.left > 0) Text("Not asked: ${test.left}. $why")
     }
@@ -82,13 +83,13 @@ internal fun CarTestAnswers(test: CarTestState) {
         ValueRows(listOf("${unit.title} (${unit.requestId})" to "$answered of ${results.size}"))
         if (!test.running) results.sortedBy { it.outcome }.forEach { ProbeLine(it) }
     }
-    Text(CarTestText.CREDIT, style = small)
+    Hint(CarTestText.CREDIT)
 }
 
 @Composable
 private fun ProbeLine(result: ProbeResult) = Column(Modifier.padding(start = 12.dp)) {
     ValueRows(listOf(result.probe.name to result.outcome.title))
     if (result.outcome != ProbeOutcome.SILENT) {
-        Text("${result.probe.request}: ${result.detail}", style = MaterialTheme.typography.bodySmall)
+        Hint("${result.probe.request}: ${result.detail}")
     }
 }

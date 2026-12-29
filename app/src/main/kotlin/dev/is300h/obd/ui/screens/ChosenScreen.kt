@@ -15,8 +15,7 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.CONNECT -> ConnectScreen(state, viewModel) {
             if (state.autoStart) ObdForegroundService.start(context)
         }
-        AppScreen.DASHBOARD -> DashboardScreen(state)
-        AppScreen.OVERVIEW -> OverviewScreen(state)
+        AppScreen.OVERVIEW -> OverviewScreen(state, onSensors = { onTool(AppScreen.SENSORS) })
         AppScreen.HYBRID -> HybridScreen(state)
         AppScreen.TRIP -> TripScreen(state, viewModel, onStats = { onTool(AppScreen.STATS) })
         AppScreen.MORE -> MoreScreen(onTool)
@@ -25,14 +24,14 @@ internal fun ChosenScreen(state: ObdUiState, viewModel: ObdViewModel, onTool: (A
         AppScreen.HEALTH -> HealthScreen(state, viewModel)
         AppScreen.USEDCAR -> UsedCarScreen(state, viewModel)
         AppScreen.EXPLORER -> ExplorerScreen(state, viewModel)
-        AppScreen.ALERTS -> AlertsScreen(state, viewModel)
+        AppScreen.ALERTS -> AlertsScreen(state, viewModel) { onTool(AppScreen.FAULTS) }
         AppScreen.FAULTS -> FaultScreen(state, viewModel)
         AppScreen.SELFTESTS -> SelfTestScreen(state, viewModel)
         AppScreen.BATTERY12V -> StarterBatteryScreen(state)
         AppScreen.SETTINGS -> SettingsScreen(state, viewModel)
         AppScreen.AUDIO -> AudioScreen(state, viewModel)
         AppScreen.STATS -> StatsScreen(state)
-        AppScreen.SENSORS -> SensorsScreen(state)
+        AppScreen.SENSORS -> SensorsScreen(state) { onTool(AppScreen.FAULTS) }
         AppScreen.CARTEST -> CarTestScreen(state, viewModel)
     }
 }

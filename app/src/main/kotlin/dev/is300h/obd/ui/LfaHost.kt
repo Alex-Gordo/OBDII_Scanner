@@ -1,13 +1,7 @@
 package dev.is300h.obd.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -30,16 +23,14 @@ import dev.is300h.obd.lfa.LocalClusterFont
 
 private val ClusterFont = FontFamily(Font(R.font.saira_display, FontWeight.Bold))
 
-/** Dial colours for the standard buttons and sliders inside the menu. */
-private val DialColors = darkColorScheme(primary = Color(0xFF63C3F5), onPrimary = Color(0xFF06131B))
-
 /** The dial on a phone: feeds it live or demo values, moves it, and opens its menus. */
 @Composable
 fun LfaHost(
     state: ObdUiState,
     viewModel: ObdViewModel,
+    onPage: (AppScreen) -> Unit,
     onConnect: () -> Unit,
-    onClassic: () -> Unit,
+    onSettings: () -> Unit,
     onBatteryTest: () -> Unit,
     onFaultCheck: () -> Unit,
     onAudio: () -> Unit,
@@ -68,19 +59,16 @@ fun LfaHost(
     BackHandler(enabled = menu != ClusterMenu.DASHBOARD) { menu = ClusterMenu.DASHBOARD }
 
     CompositionLocalProvider(LocalClusterFont provides ClusterFont) {
-        LfaCluster(
+        // The same tabs as on every page, at the same place, so the dial needs no menu button.
+        WithTabs(onDial = { menu = ClusterMenu.DASHBOARD }, onPage = onPage) { LfaCluster(
             reading = withGear(reading, state, needle.gear),
             pose = ClusterPose(startup, slide, menu, state.lfaSport),
             needle = needle,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .swipeMenus(menu) { menu = it },
+            modifier = Modifier.fillMaxSize(),
             actions = ClusterActions(
                 onMenu = { menu = it },
                 onConnect = onConnect,
-                onClassic = onClassic,
+                onSettings = onSettings,
                 onBatteryTest = onBatteryTest,
                 onFaultCheck = onFaultCheck,
                 onAudio = onAudio,
@@ -89,9 +77,9 @@ fun LfaHost(
                 onCarTest = onCarTest,
                 onSport = viewModel::setLfaSport,
                 settingsExtra = {
-                    MaterialTheme(DialColors) { EngineSoundPanel(state = state, viewModel = viewModel, dark = true) }
+                    EngineSoundPanel(state, viewModel)
                 },
             ),
-        )
+        ) }
     }
 }

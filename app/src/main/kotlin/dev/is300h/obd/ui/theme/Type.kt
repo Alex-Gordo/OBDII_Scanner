@@ -2,35 +2,22 @@ package dev.is300h.obd.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import dev.is300h.obd.lfa.Muted
 
-// Set of Material typography styles to start with
-val Typography =
-  Typography(
-    bodyLarge =
-      TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp,
-      )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
-  )
+private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight)
+
+/** The text sizes of the dial's menus. Small text is quiet by default. */
+internal val DialType = Typography(
+    headlineMedium = type(22, 28, FontWeight.SemiBold),
+    titleLarge = type(21, 26, FontWeight.SemiBold),
+    titleMedium = type(17, 22, FontWeight.SemiBold),
+    titleSmall = type(15, 20, FontWeight.SemiBold),
+    bodyLarge = type(15, 20),
+    bodyMedium = type(14, 19),
+    bodySmall = type(13, 18).copy(color = Muted),
+    labelLarge = type(15, 20, FontWeight.Medium),
+    labelMedium = type(12, 16, FontWeight.SemiBold),
+)

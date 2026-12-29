@@ -2,13 +2,11 @@ package dev.is300h.obd.lfa
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,12 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.cluster.LfaLight
 import dev.is300h.obd.cluster.LfaStartup
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** The whole cluster: dial, side gauges, lamps, menus, and the strip at the foot. */
 @Composable
@@ -72,7 +69,7 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
             val top = with(density) { (place.center.y + place.radius * 1.03f + 12.dp.toPx()).toDp() }
             val drawer = Modifier.padding(top = top).fillMaxWidth().height((maxHeight - StripHeight - top).coerceAtLeast(0.dp))
                 .graphicsLayer { alpha = settled }
-            MenuTabs(reading, pose.menu, pose.sport, actions, drawer)
+            QuickPage(reading, pose.menu, pose.sport, actions, drawer)
         }
     }
 
@@ -81,15 +78,8 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
         SideGauges(reading, place.center, place.radius, gauges, reveal)
     }
 
-    val side = place.radius * 2f
-    Box(
-        Modifier
-            .offset { IntOffset((place.center.x - place.radius).roundToInt(), (place.center.y - place.radius).roundToInt()) }
-            .size(with(density) { side.toDp() }),
-    ) {
-        // The portrait dashboard already names the mode in the pod below.
-        Dial(reading, pose, needle, showMode = landscape || settled > 0.5f, Modifier.fillMaxSize())
-    }
+    // The portrait dashboard already names the mode in the pod below.
+    MovingDial(reading, pose, needle, place, showMode = landscape || settled > 0.5f, menuOpen, actions)
 
     if (reveal > 0.02f) {
         WarningLamps(reading, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 18.dp).graphicsLayer { alpha = reveal })

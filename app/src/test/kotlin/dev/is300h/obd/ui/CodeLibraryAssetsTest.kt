@@ -3,6 +3,8 @@ package dev.is300h.obd.ui
 import android.app.Application
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -50,11 +52,11 @@ class CodeLibraryAssetsTest {
     fun theCardShowsCausesAndOpensTheLongText() {
         compose.setContent { MaterialTheme { FaultCard(Fault("P0420", FaultStatus.CONFIRMED), emptyList()) } }
         compose.onNodeWithText("The catalytic converter works below its limit.").assertExists()
-        compose.onNodeWithText("Likely causes").assertExists()
+        compose.onNodeWithText("oxygen storage", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Likely causes and signs").performClick()
+        compose.onAllNodesWithText("Causes: ", substring = true).onFirst().assertExists()
         compose.onNodeWithText("What you may notice").assertExists()
         compose.onNodeWithText(CodeLibrary.NOTE).assertExists()
-        compose.onNodeWithText("oxygen storage", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("More about this code").performClick()
         compose.onNodeWithText("oxygen storage", substring = true).assertExists()
     }
 }

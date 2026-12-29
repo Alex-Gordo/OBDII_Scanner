@@ -3,19 +3,23 @@ package dev.is300h.obd.ui.audio
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.is300h.obd.audio.RtaBand
+import dev.is300h.obd.lfa.Amber
+import dev.is300h.obd.lfa.Ice
 
 @Composable
 internal fun RtaChart(current: List<RtaBand>, previous: List<RtaBand>?, target: List<RtaBand>) {
-    val primary = MaterialTheme.colorScheme.primary
-    val outline = MaterialTheme.colorScheme.outline
-    val tertiary = MaterialTheme.colorScheme.tertiary
+    val primary = Ice
+    val outline = Color(0xFF4A555F)
+    val tertiary = Amber
     Canvas(Modifier.fillMaxWidth().height(160.dp)) {
         if (current.isEmpty()) return@Canvas
         val minDb = -12.0

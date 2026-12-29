@@ -10,6 +10,7 @@ import dev.is300h.obd.faults.CarModule
 import dev.is300h.obd.faults.FaultReport
 import dev.is300h.obd.faults.ModuleCodes
 import dev.is300h.obd.ui.screens.ModuleCodesCard
+import dev.is300h.obd.ui.theme.DialTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -37,8 +38,10 @@ class ModuleCodesCardTest {
         var error = Color.Unspecified
         val brakes = ModuleCodes(CarModule.BRAKES, listOf("C0200", "C1256"))
         compose.setContent {
-            error = MaterialTheme.colorScheme.error
-            ModuleCodesCard(FaultReport(0L, "IS 300h", false, emptyList(), modules = listOf(brakes)))
+            DialTheme {
+                error = MaterialTheme.colorScheme.error
+                ModuleCodesCard(FaultReport(0L, "IS 300h", false, emptyList(), modules = listOf(brakes)))
+            }
         }
         assertEquals(error, colorOf("Do not drive"))
         assertEquals(error, colorOf("C1256: "))

@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.core.view.WindowCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +29,29 @@ class ToolNavigationTest : AppUiTest() {
         back()
         assertEquals(AppScreen.MORE, state.screen)
         assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun backGoesThroughEveryPageThatWasPicked() {
+        open(AppScreen.MORE)
+        compose.onNodeWithText("Raw terminal").performScrollTo().performClick()
+        compose.onNodeWithText("Connect").performClick()
+        compose.waitForIdle()
+        assertEquals(AppScreen.CONNECT, state.screen)
+        back()
+        assertEquals(AppScreen.TERMINAL, state.screen)
+        back()
+        assertEquals(AppScreen.MORE, state.screen)
+    }
+
+    @Test
+    fun twoQuickBackPressesDoNotCrash() {
+        open(AppScreen.MORE)
+        compose.onNodeWithText("Raw terminal").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.runOnUiThread { repeat(2) { compose.activity.onBackPressedDispatcher.onBackPressed() } }
+        compose.waitForIdle()
+        assertEquals(AppScreen.MORE, state.screen)
     }
 
     @Test
@@ -60,8 +82,8 @@ class ToolNavigationTest : AppUiTest() {
 
     @Test
     fun aSwitchCanBeTappedOnItsName() {
-        compose.onNodeWithText("Open on the dial").assertIsOff()
         open(AppScreen.SETTINGS)
+        compose.onNodeWithText("Open on the dial").assertIsOff()
         compose.onNodeWithText("Simulated gears").performScrollTo().assertIsOn().performClick()
         compose.onNodeWithText("Simulated gears").assertIsOff()
         assertFalse(state.engineGears)
@@ -74,16 +96,5 @@ class ToolNavigationTest : AppUiTest() {
         compose.onNodeWithText("20").performScrollTo().performTextReplacement("loud")
         compose.onNodeWithText("Demo volume step").assertIsNotEnabled()
         compose.onNodeWithText("Enter a whole number").assertExists()
-    }
-
-    @Test
-    fun theStatusBarStaysReadableOnTheBlackDial() {
-        val window = compose.activity.window
-        val bars = WindowCompat.getInsetsController(window, window.decorView)
-        assertTrue("dark icons on the light screens", bars.isAppearanceLightStatusBars)
-        compose.mainClock.autoAdvance = false
-        runtime.display.setLfaCluster(true)
-        compose.mainClock.advanceTimeBy(1_000)
-        assertFalse("light icons on the dial", bars.isAppearanceLightStatusBars)
     }
 }

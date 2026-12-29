@@ -33,7 +33,7 @@ class DialScreenTest {
     private var menu by mutableStateOf(ClusterMenu.DASHBOARD)
     private var sport: Boolean? = null
     private var connects = 0
-    private var classics = 0
+    private var settings = 0
 
     private fun show(reading: ClusterReading = ClusterReading(rpm = 2400f, speedKmh = 64f), open: ClusterMenu = ClusterMenu.DASHBOARD) {
         menu = open
@@ -44,7 +44,7 @@ class DialScreenTest {
                 actions = ClusterActions(
                     onMenu = { menu = it },
                     onConnect = { connects++ },
-                    onClassic = { classics++ },
+                    onSettings = { settings++ },
                     onSport = { sport = it },
                 ),
             )
@@ -52,28 +52,28 @@ class DialScreenTest {
     }
 
     @Test
-    fun theMenuButtonOpensTheMenuAndTabsSwitchPages() {
+    fun aTapOnTheDialOpensTheDetailsAndTheArrowsStepThrough() {
         show()
-        compose.onNodeWithText("Menu").performClick()
+        val dial = compose.onNodeWithContentDescription("64 km/h", substring = true)
+        dial.performClick()
         assertEquals(ClusterMenu.HYBRID, menu)
-        compose.onNodeWithText("Battery").performClick()
+        compose.onNodeWithContentDescription("Battery").performClick()
         compose.onNodeWithText("MIN / MAX").assertExists()
-        compose.onNodeWithText("Trip").performClick()
-        compose.onNodeWithText("DISTANCE").assertExists()
+        compose.onNodeWithContentDescription("Audio").performClick()
         compose.onNodeWithText("MIN / MAX").assertDoesNotExist()
-        compose.onNodeWithText("Dial").performClick()
+        dial.performClick()
         assertEquals(ClusterMenu.DASHBOARD, menu)
     }
 
     @Test
-    fun settingsSwitchTheFaceAndLeaveForTheClassicScreens() {
+    fun settingsSwitchTheFaceAndLeadToTheSettingsPage() {
         show(open = ClusterMenu.SETTINGS)
         compose.onNodeWithText("Sport").performScrollTo().performClick()
         assertEquals(true, sport)
         compose.onNodeWithText("Normal").performScrollTo().performClick()
         assertEquals(false, sport)
-        compose.onNodeWithText("Switch to classic UI").performScrollTo().performClick()
-        assertEquals(1, classics)
+        compose.onNodeWithText("All settings").performScrollTo().performClick()
+        assertEquals(1, settings)
         compose.onNodeWithText("Connect a car").performScrollTo().performClick()
         assertEquals(1, connects)
     }

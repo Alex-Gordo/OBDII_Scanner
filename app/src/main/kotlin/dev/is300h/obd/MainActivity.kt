@@ -16,7 +16,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.is300h.obd.ui.ObdApp
 import dev.is300h.obd.ui.ObdViewModel
-import dev.is300h.obd.ui.theme.IS300hOBDTheme
+import dev.is300h.obd.ui.theme.DialTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ObdViewModel by viewModels {
@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         // Not again after a rotation. Scan asks once more when it needs to.
         if (savedInstanceState == null) requestPermissions()
         setContent {
-            IS300hOBDTheme {
+            DialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     ObdApp(viewModel)
                 }

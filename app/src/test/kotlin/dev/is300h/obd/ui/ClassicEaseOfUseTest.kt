@@ -1,9 +1,6 @@
 package dev.is300h.obd.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -15,21 +12,19 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The classic screens on a normal phone, on a small one with large text, and on its side. */
+/** The pages on a normal phone, on a small one with large text, and on its side. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ClassicEaseOfUseTest : AppUiTest() {
-    private fun SemanticsNode.name() = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ")
-
     private fun checkScreen(where: String) {
         val screenWidth = compose.activity.window.decorView.width
         val min = 24f * compose.density.density
         compose.controls().forEach { control ->
-            assertTrue("a control in $where has no name", control.name().isNotBlank())
-            assertTrue("${control.name()} in $where is only ${control.size.width} px wide", control.size.width >= min)
+            assertTrue("a control in $where has no name", control.spokenName().isNotBlank())
+            assertTrue("${control.spokenName()} in $where is only ${control.size.width} px wide", control.size.width >= min)
         }
         val texts = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
         compose.onAllNodes(texts, useUnmergedTree = true).fetchSemanticsNodes().forEach {
-            assertTrue("${it.name()} in $where runs off the screen", it.positionInRoot.x + it.size.width <= screenWidth + 1)
+            assertTrue("${it.spokenName()} in $where runs off the screen", it.positionInRoot.x + it.size.width <= screenWidth + 1)
         }
     }
 

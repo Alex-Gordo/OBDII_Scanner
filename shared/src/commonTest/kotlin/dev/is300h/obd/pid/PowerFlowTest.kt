@@ -44,4 +44,18 @@ class PowerFlowTest {
         assertEquals(PowerFlowMode.UNKNOWN, PowerFlow.compute(Mode01Decoder.LiveSample(rpm = 1200.0, speedKmh = 0), none).mode)
         assertEquals(PowerFlowMode.EV, PowerFlow.compute(Mode01Decoder.LiveSample(rpm = 0.0, speedKmh = 30), none).mode)
     }
+
+    @Test
+    fun theBatteryIsOnlyNamedWhenItWorks() {
+        fun flow(rpm: Double, kmh: Int, amps: Double, torque: Double) =
+            PowerFlow.compute(Mode01Decoder.LiveSample(rpm = rpm, speedKmh = kmh), HybridSnapshot(packCurrentA = amps, mg2TorqueNm = torque))
+        val cruise = flow(1800.0, 100, 0.5, 0.0)
+        assertEquals(PowerFlowMode.ENGINE, cruise.mode)
+        assertTrue(cruise.engineToWheels && !cruise.batteryToMg2 && !cruise.mg2ToWheels)
+        val split = flow(1900.0, 60, 0.0, 70.0)
+        assertEquals(PowerFlowMode.ENGINE, split.mode)
+        assertTrue(split.engineToMg1 && split.mg2ToWheels && !split.batteryToMg2 && !split.mg1ToBattery)
+        assertEquals(PowerFlowMode.IDLE, flow(1200.0, 0, 5.0, 0.0).mode, "a standing car is not driven")
+        assertTrue(!flow(1500.0, 70, -20.0, -40.0).engineToWheels, "the engine does not push while the wheels charge")
+    }
 }

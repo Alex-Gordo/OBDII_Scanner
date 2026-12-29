@@ -23,7 +23,8 @@ internal fun BottomStrip(reading: ClusterReading, modifier: Modifier) {
         // The car does not report outdoor temperature, so a live drive leaves it out.
         reading.outsideC?.let { StripValue("OUT", "${it.roundToInt()}°C", Modifier.align(Alignment.CenterStart)) }
         StripValue("", reading.clock, Modifier.align(Alignment.Center))
-        StripValue("INV", reading.inverterC?.let { "${it.roundToInt()}°C" } ?: "—", Modifier.align(Alignment.CenterEnd))
+        // The app only reads it while a hybrid page is open.
+        reading.inverterC?.let { StripValue("INV", "${it.roundToInt()}°C", Modifier.align(Alignment.CenterEnd)) }
     }
 }
 

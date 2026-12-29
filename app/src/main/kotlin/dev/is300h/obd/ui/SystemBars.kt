@@ -9,19 +9,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
-/**
- * The dial is always black, also when the phone uses its light theme. Without this
- * the clock at the top is black on black, and the navigation buttons sit on a white bar.
- */
+/** The app is black, also when the phone uses its light theme. Without this the clock at the top is black on black. */
 @Composable
-internal fun SystemBars(onDial: Boolean) {
+internal fun SystemBars() {
     val activity = LocalActivity.current as? ComponentActivity ?: return
-    LaunchedEffect(onDial, isSystemInDarkTheme()) {
-        if (onDial) {
-            val dark = SystemBarStyle.dark(Color.TRANSPARENT)
-            activity.enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
-        } else {
-            activity.enableEdgeToEdge()
-        }
+    LaunchedEffect(isSystemInDarkTheme()) {
+        val dark = SystemBarStyle.dark(Color.TRANSPARENT)
+        activity.enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
     }
 }
