@@ -1,22 +1,31 @@
 package dev.is300h.obd.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import dev.is300h.obd.lfa.ClusterMenu
 import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.LfaCluster
+import dev.is300h.obd.sensors.Judgement
+import dev.is300h.obd.sensors.SensorRow
+import dev.is300h.obd.sensors.SensorStatus
 import dev.is300h.obd.ui.kit.HeroNumber
+import dev.is300h.obd.ui.screens.SensorLine
 import dev.is300h.obd.ui.theme.DialTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,5 +80,14 @@ class SteadyDialTest {
             assertEquals("$page", before, labels.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() })
             if (page == ClusterMenu.BATTERY) compose.onNodeWithText("Waiting for HV block data").assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun manyFaultCodesLeaveRoomForTheName() {
+        val codes = listOf("P0420", "P0A80", "P3000", "P0300", "P0171", "U0100").joinToString()
+        val row = SensorRow("Fault codes", codes, Judgement(SensorStatus.BAD, "At least one needs attention soon"))
+        compose.setContent { DialTheme { Box(Modifier.width(328.dp)) { SensorLine(row, first = true, last = true) } } }
+        val name = compose.onNodeWithText("Fault codes", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the name is ${name.width} wide", name.width >= 80.dp)
     }
 }
