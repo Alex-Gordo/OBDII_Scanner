@@ -6,7 +6,7 @@ Optional cabin sound with simulated gears. It is off by default. **Sound** on th
 
 The default source is [Meenic/firing-order](https://github.com/Meenic/firing-order) 1.3.0, MIT, Copyright (c) 2026 Meenic. The vendored copy is `app/src/main/cpp/third_party/firing-order/`. It is compiled with `FIRING_ORDER_NO_APP`. The only local source change is `FO_OUTPUT_RATE`. The default output is 48 kHz stereo; the simulation runs at twice that rate.
 
-JNI lives in `app/src/main/cpp/`. `engine_core.*` has no Android headers. Oboe plays the stream and uses AAudio when the phone provides it. If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
+JNI lives in `app/src/main/cpp/`. `engine_core.*` has no Android headers. Oboe plays the stream and uses AAudio when the phone provides it. It keeps up to 40 ms of sound ready, so a short hiccup on a busy phone leaves no gap. If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
 
 The LFA-style V10 is the default engine. Previous / Next selects any other one, including the library's Exotic V10, which was the default before. An engine saved by a version older than the dial button is forgotten once, so those phones move to the LFA-style V10 too. A choice made since then is kept.
 
