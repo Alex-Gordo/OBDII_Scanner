@@ -52,7 +52,7 @@ internal class EngineSoundControl(core: RuntimeCore) {
     fun updateDrive(rpm: Float, speedKmh: Float?, roadSpeedKmh: Float?, load: Float, powerKw: Float) {
         val pedal = _state.value.live.acceleratorPedalPct?.let { pedalScale.fraction(it.toFloat()) }
         val drive = roadSpeedKmh?.let { EngineDrive(it, pedal, powerKw) }
-        feed.take(CarInput(rpm, speedKmh, load, drive), connected = _state.value.connectedName != null)
+        feed.take(CarInput(rpm, speedKmh, load, drive), car = _state.value.connectedName)
         sync()
     }
 

@@ -58,7 +58,7 @@ Demo rev runs a 17 second pull through four gears and brakes back to a stop. Wit
 - Engine sound off: silent, except a demo rev while parked.
 - **Parked only** and **Play while driving** stay inverses. Play while driving is the default. Parked only mutes the sound whenever speed is above 0.5 km/h.
 - Offline demo drive reports parked speed, so Demo rev can play with parked only on. A connected car uses live speed, so a moving car still respects parked only.
-- When the car does not answer a speed reading, the last one counts for up to 3 seconds (`SpeedHold`), so one missed reply does not cut the sound off.
+- When the car does not answer a speed reading, the last one counts for up to 3 seconds from the first missed answer (`SpeedHold`), so one missed reply does not cut the sound off.
 - Before the first car, the engine idles on the pages other than the dial, so switching the sound on in the settings is heard at once.
 - With simulated gears on, the sound also plays in EV. With them off it follows real RPM and is silent in EV.
 - With gears off, load follows throttle, then engine load, then pack power. Regeneration counts as no load.
