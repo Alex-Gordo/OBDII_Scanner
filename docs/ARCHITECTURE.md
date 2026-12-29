@@ -213,7 +213,7 @@ Details: [the dial](LFA_CLUSTER.md), [engine sound](ENGINE_SOUND.md).
 | `:shared:jvmTest` | Protocol, decoders, safety rules, alerts, reports, sound maths. Many run a whole session against the demo car or a scripted adapter |
 | `:app:testDebugUnitTest` | Connection and reconnect logic, storage, and the real screens, including ease-of-use checks |
 | `:designshots:needlePlateCheck` | Nothing that moves with the revs covers the readouts of the dial |
-| `scripts/check-file-length.sh` | No code file is longer than 100 lines |
+| `scripts/check-file-length.sh` | No code file is longer than 200 lines |
 
 CI runs all of them and builds the debug APK on every pull request. None of them replaces a real adapter and car. What still needs one is listed under [Real-car verification](../README.md#real-car-verification).
 

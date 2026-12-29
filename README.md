@@ -41,7 +41,7 @@ Requirements: JDK 17+, and the Android SDK with platform 37 and the NDK and CMak
 
 `:app:testDebugUnitTest` includes tests of the connection logic and of the real screens. They run on the JVM with Robolectric and the demo adapter, so they need no phone or emulator. The first run downloads an Android image.
 
-`check-file-length.sh` fails when a code file has more than 100 lines. Split the file instead of raising the limit. Third-party code is not checked.
+`check-file-length.sh` fails when a code file has more than 200 lines. Split the file instead of raising the limit. Third-party code is not checked.
 
 GitHub Actions runs the same five steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
 
