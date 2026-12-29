@@ -10,6 +10,7 @@ import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.lfa.Stat
 import dev.is300h.obd.lfa.StatGrid
+import dev.is300h.obd.lfa.rememberLast
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.VoltageDiff
 import dev.is300h.obd.ui.ObdUiState
@@ -43,27 +44,31 @@ internal fun HybridScreen(state: ObdUiState) = Page {
         Stat("FAN", hybrid.coolingFanMode?.toString() ?: "—", ""),
     )
     VoltageDiffLamp(hybrid.deltaBlockV ?: diff.pairDeltaV, diff)
-    if (hybrid.mixedBlockWidths) Hint("Raw max−min ${fmt(hybrid.rawDeltaBlockV)} (mixed 16/32 V sense blocks).")
-    if (hybrid.temperaturesC.isNotEmpty()) {
-        StatGrid(*hybrid.temperaturesC.map { Stat(it.name.replace("TB", "Battery ").uppercase(), num(it.celsius, 1), "°C") }.toTypedArray())
-    }
-    Blocks(hybrid)
+    // One lost answer empties these lists. Their place stays, with dashes, until the car answers again.
+    val seen = rememberLast(state.connectedName, hybrid.takeIf { it.blockVolts.isNotEmpty() })
+    val temperatures = rememberLast(state.connectedName, hybrid.temperaturesC.ifEmpty { null })
+    if (seen?.mixedBlockWidths == true) Hint("Raw max−min ${fmt(hybrid.rawDeltaBlockV)} (mixed 16/32 V sense blocks).")
+    if (temperatures != null) StatGrid(*temperatures.map { known ->
+        val now = hybrid.temperaturesC.firstOrNull { it.name == known.name }
+        Stat(known.name.replace("TB", "Battery ").uppercase(), num(now?.celsius, 1), "°C")
+    }.toTypedArray())
+    Blocks(hybrid, seen)
     Sources(state)
 }
 
 /** Every block as a bar and as a number. */
 @Composable
-private fun Blocks(hybrid: HybridSnapshot) {
+private fun Blocks(hybrid: HybridSnapshot, seen: HybridSnapshot?) {
     val volts = hybrid.blockVolts
-    if (volts.isEmpty()) {
+    if (seen == null) {
         Text("No block voltages yet.")
         return
     }
-    BlockBars(volts.map { it.toFloat() })
+    BlockBars(volts.map { it.toFloat() }, seen.blockVolts.size)
     Hint("One column per block. Amber only marks the highest and the lowest, on a stretched scale.")
     Explained(startOpen = false, headline = { Text("Every block in numbers", color = Silver, fontSize = 15.sp) }) {
         val ohms = hybrid.blockResistancesOhm
-        ValueRows(volts.mapIndexed { i, v -> "${hybrid.blockLabel} ${i + 1}" to listOfNotNull(fmt(v), ohms.getOrNull(i)?.let { "%.3f Ω".format(it) }).joinToString(" · ") })
+        ValueRows(seen.blockVolts.indices.map { i -> "${seen.blockLabel} ${i + 1}" to listOfNotNull(fmt(volts.getOrNull(i)), ohms.getOrNull(i)?.let { "%.3f Ω".format(it) }).joinToString(" · ") })
     }
 }
 

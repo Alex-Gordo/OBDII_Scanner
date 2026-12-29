@@ -7,6 +7,7 @@ import dev.is300h.obd.lfa.Muted
 import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
+import dev.is300h.obd.pid.PowerFlow
 import dev.is300h.obd.pid.PowerFlowMode
 import dev.is300h.obd.pid.PowerFlowState
 
@@ -54,4 +55,13 @@ private fun engineText(flow: PowerFlowState, hybrid: HybridSnapshot): String = w
     flow.mg2ToWheels -> "The engine drives the car, partly through the electric motors."
     hybrid.packCurrentA == null -> "The engine drives the car."
     else -> "The engine drives the car. The battery rests."
+}
+
+/** Every sentence that can appear, so the page can keep room for the longest one. */
+internal val EnergySentences: List<String> by lazy {
+    val base = PowerFlow.compute(Mode01Decoder.LiveSample(), HybridSnapshot())
+    val flows = PowerFlowMode.entries.flatMap { listOf(base.copy(mode = it), base.copy(mode = it, mg2ToWheels = true)) }
+    val lives = listOf(null, 0, 50).flatMap { kmh -> listOf(null, 0.0, 1500.0).map { Mode01Decoder.LiveSample(rpm = it, speedKmh = kmh) } }
+    val hybrids = listOf(HybridSnapshot(), HybridSnapshot(packCurrentA = 0.0))
+    flows.flatMap { flow -> lives.flatMap { live -> hybrids.map { energyWords(flow, live, it).text } } }.distinct()
 }

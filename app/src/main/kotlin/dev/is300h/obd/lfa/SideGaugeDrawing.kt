@@ -73,7 +73,7 @@ internal fun DrawScope.drawSideGauge(
     }
     val label = measurer.measure(
         text,
-        TextStyle(color = gauge.warn ?: Color.White, fontSize = gaugeText(16f), fontWeight = FontWeight.SemiBold),
+        TextStyle(color = gauge.warn ?: Color.White, fontSize = gaugeText(16f), fontWeight = FontWeight.SemiBold, fontFeatureSettings = EQUAL_DIGITS),
         maxLines = 1,
         softWrap = false,
     )

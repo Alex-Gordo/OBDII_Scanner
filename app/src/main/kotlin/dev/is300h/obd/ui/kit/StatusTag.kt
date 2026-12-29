@@ -2,12 +2,16 @@ package dev.is300h.obd.ui.kit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,3 +27,7 @@ internal fun StatusTag(text: String, tint: Color) {
             .padding(horizontal = 7.dp, vertical = 2.dp),
     )
 }
+
+/** As high as a [StatusTag] but without width. A verdict comes and goes with its value, and the row must not change its height. */
+@Composable
+internal fun NoTag() = Box(Modifier.width(0.dp).alpha(0f).clearAndSetSemantics {}) { StatusTag(" ", Color.Transparent) }

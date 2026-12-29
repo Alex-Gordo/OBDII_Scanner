@@ -2,6 +2,7 @@ package dev.is300h.obd.ui.kit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,10 +12,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,18 +52,27 @@ internal fun SectionTitle(text: String) = Text(
     modifier = Modifier.padding(top = 8.dp).semantics { heading() },
 )
 
-/** The answer of a page in one sentence, with a sign that shows how serious it is. */
+/** The answer of a page in one sentence, with a sign that shows how serious it is. A [live] one changes while driving and always has room for at least two lines. */
 @Composable
-internal fun Verdict(icon: LfaIcon, tint: Color, text: String, note: String? = null) = PanelCard {
+internal fun Verdict(icon: LfaIcon, tint: Color, text: String, note: String? = null, live: Boolean = false) = PanelCard {
     Row(
         Modifier.heightIn(min = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LfaGlyph(icon, tint, size = 34.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(text, color = Silver, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-            note?.let { Text(it, color = Muted, fontSize = 13.sp, lineHeight = 18.sp) }
+        Box(contentAlignment = Alignment.CenterStart) {
+            // The most lines that it ever took stay free under a live one.
+            var lines by remember { mutableIntStateOf(2) }
+            if (live) VerdictText("\n".repeat(lines - 1), " ", Modifier.alpha(0f).clearAndSetSemantics {})
+            VerdictText(text, note) { lines = maxOf(lines, it) }
         }
     }
 }
+
+@Composable
+private fun VerdictText(text: String, note: String?, modifier: Modifier = Modifier, onLines: (Int) -> Unit = {}) =
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(text, color = Silver, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, onTextLayout = { onLines(it.lineCount) })
+        note?.let { Text(it, color = Muted, fontSize = 13.sp, lineHeight = 18.sp) }
+    }

@@ -18,6 +18,8 @@ class SensorBoard(
     private val settings: AlertSettings,
     private val hasHybrid: Boolean,
     private val engineReads: List<EngineRead> = emptyList(),
+    /** Where the hybrid battery has a temperature sensor, as far as the car has told. */
+    private val temperaturePlaces: List<String> = hybrid.temperaturesC.map { it.name },
 ) {
     val sections: List<SensorSection> = SensorGroup.entries.map { group ->
         SensorSection(group.title, ownRows(group) + extraRows(group), EngineRead.NOTE.takeIf { group == SensorGroup.ENGINE_EXTRA })
@@ -40,7 +42,7 @@ class SensorBoard(
             live(0x5E, "Fuel rate", live.fuelRateLph, 1, "L/h"),
             live(0x2F, "Fuel level", live.fuelLevelPct, 0, "%"),
         )
-        SensorGroup.BATTERY -> if (hasHybrid) batteryRows(hybrid, settings) else emptyList()
+        SensorGroup.BATTERY -> if (hasHybrid) batteryRows(hybrid, settings, temperaturePlaces) else emptyList()
         SensorGroup.MOTORS -> if (hasHybrid) motorRows(hybrid) else emptyList()
         SensorGroup.OTHER -> listOf(
             live(0x42, "12 V system", volts, 2, "V", volts?.let(::twelveVolt)),

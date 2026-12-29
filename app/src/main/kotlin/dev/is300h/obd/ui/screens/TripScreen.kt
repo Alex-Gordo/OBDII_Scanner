@@ -59,7 +59,7 @@ private fun LiveTrip(trip: TripSummary) {
         Stat("AVERAGE", if (trip.fuelKnown && trip.distanceKm >= 0.5) "%.1f".format(trip.fuelLiters / trip.distanceKm * 100) else "—", "L/100"),
         Stat("ENGINE OFF", "%.0f".format(trip.evTimePct), "% of time"),
         Stat("RECOVERED", num(trip.regenWh, 0), "Wh"),
-        Stat("CHARGE", "${num(trip.socStart, 0)} → ${num(trip.socEnd, 0)}", "%"),
+        Stat("CHARGE", "${num(trip.socStart, 0)}→${num(trip.socEnd, 0)}", "%"),
     )
     if (trip.regenWh == null) Hint("Recovered energy appears once the car has reported the battery's current and voltage during the trip.")
     Hint(when {
