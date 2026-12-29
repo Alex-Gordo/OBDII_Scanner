@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import dev.is300h.obd.lfa.Amber
 import dev.is300h.obd.lfa.Card
 import dev.is300h.obd.lfa.EvGreen
-import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.Hot
 import dev.is300h.obd.lfa.LfaIcon
 import dev.is300h.obd.lfa.Line
@@ -34,6 +33,8 @@ import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.sensors.SensorBoard
 import dev.is300h.obd.sensors.SensorRow
 import dev.is300h.obd.sensors.SensorStatus
+import dev.is300h.obd.ui.kit.KeptLines
+import dev.is300h.obd.ui.kit.NoTag
 import dev.is300h.obd.ui.kit.StatusTag
 import dev.is300h.obd.ui.kit.Verdict
 import kotlinx.coroutines.flow.first
@@ -59,7 +60,7 @@ internal fun SensorSummary(board: SensorBoard) {
         fine > 0 -> "Nothing is outside a known limit."
         else -> "Waiting for the first readings."
     }
-    Verdict(if (worst == null) LfaIcon.SENSORS else LfaIcon.ALERT, worst ?: if (fine > 0) EvGreen else Muted, text, note)
+    Verdict(if (worst == null) LfaIcon.SENSORS else LfaIcon.ALERT, worst ?: if (fine > 0) EvGreen else Muted, text, note, live = true)
 }
 
 /** One value. The rows of a section share one tile, so only the [first] and [last] have round corners. */
@@ -75,10 +76,10 @@ internal fun SensorLine(row: SensorRow, first: Boolean, last: Boolean) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(row.name, Modifier.weight(1f), color = Silver, fontSize = 15.sp)
+            KeptLines(row.name, row.name, Modifier.weight(1f), Silver, 15.sp)
+            row.status.tint?.let { StatusTag(row.status.label, it) } ?: NoTag()
             Text(row.shown, color = if (row.value == null) Muted else Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            row.status.tint?.let { StatusTag(row.status.label, it) }
         }
-        row.note?.let { Hint(it) }
+        KeptLines(row.name, row.note, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }

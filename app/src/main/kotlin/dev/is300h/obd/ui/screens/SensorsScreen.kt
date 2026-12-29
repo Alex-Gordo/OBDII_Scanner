@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.is300h.obd.elm.Fmt
 import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.LfaIcon
+import dev.is300h.obd.lfa.rememberLast
 import dev.is300h.obd.sensors.SensorBoard
 import dev.is300h.obd.sensors.SensorScan
 import dev.is300h.obd.sensors.StandardSensors
@@ -29,11 +30,12 @@ import dev.is300h.obd.ui.kit.fadeEdge
 /** Every value the app can read from this car, coloured where a limit is known. */
 @Composable
 internal fun SensorsScreen(state: ObdUiState, onFaults: () -> Unit) {
+    val places = rememberLast(state.connectedName, state.hybrid.temperaturesC.map { it.name }.ifEmpty { null }).orEmpty()
     val board = remember(state.live, state.hybrid, state.checks, state.lastDtcs, state.dtcsIncomplete, state.alertSettings) {
         SensorBoard(
             state.live, state.hybrid, state.checks.sensors, state.checks.lightOn,
             state.lastDtcs.takeIf { state.checks.codesRead }, state.dtcsIncomplete, state.alertSettings, state.profile.hybridSupported,
-            state.profile.engineReads,
+            state.profile.engineReads, places,
         )
     }
     val list = rememberLazyListState()

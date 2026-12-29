@@ -17,15 +17,17 @@ import kotlin.math.roundToInt
 internal fun BatteryDetails(reading: ClusterReading, actions: ClusterActions) {
     ScoreCard(reading, actions)
     StatGrid(
-        Stat("MIN / MAX", "${dec(reading.blockMin, 2)} / ${dec(reading.blockMax, 2)}", "V"),
+        Stat("MIN / MAX", "${dec(reading.blockMin, 2)} / ${dec(reading.blockMax, 2)}", "V", wide = true),
         Stat("GAP", dec(reading.blockDelta, 2), "V", Ice),
         Stat("TEMP", reading.hvTempC?.roundToInt().orDash(), "°C"),
     )
-    if (reading.blocks.isEmpty()) {
+    // One lost answer empties the list. The bars then go dark and keep their place.
+    val columns = rememberLast(reading.connected to reading.demo, reading.blocks.size.takeIf { it > 0 })
+    if (columns == null) {
         Text("Waiting for HV block data", color = Muted, fontSize = 14.sp)
         return
     }
-    BlockBars(reading.blocks)
+    BlockBars(reading.blocks, columns)
     Hint(
         "One column per battery block. Amber marks the highest and the lowest, and the gap is the difference between them. " +
             "About 0.1 to 0.2 V is typical. From 0.3 V, keep an eye on it.",

@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.sp
 
 internal val Card = Color(0xFF171C22)
 
-internal class Stat(val label: String, val value: String, val unit: String, val tint: Color = Color.White)
+/** A [wide] one holds two numbers. */
+internal class Stat(val label: String, val value: String, val unit: String, val tint: Color = Color.White, val wide: Boolean = false)
 
 /** Narrowest tile that fits "2100 r/min" at normal text size. */
 private val TileWidth = 98.dp
@@ -39,9 +40,9 @@ internal fun StatGrid(vararg stats: Stat) {
             rows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // The min / max pair needs the room of one and a half cells.
-                    row.forEach { StatTile(it, Modifier.weight(if (it.value.length > 9) 1.7f else 1f)) }
+                    row.forEach { StatTile(it, Modifier.weight(if (it.wide) 1.7f else 1f)) }
                     // A last row that is not full keeps the size of the tiles above it.
-                    if (row !== rows.first() && row.none { it.value.length > 9 }) repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }
+                    if (row !== rows.first() && row.none { it.wide }) repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -51,7 +52,7 @@ internal fun StatGrid(vararg stats: Stat) {
 /** A pair such as "14.35 / 14.45" gets a row of its own when space is short. */
 private fun rows(stats: List<Stat>, roomy: Boolean, columns: Int): List<List<Stat>> {
     if (roomy) return stats.chunked(columns)
-    val (wide, plain) = stats.partition { it.value.length > 9 }
+    val (wide, plain) = stats.partition { it.wide }
     return plain.chunked(2) + wide.map(::listOf)
 }
 
@@ -59,9 +60,10 @@ private fun rows(stats: List<Stat>, roomy: Boolean, columns: Int): List<List<Sta
 private fun StatTile(stat: Stat, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(6.dp)).background(Card).padding(horizontal = 9.dp, vertical = 6.dp)) {
         Text(stat.label, color = Muted, fontSize = 11.sp, maxLines = 1)
-        Row(verticalAlignment = Alignment.Bottom) {
+        // The number ends at the unit, so new digits push nothing aside.
+        Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.Bottom) {
             Text(stat.value, color = stat.tint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-            Spacer(Modifier.width(3.dp))
+            if (stat.unit.isNotEmpty()) Spacer(Modifier.width(3.dp))
             Text(stat.unit, color = Muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
         }
     }

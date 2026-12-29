@@ -34,9 +34,9 @@ internal fun DrawScope.drawReadouts(
 ) {
     fun at(y: Float, x: Float = 0f) = Offset(c.x + r * x, c.y + r * y)
     fun plain(size: Float, color: Color, weight: FontWeight = FontWeight.Normal) =
-        TextStyle(color = color, fontSize = (r * size).toSp(), fontWeight = weight)
+        TextStyle(color = color, fontSize = (r * size).toSp(), fontWeight = weight, fontFeatureSettings = EQUAL_DIGITS)
     fun slanted(size: Float, color: Color) =
-        TextStyle(color = color, fontSize = (r * size).toSp(), fontWeight = FontWeight.Bold, fontFamily = font)
+        TextStyle(color = color, fontSize = (r * size).toSp(), fontWeight = FontWeight.Bold, fontFamily = font, fontFeatureSettings = EQUAL_DIGITS)
 
     if (showMode) {
         val mode = driveModeLabel(reading)

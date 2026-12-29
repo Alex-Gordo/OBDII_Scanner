@@ -7,7 +7,8 @@ import dev.is300h.obd.pid.HybridSnapshot
 /** A query that every hybrid profile has and that only a full round of hybrid readings sends. */
 internal const val FULL_ROUND_ID = "2161"
 
-internal fun batteryRows(hybrid: HybridSnapshot, settings: AlertSettings): List<SensorRow> = with(hybrid) {
+/** Every place in [places] has a row, also while the car misses an answer. */
+internal fun batteryRows(hybrid: HybridSnapshot, settings: AlertSettings, places: List<String> = hybrid.temperaturesC.map { it.name }): List<SensorRow> = with(hybrid) {
     val row = Rows(this)
     val range = if (socMinPercent != null && socMaxPercent != null) {
         "The car keeps it between ${Fmt.fixed(socMinPercent, 0)} and ${Fmt.fixed(socMaxPercent, 0)} %"
@@ -16,7 +17,10 @@ internal fun batteryRows(hybrid: HybridSnapshot, settings: AlertSettings): List<
     }
     // The same choice as the alerts make.
     val gap = deltaBlockV ?: rawDeltaBlockV
-    val temps = temperaturesC.map { row(friendly(it.name), it.celsius, 1, "°C", SensorLimits.hybridBattery(it.celsius, settings)) }
+    val temps = places.map { place ->
+        val celsius = temperaturesC.firstOrNull { it.name == place }?.celsius
+        row(friendly(place), celsius, 1, "°C", celsius?.let { SensorLimits.hybridBattery(it, settings) })
+    }
     listOf(
         row("Charge", socPercent, 1, "%", detail = range),
         row("Voltage", packVoltageV, 1, "V"),

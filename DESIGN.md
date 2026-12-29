@@ -10,6 +10,8 @@ The launcher icon follows `docs/Mockups/icon.jpeg`: a machined ring, white ticks
 
 The earlier exploration directions below are historical. They are not the shipping UI.
 
+**Nothing moves when a value changes.** Only the number itself changes. Digits have equal widths, numbers end at their unit, the big numbers have fixed columns, changing sentences keep room for the longest one, and a lost answer leaves dashes in place instead of removing a section. `SteadyPagesTest` plays a drive and fails if a label or unit moves. The display font got a `tnum` feature (equal-width digits, made from its own digits) for this.
+
 ## F-Sport Cluster
 
 Inspired by the Lexus LFA / F Sport moving-ring cluster. Dark face, red accent, ring tach with redline. Strong night identity. Red-on-black needs care in sunlight.

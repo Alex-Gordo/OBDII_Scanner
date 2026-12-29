@@ -7,6 +7,9 @@ import androidx.compose.ui.text.font.FontFamily
 /** Slanted display face for the numerals and the speed. The host supplies it, since font loading differs per platform. */
 val LocalClusterFont = staticCompositionLocalOf<FontFamily> { FontFamily.SansSerif }
 
+/** All digits take the same room, so a changing number does not shake. */
+internal const val EQUAL_DIGITS = "tnum"
+
 internal val Ice = Color(0xFF63C3F5)
 internal val Heat = Color(0xFFFF9A2E)
 internal val Hot = Color(0xFFFF3B24)

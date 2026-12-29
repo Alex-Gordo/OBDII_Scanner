@@ -19,20 +19,21 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** HV blocks as stacked cells. The highest and lowest blocks are amber. */
+/** HV blocks as stacked cells. The highest and lowest blocks are amber. Without an answer, [count] columns stay dark. */
 @Composable
-internal fun BlockBars(blocks: List<Float>) {
+internal fun BlockBars(blocks: List<Float>, count: Int = blocks.size) {
     Canvas(Modifier.fillMaxWidth().height(60.dp)) {
-        val minV = blocks.min()
-        val maxV = blocks.max()
+        val minV = blocks.minOrNull() ?: 0f
+        val maxV = blocks.maxOrNull() ?: 0f
         val lo = minV - 0.1f
         val span = (maxV + 0.05f - lo).coerceAtLeast(0.2f)
-        val slot = size.width / blocks.size
+        val slot = size.width / count
         val cell = 4.dp.toPx()
         val pitch = cell + 1.dp.toPx()
         val rows = (size.height / pitch).toInt()
-        blocks.forEachIndexed { i, v ->
-            val lit = ((v - lo) / span * rows).roundToInt().coerceIn(1, rows)
+        repeat(count) { i ->
+            val v = blocks.getOrNull(i)
+            val lit = if (v == null) 0 else ((v - lo) / span * rows).roundToInt().coerceIn(1, rows)
             val color = if (maxV > minV && (v == minV || v == maxV)) Amber else Color(0xFF38B4E8)
             for (row in 0 until rows) {
                 drawRect(

@@ -34,8 +34,8 @@ internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) {
     Explained(startOpen = band == VoltageDiff.Band.HIGH, headline = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Voltage diff", Modifier.weight(1f), color = Silver, fontSize = 15.sp)
-            Text(delta?.let { "%.3f V".format(it) } ?: "—", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             StatusTag(VoltageDiff.label(band), tint)
+            Text(delta?.let { "%.3f V".format(it) } ?: "—", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }) {
         if (diff.mixedWidths) Hint("Mixed sense-block widths: pair Δ ${fmt(diff.pairDeltaV)}, raw Δ ${fmt(diff.rawDeltaV)}.")
