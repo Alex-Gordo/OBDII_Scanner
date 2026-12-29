@@ -83,7 +83,7 @@ class DialScreenTest {
         show(liveReading(ObdUiState(connectedName = "Veepeak"), "08:15"))
         compose.onNodeWithContentDescription("— km/h, — r/min, gear —").assertExists()
         compose.onNodeWithContentDescription("Coolant —, Fuel —, Hybrid battery —, 12 volt battery —").assertExists()
-        compose.onNodeWithText("Demo").assertDoesNotExist()
+        compose.onNodeWithText("DEMO").assertDoesNotExist()
         compose.runOnIdle { menu = ClusterMenu.BATTERY }
         compose.onNodeWithText("— / —").assertExists()
         compose.onNodeWithText("Waiting for HV block data").assertExists()

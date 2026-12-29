@@ -6,9 +6,9 @@ The other pages share its look. The same five tabs lead to all of them: **Dial**
 
 ## Getting to a car
 
-Until an adapter connects, the dial plays a demo drive. The **Connect** button says **Demo** under it, and one tap opens the adapter list. Once connected, the app returns to the dial by itself. If the link drops, the button says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
+Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above the power bar opens the adapter list with one tap. Once connected, the app returns to the dial by itself. If the link drops, it says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
 
-The **Sound** button switches the [engine sound](ENGINE_SOUND.md) and says what it does now. A long press opens its settings.
+**SOUND** beside it switches the [engine sound](ENGINE_SOUND.md) and says what it does now. A long press opens its settings. Both look like the other small readouts, without a box, but react to a touch within 48 dp.
 
 ## What it shows
 

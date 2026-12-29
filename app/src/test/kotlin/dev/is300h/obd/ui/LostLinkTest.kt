@@ -43,7 +43,7 @@ class LostLinkTest {
         val viewModel = ObdViewModel(app)
         compose.setContent { ObdApp(viewModel) }
         compose.mainClock.advanceTimeBy(4_000)
-        compose.onNodeWithText("Demo").assertExists()
+        compose.onNodeWithText("DEMO").assertExists()
         runtime.connectDevice(VEEPEAK)
         runFor(5_000)
         settle()
@@ -58,7 +58,7 @@ class LostLinkTest {
 
     private fun assertNotConnected() {
         compose.onNodeWithText("Not connected").assertExists()
-        compose.onNodeWithText("Demo").assertDoesNotExist()
+        compose.onNodeWithText("DEMO").assertDoesNotExist()
     }
 
     @Test

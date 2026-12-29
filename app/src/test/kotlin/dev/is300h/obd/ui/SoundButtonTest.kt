@@ -46,7 +46,7 @@ class SoundButtonTest {
     private fun settle(ms: Long = 500) = compose.mainClock.advanceTimeBy(ms).also { compose.waitForIdle() }
 
     private fun tapSound() {
-        compose.onNodeWithText("Sound").performClick()
+        compose.onNodeWithText("SOUND").performClick()
         settle()
     }
 
@@ -64,14 +64,14 @@ class SoundButtonTest {
         tapSound()
         runtime.engine.output.player.onRoute!!(EngineAudioRoute("Phone speaker", false, 0f, paused = true))
         settle()
-        compose.onNodeWithText("Paused", useUnmergedTree = true).assertExists()
-        tapSound()
+        compose.onNodeWithText("Paused").performClick()
+        settle()
         assertTrue(state.engineSound)
     }
 
     @Test
     fun aLongPressOpensItsSettings() {
-        compose.onNodeWithText("Sound").performTouchInput { longClick() }
+        compose.onNodeWithText("SOUND").performTouchInput { longClick() }
         settle(2_000)
         compose.onNodeWithText("Demo rev").assertExists()
     }

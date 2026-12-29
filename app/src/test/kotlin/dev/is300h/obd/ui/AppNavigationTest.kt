@@ -14,7 +14,7 @@ import org.junit.Test
 class AppNavigationTest : WholeAppTest() {
     @Test
     fun opensOnTheDialRunningTheDemo() {
-        compose.onNodeWithText("Demo").assertExists()
+        compose.onNodeWithText("DEMO").assertExists()
     }
 
     @Test
@@ -33,7 +33,7 @@ class AppNavigationTest : WholeAppTest() {
         compose.onNodeWithText("INVERTER").assertExists()
         back()
         compose.onNodeWithText("INVERTER").assertDoesNotExist()
-        compose.onNodeWithText("Demo").assertExists()
+        compose.onNodeWithText("DEMO").assertExists()
     }
 
     @Test

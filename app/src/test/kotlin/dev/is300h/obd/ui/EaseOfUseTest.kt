@@ -14,6 +14,7 @@ import dev.is300h.obd.lfa.ClusterMenu
 import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.LfaCluster
+import dev.is300h.obd.lfa.SoundStatus
 import dev.is300h.obd.lfa.UrgentNotice
 import org.junit.Rule
 import org.junit.Test
@@ -36,12 +37,14 @@ class EaseOfUseTest {
     private val busy = ClusterReading(rpm = 7800f, speedKmh = 188f, coolantC = 108f, warnCoolant = true, alerts = alerts)
 
     private val urgent = busy.copy(urgent = UrgentNotice("Hybrid battery overheating", "Drive gently and cool the cabin."))
+    private val lost = busy.copy(demo = false, connected = false)
+    private var sound by mutableStateOf(SoundStatus.OFF)
     private var reading by mutableStateOf(busy)
 
     private fun show() = compose.setContent {
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-            LfaCluster(reading, ClusterPose(menu = menu, slide = if (menu == ClusterMenu.DASHBOARD) 0f else 1f))
+            LfaCluster(reading, ClusterPose(menu = menu, slide = if (menu == ClusterMenu.DASHBOARD) 0f else 1f, sound = sound))
         }
     }
 
@@ -57,8 +60,11 @@ class EaseOfUseTest {
 
     private fun checkDashboard(vararg readings: ClusterReading) {
         show()
-        for (now in readings) for (scale in listOf(1f, 2f)) {
-            compose.runOnIdle { fontScale = scale; reading = now }
+        for (now in readings) for (scale in listOf(1f, 2f)) for (status in listOf(SoundStatus.OFF, SoundStatus.NO_DATA)) {
+            compose.runOnIdle { fontScale = scale; reading = now; sound = status }
+            compose.waitForIdle()
+            compose.checkTargets("the dial")
+            compose.checkText("the dial")
             // These two lines are also what a screen reader says.
             val lamps = compose.onNodeWithContentDescription("Warning: coolant").fetchSemanticsNode()
             val dial = compose.onNodeWithContentDescription("188 km/h, 7800 r/min, gear D").fetchSemanticsNode()
@@ -74,9 +80,9 @@ class EaseOfUseTest {
     fun menusFitASmallLandscapePhone() = checkEveryMenu()
 
     @Test
-    fun nothingCoversThePortraitDial() = checkDashboard(busy, urgent)
+    fun nothingCoversThePortraitDial() = checkDashboard(busy, lost, urgent)
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-land")
-    fun nothingCoversTheLandscapeDial() = checkDashboard(busy)
+    fun nothingCoversTheLandscapeDial() = checkDashboard(busy, lost)
 }

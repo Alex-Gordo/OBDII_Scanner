@@ -28,10 +28,10 @@ internal fun BoxScope.DashboardControls(
     AlertChip(reading.activeAlerts.size, fade.padding(start = 4.dp, top = 6.dp)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
     // The buttons stand on whatever is below them, so a taller urgent bar lifts them instead of covering them.
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-        Row(fade.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (landscape) 4.dp else 8.dp)) {
-            if (landscape) DialConnect(reading, actions) else SoundButton(sound, Modifier, actions)
+        Row(fade.fillMaxWidth().padding(horizontal = 8.dp)) {
+            if (landscape) ConnectButton(reading, actions) else SoundButton(sound, actions)
             Spacer(Modifier.weight(1f))
-            if (landscape) SoundButton(sound, Modifier, actions) else DialConnect(reading, actions)
+            if (landscape) SoundButton(sound, actions) else ConnectButton(reading, actions)
         }
         val urgent = reading.urgent
         if (urgent != null) {
@@ -44,9 +44,4 @@ internal fun BoxScope.DashboardControls(
         // The clock line has its own place.
         if (!landscape || urgent == null) Spacer(Modifier.height(StripHeight))
     }
-}
-
-@Composable
-private fun DialConnect(reading: ClusterReading, actions: ClusterActions) {
-    if (reading.demo || !reading.connected) ConnectButton(if (reading.demo) "Demo" else "Not connected", Modifier) { actions.onConnect?.invoke() }
 }
