@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +36,6 @@ import dev.is300h.obd.sensors.SensorRow
 import dev.is300h.obd.sensors.SensorStatus
 import dev.is300h.obd.ui.kit.NoTag
 import dev.is300h.obd.ui.kit.StatusTag
-import kotlinx.coroutines.flow.first
 
 /** Text colour of a verdict. The word is always there too, for those who cannot tell the colours apart. */
 internal val SensorStatus.tint: Color?

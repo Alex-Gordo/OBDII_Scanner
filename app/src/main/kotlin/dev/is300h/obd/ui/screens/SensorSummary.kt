@@ -1,6 +1,5 @@
 package dev.is300h.obd.ui.screens
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import dev.is300h.obd.lfa.EvGreen
 import dev.is300h.obd.lfa.LfaIcon
@@ -9,7 +8,6 @@ import dev.is300h.obd.sensors.SensorBoard
 import dev.is300h.obd.sensors.SensorRow
 import dev.is300h.obd.sensors.SensorStatus
 import dev.is300h.obd.ui.kit.Verdict
-import kotlinx.coroutines.flow.first
 
 /** What needs attention, before the long list. */
 @Composable
