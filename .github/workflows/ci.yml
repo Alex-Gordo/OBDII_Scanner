@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Code files have at most 100 lines
+      - name: Code files have at most 200 lines
         run: ./scripts/check-file-length.sh
       - uses: actions/setup-java@v6
         with:

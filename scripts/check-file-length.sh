@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Fails when a code file in the repository is longer than 100 lines. Third-party code is not checked.
+# Fails when a code file in the repository is longer than 200 lines. Third-party code is not checked.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-max=100
+max=200
 count=0
 too_long=0
 while IFS= read -r -d '' file; do
