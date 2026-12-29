@@ -51,15 +51,16 @@ class SteadyDialTest {
     @Test
     fun theDetailsKeepTheirPlaces() {
         val blocks = List(16) { 14.2f + it / 100f }
-        val full = ClusterReading(rpm = 900f, mg1Rpm = 9f, mg2Rpm = -11f, packKw = 1.2f, tripKm = 9.9f, volts = 9.9f, blocks = blocks, blockMin = 9.99f, blockMax = 9.99f)
-        val other = ClusterReading(rpm = 4100f, mg1Rpm = -1111f, mg2Rpm = null, packKw = -11.1f, tripKm = 111.1f, volts = 14.4f, blocks = emptyList(), blockMin = null, blockMax = null)
+        val full = ClusterReading(inverterC = 9f, demo = false, connected = true, rpm = 900f, mg1Rpm = 9f, mg2Rpm = -11f, packKw = 1.2f, tripKm = 9.9f, volts = 9.9f, blocks = blocks, blockMin = 9.99f, blockMax = 9.99f)
+        val other = ClusterReading(inverterC = null, demo = false, connected = true, blindSpots = listOf("coolant", "12 volt battery"), rpm = 4100f, mg1Rpm = -1111f, mg2Rpm = null, packKw = -11.1f, tripKm = 111.1f, volts = 14.4f, blocks = emptyList(), blockMin = null, blockMax = null)
         var reading by mutableStateOf(full)
         var menu by mutableStateOf(ClusterMenu.HYBRID)
         compose.setContent { DialTheme { LfaCluster(reading, ClusterPose(menu = menu, slide = 1f)) } }
         for ((page, labels) in mapOf(
             ClusterMenu.HYBRID to listOf("MG1", "MG2", "SOC", "All sensors"),
             ClusterMenu.TRIP to listOf("DISTANCE", "TIME", "L/100", "Statistics"),
-            ClusterMenu.BATTERY to listOf("MIN / MAX", "GAP", "TEMP"),
+            ClusterMenu.BATTERY to listOf("MIN / MAX", "GAP", "TEMP", "INV "),
+            ClusterMenu.ALERTS to listOf("Why is the light on?", "INV "),
         )) {
             menu = page
             reading = full

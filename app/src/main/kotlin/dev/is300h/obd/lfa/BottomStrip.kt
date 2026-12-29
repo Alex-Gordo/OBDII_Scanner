@@ -1,6 +1,7 @@
 package dev.is300h.obd.lfa
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,13 +24,18 @@ internal fun BottomStrip(reading: ClusterReading, modifier: Modifier) {
         // The car does not report outdoor temperature, so a live drive leaves it out.
         reading.outsideC?.let { StripValue("OUT", "${it.roundToInt()}°C", Modifier.align(Alignment.CenterStart)) }
         StripValue("", reading.clock, Modifier.align(Alignment.Center))
-        // The app only reads it while a hybrid page is open.
-        reading.inverterC?.let { StripValue("INV", "${it.roundToInt()}°C", Modifier.align(Alignment.CenterEnd)) }
+        // The app only reads it while a hybrid page is open. After that a lost answer leaves a dash.
+        if (rememberLast(reading.connected to reading.demo, reading.inverterC) != null) {
+            Row(Modifier.align(Alignment.CenterEnd)) {
+                StripValue("INV", "")
+                SteadyNumber("188°C") { widest -> StripValue("", widest ?: reading.inverterC?.let { "${it.roundToInt()}°C" } ?: "—") }
+            }
+        }
     }
 }
 
 @Composable
-private fun StripValue(label: String, value: String, modifier: Modifier) {
+private fun StripValue(label: String, value: String, modifier: Modifier = Modifier) {
     Text(
         buildAnnotatedString {
             if (label.isNotEmpty()) withStyle(SpanStyle(color = Muted)) { append("$label ") }

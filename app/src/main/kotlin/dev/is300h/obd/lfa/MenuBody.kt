@@ -24,10 +24,13 @@ internal fun MenuBody(reading: ClusterReading, menu: ClusterMenu, sport: Boolean
             ClusterMenu.AUDIO -> AudioDetails(reading.audio, actions)
             ClusterMenu.ALERTS -> {
                 AlertList(reading.activeAlerts)
-                if (reading.blindSpots.isNotEmpty()) {
-                    Hint("The car does not answer: ${reading.blindSpots.joinToString()}. The app cannot warn you about these.")
-                }
                 if (reading.connected && !reading.demo) MenuLink("Why is the light on?", actions.onFaultCheck)
+                // Under the button, and with its lines kept, so a lost answer does not move what can be tapped.
+                val silent = reading.blindSpots.takeIf { it.isNotEmpty() }?.joinToString()
+                KeptLines(
+                    "blind spots", silent?.let { "The car does not answer: $it. The app cannot warn you about these." },
+                    color = Muted, fontSize = 13.sp, lineHeight = 18.sp,
+                )
             }
             ClusterMenu.TRIP -> TripDetails(reading, actions)
             ClusterMenu.SETTINGS -> SettingsControls(reading, sport, portrait, actions)

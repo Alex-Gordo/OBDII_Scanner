@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,6 +53,8 @@ internal fun PageHeader(state: ObdUiState, onBack: (() -> Unit)?, onConnection: 
         state.screen.title,
         Modifier.weight(1f).padding(start = if (onBack == null) 16.dp else 0.dp, end = 8.dp).semantics { heading() },
         color = Color.White, fontSize = 21.sp, lineHeight = 25.sp, fontFamily = LocalClusterFont.current, fontWeight = FontWeight.Bold,
+        // A title does not change, so its digits can stand as close as the letters.
+        style = LocalTextStyle.current.copy(fontFeatureSettings = null),
     )
     if (state.screen != AppScreen.CONNECT) ConnectionChip(state, onConnection)
 }

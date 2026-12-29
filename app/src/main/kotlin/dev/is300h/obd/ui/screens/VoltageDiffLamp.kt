@@ -17,6 +17,7 @@ import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.Hot
 import dev.is300h.obd.lfa.Muted
 import dev.is300h.obd.lfa.Silver
+import dev.is300h.obd.lfa.SteadyNumber
 import dev.is300h.obd.lfa.band
 import dev.is300h.obd.pid.VoltageDiff
 import dev.is300h.obd.ui.kit.StatusTag
@@ -35,7 +36,9 @@ internal fun VoltageDiffLamp(delta: Double?, diff: VoltageDiff.Result) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Voltage diff", Modifier.weight(1f), color = Silver, fontSize = 15.sp)
             StatusTag(VoltageDiff.label(band), tint)
-            Text(delta?.let { "%.3f V".format(it) } ?: "—", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            SteadyNumber("8.888 V") { widest ->
+                Text(widest ?: fmt(delta), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }) {
         if (diff.mixedWidths) Hint("Mixed sense-block widths: pair Δ ${fmt(diff.pairDeltaV)}, raw Δ ${fmt(diff.rawDeltaV)}.")

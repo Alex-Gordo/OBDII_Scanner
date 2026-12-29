@@ -26,6 +26,8 @@ import dev.is300h.obd.lfa.Amber
 import dev.is300h.obd.lfa.Card
 import dev.is300h.obd.lfa.EvGreen
 import dev.is300h.obd.lfa.Hot
+import dev.is300h.obd.lfa.KeptLines
+import dev.is300h.obd.lfa.KeptWidth
 import dev.is300h.obd.lfa.LfaIcon
 import dev.is300h.obd.lfa.Line
 import dev.is300h.obd.lfa.Muted
@@ -33,7 +35,6 @@ import dev.is300h.obd.lfa.Silver
 import dev.is300h.obd.sensors.SensorBoard
 import dev.is300h.obd.sensors.SensorRow
 import dev.is300h.obd.sensors.SensorStatus
-import dev.is300h.obd.ui.kit.KeptLines
 import dev.is300h.obd.ui.kit.NoTag
 import dev.is300h.obd.ui.kit.StatusTag
 import dev.is300h.obd.ui.kit.Verdict
@@ -56,11 +57,23 @@ internal fun SensorSummary(board: SensorBoard) {
     val note = "$fine values are within a known limit."
     val worst = problems.firstOrNull()?.first?.tint
     val text = when {
-        worst != null -> problems.joinToString(". ") { (status, rows) -> "${status.label}: ${rows.joinToString { it.name }}" }
+        worst != null -> problems.let(::naming)
         fine > 0 -> "Nothing is outside a known limit."
         else -> "Waiting for the first readings."
     }
     Verdict(if (worst == null) LfaIcon.SENSORS else LfaIcon.ALERT, worst ?: if (fine > 0) EvGreen else Muted, text, note, live = true)
+}
+
+/** Names the first two problems, the worst first, and counts the rest. All of them are in the list below. */
+private fun naming(problems: List<Pair<SensorStatus, List<SensorRow>>>): String {
+    var room = 2
+    val named = problems.mapNotNull { (status, rows) ->
+        val names = rows.take(room).map { it.name }
+        room -= names.size
+        if (names.isEmpty()) null else "${status.label}: ${names.joinToString()}"
+    }
+    val more = problems.sumOf { it.second.size } - 2
+    return named.joinToString(". ") + if (more > 0) " and $more more" else ""
 }
 
 /** One value. The rows of a section share one tile, so only the [first] and [last] have round corners. */
@@ -78,7 +91,9 @@ internal fun SensorLine(row: SensorRow, first: Boolean, last: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             KeptLines(row.name, row.name, Modifier.weight(1f), Silver, 15.sp)
             row.status.tint?.let { StatusTag(row.status.label, it) } ?: NoTag()
-            Text(row.shown, color = if (row.value == null) Muted else Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            KeptWidth(row.name) {
+                Text(row.shown, color = if (row.value == null) Muted else Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
         KeptLines(row.name, row.note, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
