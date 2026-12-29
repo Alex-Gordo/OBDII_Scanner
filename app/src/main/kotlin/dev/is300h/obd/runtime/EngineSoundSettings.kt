@@ -23,7 +23,9 @@ internal class EngineSoundSettings(core: RuntimeCore, private val sound: EngineS
         }
     }
 
+    /** Switching it on again takes the sound back from an app that paused it. */
     fun setEngineSound(enabled: Boolean) {
+        if (enabled && _state.value.engineSound) sound.output.run(sound.output.player::resume)
         store.engineSound = enabled
         _state.update { it.copy(engineSound = enabled) }
         sound.sync()

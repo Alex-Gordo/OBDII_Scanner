@@ -68,4 +68,5 @@ data class ClusterPose(
     val menu: ClusterMenu = ClusterMenu.DASHBOARD,
     /** Sport heats the trail and the halo earlier. */
     val sport: Boolean = false,
+    val sound: SoundStatus = SoundStatus.OFF,
 )

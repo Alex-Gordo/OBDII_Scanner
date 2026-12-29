@@ -14,6 +14,8 @@ class ClusterActions(
     val onSensors: (() -> Unit)? = null,
     val onCarTest: (() -> Unit)? = null,
     val onSport: ((Boolean) -> Unit)? = null,
+    /** Switches the engine sound. */
+    val onSound: ((Boolean) -> Unit)? = null,
     /** Extra controls shown inside the open Settings row. */
     val settingsExtra: (@Composable () -> Unit)? = null,
 )

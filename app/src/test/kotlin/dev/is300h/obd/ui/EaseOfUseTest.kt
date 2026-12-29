@@ -14,6 +14,7 @@ import dev.is300h.obd.lfa.ClusterMenu
 import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.LfaCluster
+import dev.is300h.obd.lfa.UrgentNotice
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,10 +35,13 @@ class EaseOfUseTest {
     private val alerts = List(12) { ClusterAlert("HIGH", "Alert $it", "Detail") }
     private val busy = ClusterReading(rpm = 7800f, speedKmh = 188f, coolantC = 108f, warnCoolant = true, alerts = alerts)
 
+    private val urgent = busy.copy(urgent = UrgentNotice("Hybrid battery overheating", "Drive gently and cool the cabin."))
+    private var reading by mutableStateOf(busy)
+
     private fun show() = compose.setContent {
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-            LfaCluster(busy, ClusterPose(menu = menu, slide = if (menu == ClusterMenu.DASHBOARD) 0f else 1f))
+            LfaCluster(reading, ClusterPose(menu = menu, slide = if (menu == ClusterMenu.DASHBOARD) 0f else 1f))
         }
     }
 
@@ -51,10 +55,10 @@ class EaseOfUseTest {
         }
     }
 
-    private fun checkDashboard() {
+    private fun checkDashboard(vararg readings: ClusterReading) {
         show()
-        for (scale in listOf(1f, 2f)) {
-            compose.runOnIdle { fontScale = scale }
+        for (now in readings) for (scale in listOf(1f, 2f)) {
+            compose.runOnIdle { fontScale = scale; reading = now }
             // These two lines are also what a screen reader says.
             val lamps = compose.onNodeWithContentDescription("Warning: coolant").fetchSemanticsNode()
             val dial = compose.onNodeWithContentDescription("188 km/h, 7800 r/min, gear D").fetchSemanticsNode()
@@ -70,9 +74,9 @@ class EaseOfUseTest {
     fun menusFitASmallLandscapePhone() = checkEveryMenu()
 
     @Test
-    fun nothingCoversThePortraitDial() = checkDashboard()
+    fun nothingCoversThePortraitDial() = checkDashboard(busy, urgent)
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-land")
-    fun nothingCoversTheLandscapeDial() = checkDashboard()
+    fun nothingCoversTheLandscapeDial() = checkDashboard(busy)
 }

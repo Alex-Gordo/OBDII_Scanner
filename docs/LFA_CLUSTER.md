@@ -8,6 +8,8 @@ The other pages share its look. The same five tabs lead to all of them: **Dial**
 
 Until an adapter connects, the dial plays a demo drive. The **Connect** button says **Demo** under it, and one tap opens the adapter list. Once connected, the app returns to the dial by itself. If the link drops, the button says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
 
+The **Sound** button switches the [engine sound](ENGINE_SOUND.md) and says what it does now. A long press opens its settings.
+
 ## What it shows
 
 - **Dial:** 0–8 ×1000 r/min, 0 at the lower left, 4 at the top, 8 at the lower right. The speed sits in the middle. Below 400 r/min the mode reads EV.
@@ -16,7 +18,7 @@ Until an adapter connects, the dial plays a demo drive. The **Connect** button s
 - **Portrait only:** a charge / eco / power bar at the foot.
 - **Sport** (Tools → Settings, or the details beside the dial) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
-The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them. The inverter temperature shows only while the car answers it.
+The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them. The inverter temperature appears after the car first answers it, and a lost answer then leaves a dash.
 
 ## Getting around
 

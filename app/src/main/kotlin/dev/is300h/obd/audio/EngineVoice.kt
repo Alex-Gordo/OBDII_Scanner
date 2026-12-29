@@ -29,13 +29,18 @@ internal class EngineVoice(
         var ticks = 0
         while (running()) {
             pushNative(engineIndex())
-            if (ticks++ % ROUTE_EVERY_TICKS == 0) publishRoute()
+            if (ticks++ % ROUTE_EVERY_TICKS == 0) lookAround()
             try {
                 Thread.sleep(TICK_MS)
             } catch (_: InterruptedException) {
                 return
             }
         }
+    }
+
+    private fun lookAround() {
+        focus.retryIfRefused()
+        publishRoute()
     }
 
     private fun pushNative(engineIndex: Int) {
@@ -67,7 +72,7 @@ internal class EngineVoice(
             if (!out.write(synth, running)) return
             if (System.nanoTime() - routeAt >= ROUTE_EVERY_NS) {
                 routeAt = System.nanoTime()
-                publishRoute()
+                lookAround()
             }
         }
     }

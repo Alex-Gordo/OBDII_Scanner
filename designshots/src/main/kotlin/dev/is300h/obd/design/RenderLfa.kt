@@ -8,6 +8,7 @@ import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.LfaCluster
 import dev.is300h.obd.lfa.Needle
+import dev.is300h.obd.lfa.SoundStatus
 import java.io.File
 import org.jetbrains.skia.EncodedImageFormat
 
@@ -47,8 +48,9 @@ private fun stills(): List<Still> {
             Still("$side-sport-mid", midReading(), sport),
             Still("$side-redline", redlineReading()),
             Still("$side-sport-redline", redlineReading(), sport),
+            Still("$side-sound-on", midReading().copy(demo = false, alerts = emptyList()), ClusterPose(sound = SoundStatus.ON)),
             Still("$side-startup", parked, ClusterPose(startup = 0.36f)),
-            Still("$side-small", midReading(), small = true),
+            Still("$side-small", midReading(), ClusterPose(sound = SoundStatus.NO_DATA), small = true),
             Still("$side-small-battery", warningReading(), ClusterPose(slide = 1f, menu = ClusterMenu.BATTERY), small = true),
             Still("$side-small-alerts", warningReading(), ClusterPose(slide = 1f, menu = ClusterMenu.ALERTS), small = true),
             Still("$side-urgent", urgentReading()),

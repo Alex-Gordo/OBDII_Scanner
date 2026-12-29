@@ -27,12 +27,12 @@ class AndroidStore(context: Context) {
 
     var engineSound by prefs.boolean("engine_sound", false)
     var engineVolume by prefs.float("engine_volume", 0.55f)
-    var engineParkedOnly by prefs.boolean("engine_parked_only", true)
-    var engineAllowDriving by prefs.boolean("engine_allow_driving", false)
+    var engineParkedOnly by prefs.boolean("engine_parked_only", false)
+    var engineAllowDriving by prefs.boolean("engine_allow_driving", true)
     var engineGears by prefs.boolean("engine_gears", true)
     var engineSyncAuto by prefs.boolean("engine_sync_auto", true)
     var engineSyncMs by prefs.float("engine_sync_ms", 200f)
-    var engineIndex by prefs.int("engine_index", -1)
+    var engineIndex by prefs.int("engine_choice", -1) // New key: an engine saved before the LFA-style V10 must not hide it.
 
     var lastAdapterId by prefs.optionalString("adapter_id")
     var lastAdapterKind by prefs.optionalString("adapter_kind")

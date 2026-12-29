@@ -62,7 +62,7 @@ fun LfaHost(
         // The same tabs as on every page, at the same place, so the dial needs no menu button.
         WithTabs(onDial = { menu = ClusterMenu.DASHBOARD }, onPage = onPage) { LfaCluster(
             reading = withGear(reading, state, needle.gear),
-            pose = ClusterPose(startup, slide, menu, state.lfaSport),
+            pose = ClusterPose(startup, slide, menu, state.lfaSport, soundStatus(state, reading)),
             needle = needle,
             modifier = Modifier.fillMaxSize(),
             actions = ClusterActions(
@@ -76,6 +76,7 @@ fun LfaHost(
                 onSensors = onSensors,
                 onCarTest = onCarTest,
                 onSport = viewModel::setLfaSport,
+                onSound = viewModel::setEngineSound,
                 settingsExtra = {
                     EngineSoundPanel(state, viewModel)
                 },

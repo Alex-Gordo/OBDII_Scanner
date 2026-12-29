@@ -1,6 +1,6 @@
 # V10 engine sound
 
-Optional cabin sound with simulated gears. It is off by default.
+Optional cabin sound with simulated gears. It is off by default. **Sound** on the dial switches it with one tap, and a long press opens its settings.
 
 ## Sources
 
@@ -8,7 +8,7 @@ The default source is [Meenic/firing-order](https://github.com/Meenic/firing-ord
 
 JNI lives in `app/src/main/cpp/`. `engine_core.*` has no Android headers. Oboe plays the stream and uses AAudio when the phone provides it. If `libengine_sound.so` fails to load, the app falls back to the Kotlin `V10Synth` in `shared`, played with `AudioTrack`. That fallback is a lightweight procedural V10, not the firing-order simulation.
 
-The LFA-style V10 is the default engine. Previous / Next selects any other one, including the library's Exotic V10, which was the default before. A choice saved earlier is kept.
+The LFA-style V10 is the default engine. Previous / Next selects any other one, including the library's Exotic V10, which was the default before. An engine saved by a version older than the dial button is forgotten once, so those phones move to the LFA-style V10 too. A choice made since then is kept.
 
 ## LFA-style V10
 
@@ -45,7 +45,7 @@ The hybrids have an eCVT. Real RPM has no gear steps, and it is zero in EV. **Si
 - The needle skips its usual spring and reads the gearbox on every frame, delayed by the audio output latency (`RevHistory`), so it drops when the shift is heard. Engines that rev past the dial's 8,000 are scaled to fit.
 - Between readings, speed carries on along its recent trend for up to 0.5 s. The Bluetooth sync delay is added to that.
 - Load follows accelerator pedal PID `0149`. The sensor rests above zero, so `PedalScale` learns the resting point. A car that answers speed but refuses the pedal three times in a row is not asked again on that connection, and the pedal is estimated from acceleration and pack power.
-- No road speed means no sound.
+- No road speed for more than 3 seconds means no sound.
 
 While this is playing, `DriveSampler` reads speed and pedal after every slower PID, and the hybrid queries run every fourth cycle instead of every cycle. Logging and the health test keep them at every cycle, and a screen change runs them straight away. The trip regen estimate skips repeated pack readings. Both PIDs are read-only Mode 01 requests. Pedal support and the real update rate are not yet verified on a Lexus.
 
@@ -56,8 +56,10 @@ Demo rev runs a 17 second pull through four gears and brakes back to a stop. Wit
 `EngineSoundPolicy` in `shared` decides when the sound may play.
 
 - Engine sound off: silent, except a demo rev while parked.
-- **Parked only** and **Play while driving** stay inverses. The default pair mutes the sound whenever speed is above 0.5 km/h.
-- Offline demo drive reports parked speed, so Demo rev can play under the default parked-only setting. A connected car uses live speed, so a moving car still respects parked only.
+- **Parked only** and **Play while driving** stay inverses. Play while driving is the default. Parked only mutes the sound whenever speed is above 0.5 km/h.
+- Offline demo drive reports parked speed, so Demo rev can play with parked only on. A connected car uses live speed, so a moving car still respects parked only.
+- When the car does not answer a speed reading, the last one counts for up to 3 seconds (`SpeedHold`), so one missed reply does not cut the sound off.
+- Before the first car, the engine idles on the pages other than the dial, so switching the sound on in the settings is heard at once.
 - With simulated gears on, the sound also plays in EV. With them off it follows real RPM and is silent in EV.
 - With gears off, load follows throttle, then engine load, then pack power. Regeneration counts as no load.
 
@@ -67,7 +69,9 @@ The player uses `USAGE_MEDIA` and `CONTENT_TYPE_MUSIC`. It does not change `Audi
 
 Pair the phone to the Lexus head unit and set the head unit to **Bluetooth audio**. Settings and the LFA Settings menu show the current output. **Choose output** opens the system output switcher on Android 14 and later.
 
-Audio focus is requested as media. A duckable prompt lowers the sound. A call or another exclusive prompt pauses it. Focus changes are pushed to the native stream immediately.
+Audio focus is requested as media. A duckable prompt lowers the sound. A call or another exclusive prompt pauses it. Focus changes are pushed to the native stream immediately. If Android refuses the focus, for example during a call, the app asks again every 2 seconds. If another app takes it for good, such as a music player, the sound stays paused until **Sound** on the dial is tapped or the app is opened again, so it never cuts off the music by itself.
+
+When the sound is on but silent, the dial button says why: Parked only, Paused, Volume 0, No car data, or Engine off (`SoundStatusOf.kt`).
 
 Start and stop run on the `engine-sound-ctl` thread, not the main thread. The sound stops when the activity stops, and `ObdViewModel.onCleared()` stops the player and unregisters the route callback. A saved “sound on” preference does not start audio on a cold launch until the activity is in the foreground.
 
@@ -85,10 +89,11 @@ A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to
 | `app/.../audio/EngineVoice.kt` | Worker loops that feed the native core or the fallback |
 | `app/.../audio/GearboxDriver.kt` | Runs the simulated gearbox in real time |
 | `app/.../audio/EngineAudioFocus.kt`, `EngineAudioRoute.kt` | Audio focus, output device |
-| `app/.../audio/FallbackTrack.kt` | `AudioTrack` output for the Kotlin fallback |
+| `app/.../audio/FallbackTrack.kt`, `KeepOpen.kt` | `AudioTrack` output for the Kotlin fallback, opened again when it fails |
+| `app/.../lfa/SoundButton.kt`, `SoundStatus.kt`, `app/.../ui/SoundStatusOf.kt` | Button on the dial and what it says |
 | `app/.../audio/NativeEngineSound.kt` | JNI entry |
 | `app/.../ui/EngineSoundPanel.kt`, `EngineSoundSections.kt`, `EngineSoundRules.kt` | Settings controls |
-| `app/.../runtime/EngineSoundControl.kt`, `EngineOutput.kt`, `EngineLead.kt` | Policy, lead RPM, lifecycle |
+| `app/.../runtime/EngineSoundControl.kt`, `CarInput.kt`, `EngineOutput.kt`, `EngineLead.kt` | Policy, lead RPM, lifecycle |
 | `app/.../runtime/EngineSoundSettings.kt`, `EngineDemoRev.kt`, `EngineRouteWatcher.kt` | Settings, demo rev, Bluetooth output changes |
 | `app/src/main/cpp/engine_core.cpp`, `engine_state.h` | Native core, no Android headers |
 | `app/src/main/cpp/lfa_engine.h`, `lfa_voice.h`, `host_lfa_check.cpp` | LFA-style V10 and its desktop check |
