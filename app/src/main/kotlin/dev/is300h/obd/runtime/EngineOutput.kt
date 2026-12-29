@@ -1,7 +1,6 @@
 package dev.is300h.obd.runtime
 
 import android.content.Context
-import dev.is300h.obd.audio.EngineDrive
 import dev.is300h.obd.audio.EngineSoundPlayer
 import dev.is300h.obd.audio.EngineSoundPolicy
 import dev.is300h.obd.audio.EngineSoundSync
@@ -13,9 +12,6 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
-
-/** The last values the car gave for the engine sound. */
-internal class CarInput(val rpm: Float, val speedKmh: Float?, val load: Float, val drive: EngineDrive?)
 
 internal fun latencyMs(state: ObdUiState): Float = EngineSoundSync.effectiveLatencyMs(
     auto = state.engineSyncAuto,
@@ -41,6 +37,7 @@ internal class EngineOutput(context: Context) {
         }.asCoroutineDispatcher(),
     )
     private var settleJob: Job? = null
+    private var expireJob: Job? = null
 
     fun run(block: () -> Unit) {
         scope.launch { block() }
@@ -51,6 +48,19 @@ internal class EngineOutput(context: Context) {
     fun stop() {
         cancelSettle()
         play(false)
+    }
+
+    /** Runs [expire] after [ms], unless a new reading comes first. */
+    fun expireLater(ms: Long, expire: () -> Unit) {
+        expireJob?.cancel()
+        expireJob = scope.launch {
+            delay(ms)
+            expire()
+        }
+    }
+
+    fun cancelExpire() {
+        expireJob?.cancel()
     }
 
     /** Runs [sync] once more after the needle has settled. */

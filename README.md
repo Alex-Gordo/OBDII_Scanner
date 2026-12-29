@@ -89,7 +89,7 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked. After `ATZ` the app sets the adapter up again.
 7. CSV session log can be shared from the Log screen.
 8. Once connected, the app returns to the dial. The tabs **Dial**, **Hybrid**, **Battery**, **Trip**, and **Tools** are on every page, and a sideways swipe does the same. A tap on the dial shows details beside it. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
-9. Optional **Engine sound** with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
+9. Optional **engine sound**, switched with **Sound** on the dial (a long press opens its settings), with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools
 

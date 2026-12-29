@@ -16,7 +16,7 @@ fun EngineSoundPanel(state: ObdUiState, viewModel: ObdViewModel) = Column(vertic
     PanelCard { EngineOutputControls(state, viewModel) }
     PanelCard { EngineSyncControls(state, viewModel) }
     if (state.engineAudioPaused) {
-        Hint("Paused for a call or another audio prompt.")
+        Hint("Paused by a call or another app that plays sound. To take the sound back, tap Sound on the dial.")
     } else if (state.engineAudioDucked) {
         Hint("Ducked for a navigation prompt.")
     }

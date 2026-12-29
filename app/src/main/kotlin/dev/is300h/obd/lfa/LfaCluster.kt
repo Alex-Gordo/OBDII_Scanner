@@ -84,6 +84,6 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
     if (reveal > 0.02f) {
         WarningLamps(reading, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 18.dp).graphicsLayer { alpha = reveal })
         BottomStrip(reading, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal })
-        if (!menuOpen) DashboardControls(reading, landscape, reveal, reveal * (1f - settled), actions)
+        if (!menuOpen) DashboardControls(reading, pose.sound, landscape, reveal, reveal * (1f - settled), actions)
     }
 }

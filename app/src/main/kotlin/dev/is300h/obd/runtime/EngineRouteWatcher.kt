@@ -1,13 +1,12 @@
 package dev.is300h.obd.runtime
 
 import android.content.Context
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import dev.is300h.obd.audio.EngineAudioRoute
 import dev.is300h.obd.audio.EngineSoundPlayer
+import dev.is300h.obd.audio.OutputDevices
 import kotlinx.coroutines.flow.update
 
 /** Follows the sound output of the phone: which one it is, and how late it plays. */
@@ -19,10 +18,7 @@ internal class EngineRouteWatcher(
     private val context = core.context
     private val _state = core.state
     @Volatile private var registered = false
-    private val callback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = refresh()
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
-    }
+    private val callback = OutputDevices(::refresh)
 
     init {
         player.onRoute = { route -> apply(route) }

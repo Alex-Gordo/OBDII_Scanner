@@ -22,7 +22,8 @@ internal fun EngineDriveFeed(state: ObdUiState, viewModel: ObdViewModel) {
             rpm = state.live.rpm?.toFloat() ?: 0f,
             // Without a speed reading from the car it stays null, so "Parked only" keeps the sound muted.
             speedKmh = state.live.speedKmh?.toFloat() ?: if (state.connectedName == null && !state.linkLost) 0f else null,
-            roadSpeedKmh = state.live.speedKmh?.toFloat(),
+            // Before the first car the engine idles, so switching the sound on in the settings is heard at once.
+            roadSpeedKmh = state.live.speedKmh?.toFloat() ?: if (state.hadCar) null else 0f,
             load = EngineSoundPolicy.load(
                 state.live.throttlePct?.toFloat(),
                 state.live.engineLoadPct?.toFloat(),

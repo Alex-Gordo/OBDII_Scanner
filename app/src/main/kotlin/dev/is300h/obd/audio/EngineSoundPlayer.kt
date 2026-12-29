@@ -1,17 +1,14 @@
 package dev.is300h.obd.audio
 
 import android.content.Context
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import kotlin.concurrent.thread
 
 /**
- * Cabin engine sound. The firing-order core plays through Oboe when the native
- * library loads. The Kotlin [V10Synth] is only the fallback. The player stays in MODE_NORMAL and never opens a SCO voice link, so a BLE
- * OBD GATT connection can stay up beside A2DP.
+ * Cabin engine sound: the native core through Oboe, or the Kotlin [V10Synth] without it. Stays in
+ * MODE_NORMAL and never opens a SCO voice link, so a BLE OBD connection can stay up beside A2DP.
  */
 class EngineSoundPlayer(context: Context) {
     private val appContext = context.applicationContext
@@ -34,10 +31,7 @@ class EngineSoundPlayer(context: Context) {
     /** Simulated revs as heard now, or null when no gears are playing. */
     val heardRev: Rev? get() = voice.gearbox.heard()
 
-    private val deviceCallback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = publishRoute()
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = publishRoute()
-    }
+    private val deviceCallback = OutputDevices(::publishRoute)
 
     /** Follow [rpm] directly, or simulated gears when [drive] is set. */
     fun update(rpm: Float, load: Float, volume: Float, audible: Boolean, drive: EngineDrive?, leadSec: Float) {
@@ -76,8 +70,14 @@ class EngineSoundPlayer(context: Context) {
         publishRoute()
     }
 
-    private fun playFallback() {
-        val out = FallbackTrack.open() ?: return
+    /** Take the sound back from another app that paused it. */
+    fun resume(): Unit = synchronized(lock) {
+        if (!running || !focus.paused) return
+        focus.request()
+        publishRoute()
+    }
+
+    private fun playFallback() = keepOpen({ running }, FallbackTrack::open) { out ->
         fallback = out
         out.playWhile(main, ::publishRoute) { voice.playFallback(out) }
         fallback = null

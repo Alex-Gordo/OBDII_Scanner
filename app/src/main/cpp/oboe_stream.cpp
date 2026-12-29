@@ -4,6 +4,10 @@
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "EngineSound", __VA_ARGS__)
 
+namespace {
+constexpr int32_t kCushionMs = 40;
+}  // namespace
+
 std::shared_ptr<oboe::AudioStream> oboe_open_stream(EngineCallback& callback) {
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Output)
@@ -34,13 +38,18 @@ std::shared_ptr<oboe::AudioStream> oboe_open_stream(EngineCallback& callback) {
         stream->close();
         return nullptr;
     }
+    // A low-latency buffer lasts a few milliseconds, so a busy phone could leave gaps in the
+    // sound. The needle already waits for the measured latency, so a longer buffer costs nothing.
+    const int32_t cushion = stream->getSampleRate() * kCushionMs / 1000;
+    if (stream->getBufferSizeInFrames() < cushion) stream->setBufferSizeInFrames(cushion);
     callback.prepareScratch(stream->getBufferCapacityInFrames());
     result = stream->requestStart();
     if (result != oboe::Result::OK) {
         stream->close();
         return nullptr;
     }
-    LOGI("opened rate %d channels %d api %s", stream->getSampleRate(), stream->getChannelCount(),
+    LOGI("opened rate %d channels %d buffer %d api %s", stream->getSampleRate(), stream->getChannelCount(),
+         stream->getBufferSizeInFrames(),
          stream->getAudioApi() == oboe::AudioApi::AAudio ? "AAudio" : "OpenSL");
     return stream;
 }

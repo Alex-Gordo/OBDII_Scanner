@@ -10,6 +10,8 @@ import dev.is300h.obd.lfa.ClusterReading
 internal fun EngineSoundFeed(reading: ClusterReading, state: ObdUiState, viewModel: ObdViewModel) {
     val speed = engineSpeed(state)
     LaunchedEffect(
+        state.connectedName,
+        state.linkLost,
         reading.rpm,
         reading.speedKmh,
         reading.packKw,
