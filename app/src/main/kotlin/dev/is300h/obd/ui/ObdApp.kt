@@ -30,6 +30,10 @@ fun ObdApp(viewModel: ObdViewModel) {
         visitingClassic = true
     }
     val onDial = !visitingClassic
+    // The page behind the dial stays open for the runtime. All sensors reads many values, which would slow the dial.
+    LaunchedEffect(onDial, state.screen) {
+        if (onDial && state.screen == AppScreen.SENSORS) viewModel.setScreen(if (state.profile.hybridSupported) AppScreen.OVERVIEW else AppScreen.TRIP)
+    }
     SystemBars()
     if (onDial) {
         fromDial = true
