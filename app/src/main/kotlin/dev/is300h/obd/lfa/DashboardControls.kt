@@ -20,6 +20,7 @@ internal fun BoxScope.DashboardControls(
     reading: ClusterReading,
     pose: ClusterPose,
     landscape: Boolean,
+    pod: Boolean,
     alpha: Float,
     podAlpha: Float,
     actions: ClusterActions,
@@ -37,13 +38,13 @@ internal fun BoxScope.DashboardControls(
         }
         val urgent = reading.urgent
         if (urgent != null) {
-            // It takes the place of the clock panel in portrait, and of the clock line in landscape.
-            val spot = Modifier.fillMaxWidth().then(if (landscape) Modifier else Modifier.heightIn(min = PodHeight))
-            UrgentBanner(urgent, slim = landscape, spot.then(fade)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
-        } else if (!landscape) {
+            // It takes the place of the clock panel, or of the bottom line where there is no panel.
+            val spot = Modifier.fillMaxWidth().then(if (!pod) Modifier else Modifier.heightIn(min = PodHeight))
+            UrgentBanner(urgent, slim = !pod, spot.then(fade)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
+        } else if (pod) {
             InfoPod(reading, pose.info, actions, Modifier.fillMaxWidth().height(PodHeight).graphicsLayer { this.alpha = podAlpha })
         }
-        // The clock line has its own place.
-        if (!landscape || urgent == null) Spacer(Modifier.height(StripHeight))
+        // The bottom line has its own place.
+        if (pod || urgent == null) Spacer(Modifier.height(StripHeight))
     }
 }

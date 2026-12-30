@@ -5,6 +5,10 @@ import dev.is300h.obd.alerts.AlertKind
 import dev.is300h.obd.alerts.AlertRules
 import dev.is300h.obd.fuel.FuelCost
 import dev.is300h.obd.lfa.ClusterReading
+import dev.is300h.obd.trip.TripSummary
+
+/** Too short to split into a share with the engine on and one with it off. */
+internal val TripSummary.tooShortForShare: Boolean get() = distanceKm < 0.05
 
 /** Live values for the dial. Anything the car did not answer stays null and shows as "—". */
 internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
@@ -22,7 +26,7 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         soc = hybrid.socPercent?.toFloat() ?: live.hybridSocPct?.toFloat(),
         packKw = hybrid.packPowerKw?.toFloat(),
         fuelRate = live.fuelRateLph?.toFloat(),
-        evShare = state.tripLive?.evDistancePct?.toFloat(),
+        evShare = state.tripLive?.takeUnless { it.tooShortForShare }?.evDistancePct?.toFloat(),
         mg1Rpm = hybrid.mg1Rpm?.toFloat(),
         mg2Rpm = hybrid.mg2Rpm?.toFloat(),
         mg2Torque = hybrid.mg2TorqueNm?.toFloat(),
