@@ -85,7 +85,7 @@ class SmallWindowTest {
         compose.setContent {
             DialTheme { Box(Modifier.fillMaxSize()) { LfaCluster(reading, ClusterPose(), modifier = Modifier.requiredSize(size).testTag("window")) } }
         }
-        for ((w, h) in listOf(360 to 400, 411 to 480, 430 to 400, 411 to 430, 320 to 330, 360 to 560, 400 to 300, 483 to 370, 560 to 400, 640 to 360)) {
+        for ((w, h) in listOf(360 to 400, 411 to 480, 430 to 400, 411 to 430, 320 to 330, 360 to 560, 360 to 536, 360 to 500, 400 to 300, 483 to 370, 560 to 400, 640 to 360)) {
             val window = "$w x $h"
             compose.runOnIdle { size = DpSize(w.dp, h.dp) }
             compose.waitForIdle()

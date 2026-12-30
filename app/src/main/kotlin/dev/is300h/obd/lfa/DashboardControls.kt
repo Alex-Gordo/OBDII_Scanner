@@ -40,7 +40,7 @@ internal fun BoxScope.DashboardControls(
         if (urgent != null) {
             // It takes the place of the clock panel, or of the bottom line where there is no panel.
             val spot = Modifier.fillMaxWidth().then(if (!pod) Modifier else Modifier.heightIn(min = PodHeight))
-            UrgentBanner(urgent, slim = !pod, spot.then(fade)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
+            UrgentBanner(urgent, slim = !pod, oneLine = landscape, spot.then(fade)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
         } else if (pod) {
             InfoPod(reading, pose.info, actions, Modifier.fillMaxWidth().height(PodHeight).graphicsLayer { this.alpha = podAlpha })
         }
