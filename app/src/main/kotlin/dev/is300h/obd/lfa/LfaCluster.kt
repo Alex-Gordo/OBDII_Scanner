@@ -46,7 +46,8 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
     val density = LocalDensity.current
     val w = constraints.maxWidth.toFloat()
     val h = constraints.maxHeight.toFloat()
-    val landscape = w > h
+    val landscape = isWide(w, h, density)
+    val pod = !landscape && podFits(w, h, density)
     val slide = pose.slide.coerceIn(-0.40f, 1.40f)
     val settled = slide.coerceIn(0f, 1f)
     val menuOpen = slide > 0.04f && pose.menu != ClusterMenu.DASHBOARD
@@ -84,12 +85,12 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
 
     if (reveal > 0.02f) {
         WarningLamps(reading, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 18.dp).graphicsLayer { alpha = reveal })
-        val clockShown = if (landscape) !menuOpen else !menuOpen && reading.urgent == null
+        val clockShown = !menuOpen && (landscape || pod && reading.urgent == null)
         BottomStrip(reading, showClock = !clockShown, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal })
         if (!menuOpen && landscape) {
             val info = Modifier.offset(y = -StripHeight / 2).padding(end = InfoMargin).width(infoWidth(maxWidth))
             InfoColumn(reading, pose.info, actions, info.align(Alignment.CenterEnd).graphicsLayer { alpha = reveal * (1f - settled) })
         }
-        if (!menuOpen) DashboardControls(reading, pose, landscape, reveal, reveal * (1f - settled), actions)
+        if (!menuOpen) DashboardControls(reading, pose, landscape, pod, reveal, reveal * (1f - settled), actions)
     }
 }

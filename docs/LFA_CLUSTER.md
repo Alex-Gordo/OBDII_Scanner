@@ -6,7 +6,7 @@ The other pages share its look. The same five tabs lead to all of them: **Dial**
 
 ## Getting to a car
 
-Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above the clock panel, or under it when the phone lies on its side, opens the adapter list with one tap. Once connected, the app returns to the dial by itself. If the link drops, it says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
+Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above the clock panel, or under it when the phone lies on its side, opens the adapter list with one tap. Once connected, the app returns to the dial by itself. If the link drops, it says **Not connected** and every live value shows `—`. The trip numbers stay until the app stops trying to reconnect. The demo does not come back over a real drive.
 
 **SOUND** beside it switches the [engine sound](ENGINE_SOUND.md) and says what it does now. A long press opens its settings. Both look like the other small readouts, without a box, but react to a touch within 48 dp.
 
@@ -15,7 +15,7 @@ Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above t
 - **Dial:** 0–8 ×1000 r/min, 0 at the lower left, 4 at the top, 8 at the lower right. The speed sits in the middle. Below 400 r/min the mode reads EV.
 - **Trail:** blue at low revs, then amber, then red. It lags behind a fast needle and an electric streak fills the gap. The bezel glows red near the redline, and faintly when a warning lamp is lit.
 - **Side gauges:** coolant and fuel on the left, hybrid battery and 12 V on the right.
-- **Clock and driving info:** see below. In portrait they share the panel at the foot. When the phone lies on its side, the dial moves left and they stand on its right.
+- **Clock and driving info:** see below. In portrait they share the panel at the foot. When the phone lies on its side, the dial moves left and they stand on its right. A short split screen has no room for the panel, so there only the clock stays, on the bottom line.
 - **Bottom line:** whether the engine runs, and the inverter temperature. It also shows the time while a details page or the urgent banner hides the clock.
 - **Sport** (Tools → Settings, or the details beside the dial) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
@@ -68,7 +68,7 @@ One alert lights only its own lamp.
 
 ## Urgent banner
 
-A red bar with a few words appears on the dashboard while a reading is dangerous: engine coolant from 105 °C, inverter from 110 °C, hybrid battery from 50 °C, or a low 12 V battery on the move. It takes the place of the clock panel in portrait and of the clock line in landscape. A tap opens the alerts. The most dangerous problem is shown first, and the bar goes away when the reading is normal again. Trouble codes do not use the bar, because a code can stay stored long after its fault. The rules are in `shared/.../alerts/AlertRules.kt`, which the phone notifications use too.
+A red bar with a few words appears on the dashboard while a reading is dangerous: engine coolant from 105 °C, inverter from 110 °C, hybrid battery from 50 °C, or a low 12 V battery on the move. It takes the place of the clock panel in portrait, and of the bottom line in landscape and in a short split screen. A tap opens the alerts. The most dangerous problem is shown first, and the bar goes away when the reading is normal again. Trouble codes do not use the bar, because a code can stay stored long after its fault. The rules are in `shared/.../alerts/AlertRules.kt`, which the phone notifications use too.
 
 ## Motion
 

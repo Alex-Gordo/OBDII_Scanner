@@ -3,6 +3,7 @@ package dev.is300h.obd.ui
 import dev.is300h.obd.alerts.AlertKind
 import dev.is300h.obd.alerts.AlertEvent
 import dev.is300h.obd.pid.Mode01Decoder
+import dev.is300h.obd.trip.TripSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -92,4 +93,17 @@ class ClusterReadingsTest {
         assertFalse(reading.warnCoolant)
         assertEquals("HIGH", reading.alerts.single().severity)
     }
+
+    @Test
+    fun theElectricShareWaitsForTheTripToStart() {
+        fun share(km: Double) = liveReading(ObdUiState(tripLive = trip(km)), "").evShare
+        assertNull(share(0.0))
+        assertNull(share(0.049))
+        assertEquals(40f, share(0.05))
+    }
+
+    private fun trip(km: Double) = TripSummary(
+        id = "t", profileId = "p", startedMs = 0, endedMs = 60_000, durationMs = 60_000, distanceKm = km, evTimeMs = 0, evDistanceKm = km * 0.4,
+        evTimePct = 0.0, evDistancePct = 40.0, regenWh = null, regenNote = "", fuelLiters = 0.0, fuelSource = "", fuelCostIls = null, socStart = null, socEnd = null,
+    )
 }

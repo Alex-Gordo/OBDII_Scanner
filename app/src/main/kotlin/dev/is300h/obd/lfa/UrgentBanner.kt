@@ -26,10 +26,10 @@ private val AlarmRed = Color(0xFFB3170C)
 
 /**
  * Stays on the dashboard for as long as the reading is dangerous. A screen reader says it at once.
- * With little height ([slim]) both texts share one line.
+ * With little height it is [slim], and a wide window puts both texts on [oneLine].
  */
 @Composable
-internal fun UrgentBanner(notice: UrgentNotice, slim: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun UrgentBanner(notice: UrgentNotice, slim: Boolean, oneLine: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier.heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Assertive }
             .background(AlarmRed)
@@ -38,13 +38,13 @@ internal fun UrgentBanner(notice: UrgentNotice, slim: Boolean, modifier: Modifie
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LfaGlyph(LfaIcon.ALERT, Color.White, size = if (slim) 24.dp else 34.dp)
-        if (slim) {
+        if (oneLine) {
             Text(notice.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(notice.advice, color = Color.White, fontSize = 13.sp)
         } else {
             Column {
-                Text(notice.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(notice.advice, color = Color.White, fontSize = 15.sp)
+                Text(notice.title, color = Color.White, fontSize = if (slim) 16.sp else 20.sp, fontWeight = FontWeight.Bold)
+                Text(notice.advice, color = Color.White, fontSize = if (slim) 13.sp else 15.sp)
             }
         }
     }

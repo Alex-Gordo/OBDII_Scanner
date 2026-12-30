@@ -69,7 +69,8 @@ internal fun InfoColumn(reading: ClusterReading, page: InfoPage, actions: Cluste
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Numeral(reading.clock, 46f * scale)
-            Label(reading.date, 13f * scale)
+            // The clock comes first where there is no room for both.
+            if (this@BoxWithConstraints.maxWidth >= 152.dp) Label(reading.date, 13f * scale)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
         InfoFigures(reading, page, scale)

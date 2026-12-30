@@ -23,6 +23,7 @@ import dev.is300h.obd.ui.kit.Page
 import dev.is300h.obd.ui.kit.PanelCard
 import dev.is300h.obd.ui.kit.SectionTitle
 import dev.is300h.obd.ui.kit.ShareBar
+import dev.is300h.obd.ui.tooShortForShare
 
 /** The trip of this moment, and the ones before it. */
 @Composable
@@ -45,8 +46,7 @@ internal fun TripScreen(state: ObdUiState, viewModel: ObdViewModel, onStats: () 
 
 @Composable
 private fun LiveTrip(trip: TripSummary) {
-    // Too short to split into a share with the engine on and one with it off.
-    val tooShort = trip.distanceKm < 0.05
+    val tooShort = trip.tooShortForShare
     HeroRow(
         HeroValue("%.1f".format(trip.distanceKm), "km", "Distance"),
         HeroValue((trip.durationMs / 60_000).toString(), "min", "Time"),
