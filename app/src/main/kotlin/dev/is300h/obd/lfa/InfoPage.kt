@@ -15,7 +15,10 @@ enum class InfoPage(internal val title: String, internal val tint: Color) {
 }
 
 /** One number of the driving info with its unit, and [spoken] for a screen reader. */
-internal data class Figure(val value: String, val unit: String, val spoken: String, val tint: Color = Silver)
+internal data class Figure(val value: String, val unit: String, val spoken: String, val tint: Color = Silver) {
+    /** "10:28", "100%" and "₪288" are wider than their column at the usual size. */
+    val size: Float get() = if (value.count { it != '.' && it != ':' } > 3) 20.5f else 25f
+}
 
 /** The numbers of a [page]. The power page is a bar and has none. */
 internal fun figures(page: InfoPage, reading: ClusterReading): List<Figure> = when (page) {

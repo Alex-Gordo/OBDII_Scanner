@@ -24,12 +24,15 @@ import androidx.compose.ui.unit.dp
 
 private const val SHARE_BLOCKS = 10
 
+/** Smaller letters than this can not be read while driving. */
+private const val MIN_LABEL = 10f
+
 /** The page's name, dots that say where it is among the others, and its numbers. Every page is equally tall. */
 @Composable
 internal fun InfoFigures(reading: ClusterReading, page: InfoPage, scale: Float, modifier: Modifier = Modifier) =
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp * scale)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Label(page.title, 14f * scale, page.tint, FontWeight.Medium)
+            Label(if (page == InfoPage.POWER && reading.packKw == null) "${page.title}: no reading" else page.title, 14f * scale, page.tint, FontWeight.Medium)
             Canvas(Modifier.size(38.dp * scale, 7.dp * scale)) {
                 InfoPage.entries.forEach { dot ->
                     val x = size.height / 2f + dot.ordinal * (size.width - size.height) / (InfoPage.entries.size - 1)
@@ -37,11 +40,12 @@ internal fun InfoFigures(reading: ClusterReading, page: InfoPage, scale: Float, 
                 }
             }
         }
+        val height = 41.dp * scale + (19.dp * scale).coerceAtLeast(14.dp)
         if (page == InfoPage.POWER) {
             val measurer = rememberTextMeasurer(cacheSize = 8)
-            Canvas(Modifier.fillMaxWidth().height(60.dp * scale)) { drawPowerBar(reading.packKw, size.width * 0.02f, size.width * 0.98f, 12f * scale, measurer) }
+            Canvas(Modifier.fillMaxWidth().height(height)) { drawPowerBar(reading.packKw, size.width * 0.02f, size.width * 0.98f, 12f * scale, measurer) }
         } else {
-            Row(Modifier.fillMaxWidth().height(60.dp * scale), Arrangement.spacedBy(4.dp * scale)) {
+            Row(Modifier.fillMaxWidth().height(height), Arrangement.spacedBy(4.dp * scale)) {
                 figures(page, reading).forEach { FigureCell(it, scale, Modifier.weight(1f)) }
                 if (page == InfoPage.ELECTRIC) {
                     Canvas(Modifier.weight(1.1f).height(41.dp * scale)) { drawShare(reading.evShare) }
@@ -53,7 +57,7 @@ internal fun InfoFigures(reading: ClusterReading, page: InfoPage, scale: Float, 
 /** Each number is centred in a column of its own, so a changing one does not move the others. */
 @Composable
 private fun FigureCell(figure: Figure, scale: Float, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-    Box(Modifier.height(41.dp * scale), Alignment.Center) { Numeral(figure.value, 26f * scale, figure.tint) }
+    Box(Modifier.height(41.dp * scale), Alignment.Center) { Numeral(figure.value, figure.size * scale, figure.tint) }
     Label(figure.unit, 13f * scale)
 }
 
@@ -66,7 +70,10 @@ internal fun Numeral(text: String, size: Float, color: Color = Silver) = Text(
 
 @Composable
 internal fun Label(text: String, size: Float, color: Color = Muted, weight: FontWeight = FontWeight.Normal) =
-    Text(text, color = color, fontSize = with(LocalDensity.current) { gaugeText(size) }, fontWeight = weight, maxLines = 1, softWrap = false)
+    with(LocalDensity.current) {
+        val shown = size.coerceAtLeast(MIN_LABEL)
+        Text(text, color = color, fontSize = gaugeText(shown), lineHeight = gaugeText(shown * 1.2f), fontWeight = weight, maxLines = 1, softWrap = false)
+    }
 
 /** How much of the trip was driven with the engine off, in tenths. */
 private fun DrawScope.drawShare(percent: Float?) {

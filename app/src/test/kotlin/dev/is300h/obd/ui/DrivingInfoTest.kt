@@ -15,6 +15,7 @@ import dev.is300h.obd.lfa.ClusterReading
 import dev.is300h.obd.lfa.InfoPage
 import dev.is300h.obd.lfa.LfaCluster
 import dev.is300h.obd.lfa.UrgentNotice
+import dev.is300h.obd.ui.theme.DialTheme
 import dev.is300h.obd.pid.Mode01Decoder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,10 +39,13 @@ class DrivingInfoTest {
     private var menu by mutableStateOf(ClusterMenu.DASHBOARD)
 
     private fun show() = compose.setContent {
-        LfaCluster(
-            reading, ClusterPose(info = page, menu = menu, slide = if (menu == ClusterMenu.DASHBOARD) 0f else 1f),
-            actions = ClusterActions(onInfo = { page = it }),
-        )
+        // The app's own theme, because its number font is wider than the default one.
+        DialTheme {
+            LfaCluster(
+                reading, ClusterPose(info = page, menu = menu, slide = if (menu == ClusterMenu.DASHBOARD) 0f else 1f),
+                actions = ClusterActions(onInfo = { page = it }),
+            )
+        }
     }
 
     private fun tapThroughAllPages() {
@@ -70,13 +74,11 @@ class DrivingInfoTest {
                 compose.waitForIdle()
                 compose.checkText("$next")
                 compose.checkTargets("$next")
-                compose.onNodeWithText(units[next] ?: next.titleShown(), useUnmergedTree = true).getUnclippedBoundsInRoot()
+                compose.onNodeWithText(units[next] ?: "Power now", substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot().let { it.left to it.top }
             }
             assertEquals("$next moved", places[0], places[1])
         }
     }
-
-    private fun InfoPage.titleShown() = if (this == InfoPage.POWER) "Power now" else name
 
     @Test
     fun aTapGoesThroughAllPages() = tapThroughAllPages()
