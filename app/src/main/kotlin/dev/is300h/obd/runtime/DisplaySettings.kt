@@ -1,5 +1,6 @@
 package dev.is300h.obd.runtime
 
+import dev.is300h.obd.lfa.InfoPage
 import kotlinx.coroutines.flow.update
 
 /** Settings that only change what the screens show. */
@@ -15,6 +16,11 @@ internal class DisplaySettings(core: RuntimeCore) {
     fun setLfaSport(enabled: Boolean) {
         store.lfaSport = enabled
         _state.update { it.copy(lfaSport = enabled) }
+    }
+
+    fun setDialInfo(page: InfoPage) {
+        store.dialInfo = page.name
+        _state.update { it.copy(dialInfo = page) }
     }
 
     fun saveFuelPrice(price: Double) {

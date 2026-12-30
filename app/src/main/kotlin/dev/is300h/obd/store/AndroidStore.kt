@@ -24,6 +24,7 @@ class AndroidStore(context: Context) {
     /** New key on purpose: an "off" saved for the old optional cluster must not hide the new dial. */
     var lfaCluster by prefs.boolean("open_on_dial", true)
     var lfaSport by prefs.boolean("lfa_sport", false)
+    var dialInfo by prefs.string("dial_info", "TRIP")
 
     var engineSound by prefs.boolean("engine_sound", false)
     var engineVolume by prefs.float("engine_volume", 0.55f)

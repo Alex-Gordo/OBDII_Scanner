@@ -69,6 +69,10 @@ internal fun rememberClock(): State<String> = produceState(deviceClock()) {
     }
 }
 
+/** Such as Tue 29 Dec. Worked out again only when the [clock] moves on. */
+@Composable
+internal fun deviceDate(clock: String): String = remember(clock) { time("EEE d MMM", System.currentTimeMillis()) }
+
 private fun deviceClock(): String {
     val now = Calendar.getInstance()
     return String.format(Locale.US, "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))

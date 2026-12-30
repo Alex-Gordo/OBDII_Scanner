@@ -14,7 +14,8 @@ internal fun noReplyReading() = ClusterReading(
     rpmKnown = false, speedKnown = false, coolantC = null, volts = null, soc = null, packKw = null, fuelRate = null,
     evShare = null, mg1Rpm = null, mg2Rpm = null, mg2Torque = null, hvTempC = null, blockMin = null, blockMax = null,
     blockDelta = null, health = null, blocks = emptyList(), tripKm = null, tripMin = null, consumption = null,
-    odometerKm = null, fuelPct = null, outsideC = null, inverterC = null, gear = "—", demo = false,
+    avgKmh = null, fuelNow = null, tripCost = null, evKm = null,
+    odometerKm = null, fuelPct = null, inverterC = null, gear = "—", demo = false,
     audio = ClusterAudio("Stage 1 · head unit", "Rock / metal"), alerts = emptyList(),
 )
 

@@ -25,6 +25,19 @@ data class FuelPeriodCost(
 )
 
 object FuelCost {
+    private const val SLOWEST_KMH = 5
+    private const val MOST_PER_100_KM = 99.9
+
+    /** From the air flow. Gasoline: ~14.7 AFR, density ~0.745 kg/L. Estimate only. */
+    fun litersPerHour(mafGps: Double): Double = (mafGps * 3600.0) / (14.7 * 745.0)
+
+    /** Use at this moment. Null without an answer, and below 5 km/h, where it would grow without end. */
+    fun litersPer100Km(rateLph: Double?, mafGps: Double?, speedKmh: Int?): Double? {
+        val hourly = rateLph ?: mafGps?.let(::litersPerHour) ?: return null
+        if (speedKmh == null || speedKmh < SLOWEST_KMH) return null
+        return (hourly / speedKmh * 100.0).coerceIn(0.0, MOST_PER_100_KM)
+    }
+
     fun tripCost(liters: Double, pricePerLiterIls: Double): Double = liters * pricePerLiterIls
 
     fun monthCost(trips: List<TripSummary>, yearMonthPrefix: String, pricePerLiterIls: Double): FuelPeriodCost {

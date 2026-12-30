@@ -14,6 +14,8 @@ internal val Ice = Color(0xFF63C3F5)
 internal val Heat = Color(0xFFFF9A2E)
 internal val Hot = Color(0xFFFF3B24)
 internal val EvGreen = Color(0xFF5BE36B)
+/** Electric driving and the eco part of the power bar. */
+internal val PodGreen = Color(0xFF7FE07A)
 internal val Amber = Color(0xFFFFA319)
 internal val Silver = Color(0xFFF1F4F6)
 internal val Muted = Color(0xFF8D959D)

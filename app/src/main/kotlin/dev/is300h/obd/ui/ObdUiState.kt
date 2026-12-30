@@ -8,6 +8,7 @@ import dev.is300h.obd.explorer.ExplorerSample
 import dev.is300h.obd.fuel.FuelSettings
 import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthPhase
+import dev.is300h.obd.lfa.InfoPage
 import dev.is300h.obd.pid.DtcDecoder
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
@@ -68,6 +69,7 @@ data class ObdUiState(
     val audioDspMode: Boolean = false,
     val lfaCluster: Boolean = true,
     val lfaSport: Boolean = false,
+    val dialInfo: InfoPage = InfoPage.TRIP,
     val engineSound: Boolean = false,
     val engineVolume: Float = 0.55f,
     val engineParkedOnly: Boolean = false,

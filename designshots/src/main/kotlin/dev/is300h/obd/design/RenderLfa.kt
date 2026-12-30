@@ -6,6 +6,7 @@ import dev.is300h.obd.cluster.LfaStartup
 import dev.is300h.obd.lfa.ClusterMenu
 import dev.is300h.obd.lfa.ClusterPose
 import dev.is300h.obd.lfa.ClusterReading
+import dev.is300h.obd.lfa.InfoPage
 import dev.is300h.obd.lfa.LfaCluster
 import dev.is300h.obd.lfa.Needle
 import dev.is300h.obd.lfa.SoundStatus
@@ -50,6 +51,9 @@ private fun stills(): List<Still> {
             Still("$side-sport-redline", redlineReading(), sport),
             Still("$side-sound-on", midReading().copy(demo = false, alerts = emptyList()), ClusterPose(sound = SoundStatus.ON)),
             Still("$side-small-lost", midReading().copy(demo = false, connected = false), ClusterPose(sound = SoundStatus.NO_DATA), small = true),
+            Still("$side-info-fuel", midReading(), ClusterPose(info = InfoPage.FUEL)),
+            Still("$side-info-electric", midReading(), ClusterPose(info = InfoPage.ELECTRIC)),
+            Still("$side-info-power", midReading(), ClusterPose(info = InfoPage.POWER)),
             Still("$side-startup", parked, ClusterPose(startup = 0.36f)),
             Still("$side-small", midReading(), ClusterPose(sound = SoundStatus.NO_DATA), small = true),
             Still("$side-small-battery", warningReading(), ClusterPose(slide = 1f, menu = ClusterMenu.BATTERY), small = true),

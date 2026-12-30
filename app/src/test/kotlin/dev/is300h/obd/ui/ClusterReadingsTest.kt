@@ -16,7 +16,7 @@ class ClusterReadingsTest {
         assertEquals("—", reading.speedText)
         assertEquals("—", reading.rpmText)
         assertEquals("—", reading.gear)
-        listOf(reading.coolantC, reading.fuelPct, reading.soc, reading.volts, reading.packKw, reading.odometerKm, reading.outsideC, reading.tripKm)
+        listOf(reading.coolantC, reading.fuelPct, reading.soc, reading.volts, reading.packKw, reading.odometerKm, reading.fuelNow, reading.avgKmh, reading.tripCost, reading.evKm, reading.tripKm)
             .forEach { assertNull(it) }
         assertTrue(reading.alerts.isEmpty())
         assertTrue(reading.blocks.isEmpty())
