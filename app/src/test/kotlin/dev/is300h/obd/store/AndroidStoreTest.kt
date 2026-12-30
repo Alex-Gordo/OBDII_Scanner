@@ -44,7 +44,7 @@ class AndroidStoreTest {
     fun settingsKeepTheirKeys() {
         prefs.edit().clear().commit()
         with(store) {
-            profileId = "a"; autoStart = true; lfaCluster = false; lfaSport = true
+            profileId = "a"; autoStart = true; lfaCluster = false; lfaSport = true; dialInfo = "FUEL"
             engineSound = true; engineVolume = 0.1f; engineParkedOnly = false; engineAllowDriving = true
             engineGears = false; engineSyncAuto = false; engineSyncMs = 90f; engineIndex = 3
             lastAdapterId = "id"; lastAdapterKind = "BLE"; lastAdapterAddress = "addr"; lastAdapterName = "name"
@@ -53,7 +53,7 @@ class AndroidStoreTest {
             saveFuelPrice(7.5)
         }
         val expected = mapOf(
-            "profile" to "a", "autostart" to true, "open_on_dial" to false, "lfa_sport" to true,
+            "profile" to "a", "autostart" to true, "open_on_dial" to false, "lfa_sport" to true, "dial_info" to "FUEL",
             "engine_sound" to true, "engine_volume" to 0.1f, "engine_parked_only" to false,
             "engine_allow_driving" to true, "engine_gears" to false, "engine_sync_auto" to false,
             "engine_sync_ms" to 90f, "engine_choice" to 3, "adapter_id" to "id", "adapter_kind" to "BLE",

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun BoxScope.DashboardControls(
     reading: ClusterReading,
-    sound: SoundStatus,
+    pose: ClusterPose,
     landscape: Boolean,
     alpha: Float,
     podAlpha: Float,
@@ -29,17 +29,19 @@ internal fun BoxScope.DashboardControls(
     // The buttons stand on whatever is below them, so a taller urgent bar lifts them instead of covering them.
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         Row(fade.fillMaxWidth().padding(horizontal = 8.dp)) {
-            if (landscape) ConnectButton(reading, actions) else SoundButton(sound, actions)
+            // On its side the dial is on the left, so both stand under the driving info.
+            if (!landscape) SoundButton(pose.sound, actions)
             Spacer(Modifier.weight(1f))
-            if (landscape) SoundButton(sound, actions) else ConnectButton(reading, actions)
+            ConnectButton(reading, actions)
+            if (landscape) SoundButton(pose.sound, actions)
         }
         val urgent = reading.urgent
         if (urgent != null) {
-            // It takes the place of the power bar in portrait, and of the clock line in landscape.
+            // It takes the place of the clock panel in portrait, and of the clock line in landscape.
             val spot = Modifier.fillMaxWidth().then(if (landscape) Modifier else Modifier.heightIn(min = PodHeight))
             UrgentBanner(urgent, slim = landscape, spot.then(fade)) { actions.onMenu?.invoke(ClusterMenu.ALERTS) }
         } else if (!landscape) {
-            PowerPod(reading, Modifier.fillMaxWidth().height(PodHeight).graphicsLayer { this.alpha = podAlpha })
+            InfoPod(reading, pose.info, actions, Modifier.fillMaxWidth().height(PodHeight).graphicsLayer { this.alpha = podAlpha })
         }
         // The clock line has its own place.
         if (!landscape || urgent == null) Spacer(Modifier.height(StripHeight))

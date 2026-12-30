@@ -17,13 +17,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-/** Clock and temperatures at the foot of the screen. */
+/** Engine and inverter at the foot of the screen, with the clock while nothing else shows it. */
 @Composable
-internal fun BottomStrip(reading: ClusterReading, modifier: Modifier) {
+internal fun BottomStrip(reading: ClusterReading, showClock: Boolean, modifier: Modifier) {
     Box(modifier.fillMaxWidth().height(StripHeight).padding(horizontal = 20.dp)) {
-        // The car does not report outdoor temperature, so a live drive leaves it out.
-        reading.outsideC?.let { StripValue("OUT", "${it.roundToInt()}°C", Modifier.align(Alignment.CenterStart)) }
-        StripValue("", reading.clock, Modifier.align(Alignment.Center))
+        StripValue("ENGINE", if (!reading.rpmKnown) "—" else if (reading.ev) "Off" else "On", Modifier.align(Alignment.CenterStart))
+        if (showClock) StripValue("", reading.clock, Modifier.align(Alignment.Center))
         // The app only reads it while a hybrid page is open. After that a lost answer leaves a dash.
         if (rememberLast(reading.connected to reading.demo, reading.inverterC) != null) {
             Row(Modifier.align(Alignment.CenterEnd)) {

@@ -5,6 +5,7 @@ import dev.is300h.obd.audio.AudioStage
 import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.EngineSoundPlayer
 import dev.is300h.obd.audio.NativeEngineSound
+import dev.is300h.obd.lfa.InfoPage
 import dev.is300h.obd.store.AndroidStore
 import dev.is300h.obd.store.CarTestFiles
 import dev.is300h.obd.ui.CarChecks
@@ -18,6 +19,7 @@ internal fun initialUiState(context: Context, store: AndroidStore) = ObdUiState(
     autoStart = store.autoStart,
     lfaCluster = store.lfaCluster,
     lfaSport = store.lfaSport,
+    dialInfo = InfoPage.entries.find { it.name == store.dialInfo } ?: InfoPage.TRIP,
     engineSound = store.engineSound,
     engineVolume = store.engineVolume,
     engineParkedOnly = store.engineParkedOnly,

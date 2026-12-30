@@ -7,6 +7,7 @@ import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.connection.DiscoveredDevice
 import dev.is300h.obd.health.BatteryHealthReport
 import dev.is300h.obd.health.HealthReportCodec
+import dev.is300h.obd.lfa.InfoPage
 import dev.is300h.obd.runtime.ObdRuntime
 import dev.is300h.obd.vehicle.VehicleProfile
 import java.io.File
@@ -33,6 +34,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun shareFile(file: File, mime: String) = runtime.log.shareFile(file, mime)
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
     fun setLfaCluster(enabled: Boolean) = runtime.display.setLfaCluster(enabled)
+    fun setDialInfo(page: InfoPage) = runtime.display.setDialInfo(page)
     fun setLfaSport(enabled: Boolean) = runtime.display.setLfaSport(enabled)
 
     var lfaStartupPlayed: Boolean = false

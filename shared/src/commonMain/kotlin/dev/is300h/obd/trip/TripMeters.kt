@@ -1,5 +1,6 @@
 package dev.is300h.obd.trip
 
+import dev.is300h.obd.fuel.FuelCost
 import kotlin.math.abs
 
 /** Fuel used so far, from the fuel rate or, without one, from the air flow. */
@@ -16,9 +17,7 @@ internal class FuelMeter {
                 source = "015E fuel rate"
             }
             sample.mafGps != null -> {
-                // Gasoline: ~14.7 AFR, density ~0.745 kg/L. Estimate only.
-                val litersPerHour = (sample.mafGps * 3600.0) / (14.7 * 745.0)
-                liters += litersPerHour * hours
+                liters += FuelCost.litersPerHour(sample.mafGps) * hours
                 if (source == NO_SOURCE) source = "0110 MAF estimate"
             }
         }

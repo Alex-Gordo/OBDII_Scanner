@@ -6,7 +6,7 @@ The other pages share its look. The same five tabs lead to all of them: **Dial**
 
 ## Getting to a car
 
-Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above the power bar opens the adapter list with one tap. Once connected, the app returns to the dial by itself. If the link drops, it says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
+Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above the clock panel, or under it when the phone lies on its side, opens the adapter list with one tap. Once connected, the app returns to the dial by itself. If the link drops, it says **Not connected** and every value shows `—`. The demo does not come back over a real drive.
 
 **SOUND** beside it switches the [engine sound](ENGINE_SOUND.md) and says what it does now. A long press opens its settings. Both look like the other small readouts, without a box, but react to a touch within 48 dp.
 
@@ -15,10 +15,24 @@ Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above t
 - **Dial:** 0–8 ×1000 r/min, 0 at the lower left, 4 at the top, 8 at the lower right. The speed sits in the middle. Below 400 r/min the mode reads EV.
 - **Trail:** blue at low revs, then amber, then red. It lags behind a fast needle and an electric streak fills the gap. The bezel glows red near the redline, and faintly when a warning lamp is lit.
 - **Side gauges:** coolant and fuel on the left, hybrid battery and 12 V on the right.
-- **Portrait only:** a charge / eco / power bar at the foot.
+- **Clock and driving info:** see below. In portrait they share the panel at the foot. When the phone lies on its side, the dial moves left and they stand on its right.
+- **Bottom line:** whether the engine runs, and the inverter temperature. It also shows the time while a details page or the urgent banner hides the clock.
 - **Sport** (Tools → Settings, or the details beside the dial) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
-The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. Odometer and outdoor temperature are hidden on a connected car, because it does not report them. The inverter temperature appears after the car first answers it, and a lost answer then leaves a dash.
+The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. The odometer is hidden on a connected car, because it does not report it. The inverter temperature appears after the car first answers it, and a lost answer then leaves a dash.
+
+## Clock and driving info
+
+The clock is the phone's. A tap on the panel goes to the next page, and the app remembers the last one (`dial_info`):
+
+| Page | Shows |
+| --- | --- |
+| This trip | distance, time, and average speed including stops |
+| Fuel, L/100 km | use now, use on this trip, and the estimated cost at the price in Settings |
+| Electric drive | the share and distance driven with the engine off |
+| Power now | the charge / eco / power bar, from the hybrid battery's power |
+
+Fuel use comes from the car's fuel rate or, without one, from the air flow, which is an estimate. **Now** shows `—` below 5 km/h, because use per distance has no meaning at a standstill. Fuel use and average speed of the trip appear after the first 200 m.
 
 ## Getting around
 
@@ -54,7 +68,7 @@ One alert lights only its own lamp.
 
 ## Urgent banner
 
-A red bar with a few words appears on the dashboard while a reading is dangerous: engine coolant from 105 °C, inverter from 110 °C, hybrid battery from 50 °C, or a low 12 V battery on the move. It takes the place of the power bar in portrait and of the clock line in landscape. A tap opens the alerts. The most dangerous problem is shown first, and the bar goes away when the reading is normal again. Trouble codes do not use the bar, because a code can stay stored long after its fault. The rules are in `shared/.../alerts/AlertRules.kt`, which the phone notifications use too.
+A red bar with a few words appears on the dashboard while a reading is dangerous: engine coolant from 105 °C, inverter from 110 °C, hybrid battery from 50 °C, or a low 12 V battery on the move. It takes the place of the clock panel in portrait and of the clock line in landscape. A tap opens the alerts. The most dangerous problem is shown first, and the bar goes away when the reading is normal again. Trouble codes do not use the bar, because a code can stay stored long after its fault. The rules are in `shared/.../alerts/AlertRules.kt`, which the phone notifications use too.
 
 ## Motion
 
@@ -76,6 +90,7 @@ To save power, the bezel and scale are painted once and reused. Only the two lay
 | `app/.../ui/ClusterMotion.kt`, `NeedleMotion.kt` | Start-up, menu slide, needle and trail |
 | `app/.../lfa/LfaCluster.kt` | Puts the layers together |
 | `app/.../lfa/Dial*.kt` | Bezel, scale, trail, streak, needle, readouts, and position |
+| `app/.../lfa/Info*.kt` | The clock and the driving info |
 | `app/.../lfa/Menu*.kt` | The details beside the dial |
 | `shared/.../cluster/Lfa*.kt` | Scale, start-up, slide, and light maths |
 

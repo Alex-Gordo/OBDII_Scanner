@@ -46,7 +46,7 @@ fun LfaHost(
     val clock by rememberClock()
     val seconds by rememberDemoSeconds(demo)
 
-    val base = if (demo) demoReading(seconds).withOwnSound(state) else liveReading(state, clock)
+    val base = (if (demo) demoReading(seconds).withOwnSound(state) else liveReading(state, clock)).copy(clock = clock, date = deviceDate(clock))
     val reading = state.engineDemoRpm?.let { base.copy(rpm = it, rpmKnown = true) } ?: base
     val geared = state.engineGearsPlaying && startup >= 1f
     val needle = rememberNeedle(LfaStartup.needleRpm(startup, reading.rpm), if (geared) viewModel::simulatedRev else null)
@@ -62,7 +62,7 @@ fun LfaHost(
         // The same tabs as on every page, at the same place, so the dial needs no menu button.
         WithTabs(onDial = { menu = ClusterMenu.DASHBOARD }, onPage = onPage) { LfaCluster(
             reading = withGear(reading, state, needle.gear),
-            pose = ClusterPose(startup, slide, menu, state.lfaSport, soundStatus(state, reading)),
+            pose = ClusterPose(startup, slide, menu, state.lfaSport, soundStatus(state, reading), state.dialInfo),
             needle = needle,
             modifier = Modifier.fillMaxSize(),
             actions = ClusterActions(
@@ -76,6 +76,7 @@ fun LfaHost(
                 onSensors = onSensors,
                 onCarTest = onCarTest,
                 onSport = viewModel::setLfaSport,
+                onInfo = viewModel::setDialInfo,
                 onSound = viewModel::setEngineSound,
                 settingsExtra = {
                     EngineSoundPanel(state, viewModel)

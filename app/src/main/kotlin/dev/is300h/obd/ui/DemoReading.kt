@@ -1,8 +1,12 @@
 package dev.is300h.obd.ui
 
+import dev.is300h.obd.fuel.FuelCost
 import dev.is300h.obd.lfa.ClusterReading
 
 private const val LOOP_SEC = 26f
+
+/** Litres per hour for each r/min of the made-up engine. */
+private const val DEMO_LPH_PER_RPM = 0.0015
 
 /** Seconds and km/h: electric pull-away, hard acceleration, cruise, brake to a stop. No jumps, so gears can follow it. */
 private val SPEED = listOf(0f to 0f, 2f to 0f, 5f to 24f, 9f to 66f, 14f to 104f, 17f to 104f, 24f to 0f, LOOP_SEC to 0f)
@@ -23,6 +27,7 @@ internal fun demoReading(t: Float): ClusterReading {
         rpm = rpm,
         speedKmh = speed,
         packKw = kw,
+        fuelNow = FuelCost.litersPer100Km(rpm * DEMO_LPH_PER_RPM, null, speed.toInt())?.toFloat(),
         gear = if (speed < 1f) "P" else "D",
         connected = true,
         demo = true,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,16 +75,21 @@ private fun BoxWithConstraintsScope.ClusterLayers(reading: ClusterReading, pose:
     }
 
     if (reveal > 0.02f) {
-        val gauges = gaugeLayout(landscape, settled)
+        val gauges = gaugeLayout(landscape, settled, room = (place.center.x - with(density) { 62.dp.toPx() }) / place.radius)
         SideGauges(reading, place.center, place.radius, gauges, reveal)
     }
 
-    // The portrait dashboard already names the mode in the pod below.
+    // The portrait dashboard leaves the mode out, so the speed stands alone.
     MovingDial(reading, pose, needle, place, showMode = landscape || settled > 0.5f, menuOpen, actions)
 
     if (reveal > 0.02f) {
         WarningLamps(reading, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 18.dp).graphicsLayer { alpha = reveal })
-        BottomStrip(reading, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal })
-        if (!menuOpen) DashboardControls(reading, pose.sound, landscape, reveal, reveal * (1f - settled), actions)
+        val clockShown = if (landscape) !menuOpen else !menuOpen && reading.urgent == null
+        BottomStrip(reading, showClock = !clockShown, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal })
+        if (!menuOpen && landscape) {
+            val info = Modifier.offset(y = -StripHeight / 2).padding(end = InfoMargin).width(infoWidth(maxWidth))
+            InfoColumn(reading, pose.info, actions, info.align(Alignment.CenterEnd).graphicsLayer { alpha = reveal * (1f - settled) })
+        }
+        if (!menuOpen) DashboardControls(reading, pose, landscape, reveal, reveal * (1f - settled), actions)
     }
 }

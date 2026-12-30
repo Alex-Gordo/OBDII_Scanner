@@ -39,11 +39,17 @@ data class ClusterReading(
     val tripKm: Float? = 18.4f,
     val tripMin: Int? = 22,
     val consumption: Float? = 6.1f,
+    val avgKmh: Float? = 50f,
+    /** Litres per 100 km at this moment. Unknown at a standstill. */
+    val fuelNow: Float? = 2.8f,
+    val tripCost: Float? = 9f,
+    /** Distance of this trip with the engine off. */
+    val evKm: Float? = 7.5f,
     val odometerKm: Float? = 18_420f,
     val fuelPct: Float? = 62f,
-    val outsideC: Float? = 22f,
     val inverterC: Float? = 41f,
     val clock: String = "19:52",
+    val date: String = "Tue 29 Dec",
     val gear: String = "D",
     val connected: Boolean = true,
     val demo: Boolean = true,
@@ -69,4 +75,5 @@ data class ClusterPose(
     /** Sport heats the trail and the halo earlier. */
     val sport: Boolean = false,
     val sound: SoundStatus = SoundStatus.OFF,
+    val info: InfoPage = InfoPage.TRIP,
 )

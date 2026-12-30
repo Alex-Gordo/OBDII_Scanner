@@ -3,6 +3,7 @@ package dev.is300h.obd.ui
 import dev.is300h.obd.alerts.AlertGuide
 import dev.is300h.obd.alerts.AlertKind
 import dev.is300h.obd.alerts.AlertRules
+import dev.is300h.obd.fuel.FuelCost
 import dev.is300h.obd.lfa.ClusterReading
 
 /** Live values for the dial. Anything the car did not answer stays null and shows as "—". */
@@ -36,9 +37,14 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         consumption = state.tripLive?.let { trip ->
             if (trip.fuelKnown && trip.distanceKm > 0.2) (trip.fuelLiters / trip.distanceKm * 100.0).toFloat() else null
         },
+        avgKmh = state.tripLive?.let { trip ->
+            if (trip.distanceKm > 0.2 && trip.durationMs > 0) (trip.distanceKm / trip.durationMs * 3_600_000.0).toFloat() else null
+        },
+        fuelNow = FuelCost.litersPer100Km(live.fuelRateLph, live.mafGps, live.speedKmh)?.toFloat(),
+        tripCost = state.tripLive?.takeIf { it.fuelKnown }?.fuelCostIls?.toFloat(),
+        evKm = state.tripLive?.engineOffKm?.toFloat(),
         odometerKm = null,
         fuelPct = live.fuelLevelPct?.toFloat(),
-        outsideC = null,
         inverterC = hybrid.inverterCoolantC?.toFloat(),
         clock = clock,
         // The car is not asked for its gear. Moving reads as drive; at a stop P, N, and D look the same.

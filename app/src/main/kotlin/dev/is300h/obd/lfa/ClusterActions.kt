@@ -16,6 +16,8 @@ class ClusterActions(
     val onSport: ((Boolean) -> Unit)? = null,
     /** Switches the engine sound. */
     val onSound: ((Boolean) -> Unit)? = null,
+    /** Shows another page of the driving info. */
+    val onInfo: ((InfoPage) -> Unit)? = null,
     /** Extra controls shown inside the open Settings row. */
     val settingsExtra: (@Composable () -> Unit)? = null,
 )

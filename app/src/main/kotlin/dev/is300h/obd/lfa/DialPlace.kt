@@ -2,15 +2,24 @@ package dev.is300h.obd.lfa
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
 
 internal val StripHeight = 34.dp
 
-internal val PodHeight = 104.dp
+internal val PodHeight = 124.dp
 
 internal const val MENU_WIDTH = 0.46f
+
+/** Room for the clock and the driving info on the right of the landscape dashboard. */
+internal fun infoWidth(width: Dp): Dp = (width * 0.29f).coerceIn(140.dp, 250.dp)
+
+/** Between the driving info and the edge of the screen, and between it and the gauges. */
+internal val InfoMargin = 20.dp
+private val InfoGap = 14.dp
 
 /** Dial centre and bezel radius in pixels. Shared with the pixel test. */
 internal data class DialPlace(val center: Offset, val radius: Float)
@@ -25,20 +34,21 @@ internal fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /**
  * Where the dial sits for a menu slide of 0 (dashboard) to 1 (menu open).
- * Landscape slides it right of the panel; portrait lifts it above the drawer.
+ * Landscape keeps it left of the driving info and slides it right of the panel; portrait lifts it above the drawer.
  */
 internal fun dialPlace(width: Float, height: Float, slide: Float, density: Density): DialPlace = with(density) {
     val strip = StripHeight.toPx()
     val h = height - strip
     val settled = slide.coerceIn(0f, 1f)
     if (width > height) {
-        val rest = h * 0.465f
+        val room = width - (infoWidth(width.toDp()) + InfoMargin + InfoGap).toPx()
         val panel = width * MENU_WIDTH
         // Side gauges and their labels need this much room on each side of the bezel.
         val label = 62.dp.toPx()
+        val rest = min(h * 0.465f, max((room - 2f * label) / 2f / 1.16f, h * 0.18f))
         val open = min(h * 0.415f, max((width - panel - 2f * label) / 2f / 1.16f, h * 0.18f))
         DialPlace(
-            Offset(mix(width / 2f, panel + (width - panel) / 2f + 4.dp.toPx(), slide), h * 0.505f),
+            Offset(mix(room / 2f, panel + (width - panel) / 2f + 4.dp.toPx(), slide.coerceAtLeast(-0.03f)), h * 0.505f),
             mix(rest, open, settled),
         )
     } else {
@@ -56,10 +66,10 @@ internal fun dialPlace(width: Float, height: Float, slide: Float, density: Densi
     }
 }
 
-/** The arcs hug the bezel in portrait and beside an open menu, and stand off it on the wide dashboard. */
-internal fun gaugeLayout(landscape: Boolean, settled: Float): GaugeLayout =
+/** The arcs hug the bezel in portrait and beside an open menu, and stand off it on a dashboard with [room] for it. */
+internal fun gaugeLayout(landscape: Boolean, settled: Float, room: Float): GaugeLayout =
     if (landscape) {
-        GaugeLayout(arcRadius = mix(1.30f, 1.10f, settled), offset = mix(4f, 5f, settled), sweep = mix(28f, 30f, settled))
+        GaugeLayout(arcRadius = mix(room.coerceIn(1.10f, 1.30f), 1.10f, settled), offset = mix(4f, 5f, settled), sweep = mix(28f, 30f, settled))
     } else {
         GaugeLayout(arcRadius = 1.09f, offset = 28f, sweep = 28f)
     }
