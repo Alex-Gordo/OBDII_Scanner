@@ -46,8 +46,8 @@ class KeepScreenOnTest : AppUiTest() {
         val car = ObdUiState(connectedName = "Veepeak")
         assertTrue(car.dialNeedsScreen)
         assertFalse(car.copy(carOff = true).dialNeedsScreen)
-        assertTrue("a lost link that comes back", ObdUiState(linkLost = true, reconnecting = true).dialNeedsScreen)
-        assertFalse("a link that is gone", ObdUiState(linkLost = true).dialNeedsScreen)
+        assertTrue("a lost link that comes back", ObdUiState(linkLost = true, driveMayGoOn = true).dialNeedsScreen)
+        assertFalse("a link that is gone", ObdUiState(linkLost = true, reconnecting = true, connecting = true).dialNeedsScreen)
     }
 
     @Test

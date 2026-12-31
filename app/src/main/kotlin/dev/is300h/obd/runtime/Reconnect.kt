@@ -27,11 +27,11 @@ internal class Reconnect(
         if (job?.isActive == true) return
         if (!allowed) return letGo()
         job = core.scope.launch {
-            core.state.update { it.copy(reconnecting = true) }
+            core.state.update { it.copy(reconnecting = true, driveMayGoOn = keeper.waitsForLink) }
             try {
                 tryAgain()
             } finally {
-                core.state.update { it.copy(reconnecting = false) }
+                core.state.update { it.copy(reconnecting = false, driveMayGoOn = false) }
             }
             if (core.link.session != null) return@launch
             letGo()
@@ -57,6 +57,7 @@ internal class Reconnect(
     /** Nothing waits for the adapter any more, except perhaps a recording. */
     private fun letGo() {
         if (keeper.active) keeper.end(keepService = recording())
+        core.state.update { it.copy(driveMayGoOn = false) }
     }
 
     fun cancel() {

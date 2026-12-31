@@ -19,7 +19,7 @@ Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above t
 - **Bottom line:** whether the engine runs, and the inverter temperature. It also shows the time while a details page or the urgent banner hides the clock.
 - **Sport** (Tools → Settings, or the details beside the dial) turns the trail and glow hot earlier. The choice is stored as `lfa_sport`.
 
-The screen stays on while the dial shows a car that is on, or waits for a lost adapter (`keep_screen_on`, on by default, in **Tools → Settings**). During the demo drive before the first car, and with the car off, the phone goes dark as usual.
+The screen stays on while the dial shows a car that is on, or waits up to 15 minutes for a lost adapter (`keep_screen_on`, on by default, in **Tools → Settings**). During the demo drive before the first car, and with the car off, the phone goes dark as usual.
 
 The app does not ask the car for its gear. The box shows `D` while the car moves and `—` at a standstill. While the [simulated gears](ENGINE_SOUND.md) are playing it adds their number, such as `D3`, and the needle follows them. A value the car does not answer shows `—`. The odometer is hidden on a connected car, because it does not report it. The inverter temperature appears after the car first answers it, and a lost answer then leaves a dash.
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.is300h.obd.LexusObdApp
 import dev.is300h.obd.MainActivity
+import dev.is300h.obd.runtime.ObdRuntime
 import dev.is300h.obd.runtime.runFor
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -16,11 +17,15 @@ import org.robolectric.RobolectricTestRunner
 
 /** Drives the real activity on the JVM, with the demo adapter as the car. */
 @RunWith(RobolectricTestRunner::class)
-abstract class AppUiTest {
+abstract class AppUiTest(now: (() -> Long)? = null) {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    protected val runtime = ApplicationProvider.getApplicationContext<LexusObdApp>().runtime
+    // A test about the length of something gives the simulated clock, or a slow computer can change its result.
+    protected val runtime = ApplicationProvider.getApplicationContext<LexusObdApp>().let { app ->
+        if (now != null) app.runtime = ObdRuntime(app, now = now)
+        app.runtime
+    }
     protected val state get() = runtime.state.value
 
     init {

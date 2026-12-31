@@ -15,8 +15,12 @@ internal fun KeepScreenOn() {
 }
 
 /**
- * The dial has something to show. The made-up drive before the first car and a car that is off do not count,
- * so a phone that was left on the dial still goes dark.
+ * The dial has something to show. The made-up drive before the first car, a car that is off, and a link that
+ * was lost long ago do not count, so a phone that was left on the dial still goes dark. Auto-start goes on trying without end.
  */
 internal val ObdUiState.dialNeedsScreen: Boolean
-    get() = keepScreenOn && (waitingForCar || (connectedName != null && !carOff))
+    get() = keepScreenOn && when {
+        linkLost -> driveMayGoOn
+        connectedName != null -> !carOff
+        else -> connecting
+    }
