@@ -10,14 +10,14 @@ An Android app that shows live data and checks faults on Lexus hybrids, through 
 
 ## Screenshots
 
-All pictures show demo mode, so the numbers are made up.
+The dial and the hybrid system play as short videos. Everything here shows demo mode, so the numbers are made up.
 
-![The dial with the phone sideways: engine speed, road speed, clock and trip](docs/screenshots/dial-landscape.png)
+![The dial with the phone sideways: engine speed, road speed, clock and trip](docs/screenshots/dial-landscape.webp)
 
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/dial.png" alt="The dial with the phone upright"><br><b>The dial</b></td>
-    <td align="center" width="33%"><img src="docs/screenshots/hybrid-system.png" alt="A drawing of the car with the power flow between battery, motors, engine and wheels"><br><b>Hybrid system</b></td>
+    <td align="center" width="33%"><img src="docs/screenshots/hybrid-system.webp" alt="A drawing of the car with the power flow between battery, motors, engine and wheels"><br><b>Hybrid system</b></td>
     <td align="center" width="33%"><img src="docs/screenshots/hybrid-battery.png" alt="Charge, power, voltages and temperatures of the hybrid battery"><br><b>Hybrid battery</b></td>
   </tr>
   <tr>
