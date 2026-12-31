@@ -13,6 +13,11 @@ internal class DisplaySettings(core: RuntimeCore) {
         _state.update { it.copy(lfaCluster = enabled) }
     }
 
+    fun setKeepScreenOn(enabled: Boolean) {
+        store.keepScreenOn = enabled
+        _state.update { it.copy(keepScreenOn = enabled) }
+    }
+
     fun setLfaSport(enabled: Boolean) {
         store.lfaSport = enabled
         _state.update { it.copy(lfaSport = enabled) }

@@ -75,7 +75,7 @@ internal fun StatsRecords(stats: DrivingStats) = StatsCard("Records") {
 @Composable
 internal fun StatsNotes() = Hint(
     "Only trips made with the app connected are counted. A trip is added when it ends. Fuel can be off by 5 to 15%. " +
-        "km/h/s is the change of speed in one second, averaged over about three, so it is a rough value. These numbers have not been checked on a real car yet.",
+        "km/h/s is the change of speed in one second, averaged over about three, so it is a rough value. Tools → Settings has a backup. These numbers have not been checked on a real car yet.",
 )
 
 @Composable

@@ -52,6 +52,7 @@ class ObdRuntime(
     internal val log = SessionLog(core)
     internal val scan = ScanControl(core)
     internal val display = DisplaySettings(core)
+    internal val backup = BackupControl(core, engineSettings, cabin)
     internal val terminal = TerminalControl(core)
     internal val explorer = ExplorerControl(core)
     private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, selfTests, carTest, reports, RestingVoltageControl(core, alerts))

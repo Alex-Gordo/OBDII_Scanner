@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,6 +20,7 @@ import dev.is300h.obd.cartest.ProbeResult
 import dev.is300h.obd.lfa.Hint
 import dev.is300h.obd.lfa.LocalClusterFont
 import dev.is300h.obd.ui.CarTestState
+import dev.is300h.obd.ui.KeepScreenOn
 import dev.is300h.obd.ui.kit.DialButton
 import dev.is300h.obd.ui.kit.PanelCard
 import dev.is300h.obd.ui.time
@@ -40,17 +39,8 @@ internal fun CarTestProgress(test: CarTestState, onStop: () -> Unit) {
         Text(text)
         Hint((if (test.demo) "Demo car, simulated · " else "") + "${test.carName} · ${test.elapsedMs / 60_000} min · ${test.recorded} answers saved")
     }
+    // A dark screen would hide the moment when the drive can begin.
     if (test.step == CarTestStep.ASKING) KeepScreenOn()
-}
-
-/** A dark screen would hide the moment when the drive can begin. */
-@Composable
-private fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
 }
 
 private fun advice(test: CarTestState): Pair<String, String> = when {

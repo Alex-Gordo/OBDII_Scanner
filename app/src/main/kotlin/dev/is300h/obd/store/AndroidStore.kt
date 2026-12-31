@@ -23,6 +23,7 @@ class AndroidStore(context: Context) {
 
     /** New key on purpose: an "off" saved for the old optional cluster must not hide the new dial. */
     var lfaCluster by prefs.boolean("open_on_dial", true)
+    var keepScreenOn by prefs.boolean("keep_screen_on", true)
     var lfaSport by prefs.boolean("lfa_sport", false)
     var dialInfo by prefs.string("dial_info", "TRIP")
 
@@ -53,6 +54,16 @@ class AndroidStore(context: Context) {
     )
     private val resting = CsvFile(
         File(root, "battery12v.csv"), RestingVoltageCodec::header, RestingVoltageCodec::encode, RestingVoltageCodec::decode,
+    )
+
+    internal val backup = StoreBackup(
+        SettingsBackup(prefs),
+        listOf(
+            BackupList("trips", "trip", "trips", trips, { it.startedMs }, { it.id }),
+            BackupList("health", "battery test", "battery tests", health, { it.timestampMs }, { it.id }),
+            BackupList("battery12v", "12 V reading", "12 V readings", resting, { it.timestampMs }, { it.timestampMs to it.profileId }),
+            BackupList("audio", "sound measurement", "sound measurements", audio, { it.timestampMs }, { it.id }),
+        ),
     )
 
     fun saveResting(reading: RestingVoltage) = resting.append(reading)

@@ -32,6 +32,10 @@ private const val NOTE_STAYS_MS = 8_000L
 internal val ObdUiState.waitingForCar: Boolean
     get() = connecting || (linkLost && reconnecting)
 
+/** No connection is open or on its way, so no trip is running and nothing uses the settings. */
+internal val ObdUiState.canRestore: Boolean
+    get() = connectedName == null && !waitingForCar
+
 /**
  * What just happened, such as a saved file or a failed reading. It leaves by itself or with a tap.
  * The header already names a good connection and a running try, and the Connect page shows the message all the time.

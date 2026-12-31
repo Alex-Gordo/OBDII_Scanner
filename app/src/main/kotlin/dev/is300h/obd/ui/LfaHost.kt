@@ -56,6 +56,7 @@ fun LfaHost(
         if (wanted) viewModel.setScreen(AppScreen.HYBRID)
     }
     EngineSoundFeed(reading, state, viewModel)
+    if (state.dialNeedsScreen) KeepScreenOn()
     BackHandler(enabled = menu != ClusterMenu.DASHBOARD) { menu = ClusterMenu.DASHBOARD }
 
     CompositionLocalProvider(LocalClusterFont provides ClusterFont) {
