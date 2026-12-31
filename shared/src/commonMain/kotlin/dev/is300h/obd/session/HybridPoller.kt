@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 class HybridPoller(
     private val session: Elm327Session,
     private val profile: VehicleProfile,
+    private val silent: SilentQueries = SilentQueries(),
 ) {
     /**
      * Without [includePowertrain], only the powertrain readings that alerts depend on are read.
@@ -33,7 +34,16 @@ class HybridPoller(
         SlowReadings.keep(pollLocked(fast), slowFrom, slow.map { it.id }, all.map { it.id })
     }
 
+    /** Leaves out what this car never answers, but still lists it as silent. */
     private suspend fun pollLocked(queries: List<HybridQuery>): HybridSnapshot {
+        val asked = silent.worthAsking(queries)
+        val read = ask(asked).also { silent.learn(asked, it) }
+        if (asked.size == queries.size) return read
+        // The status list keeps the order of the profile.
+        return read.copy(pidStatus = queries.associate { it.id to (read.pidStatus[it.id] ?: NO_RESPONSE) })
+    }
+
+    private suspend fun ask(queries: List<HybridQuery>): HybridSnapshot {
         if (!profile.hybridSupported) {
             return HybridSnapshot(notes = listOf("This profile has no hybrid battery PIDs."))
         }
@@ -71,7 +81,7 @@ class HybridPoller(
         }
         if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) {
             return HybridSnapshot(
-                pidStatus = mapOf(query.id to "no response"),
+                pidStatus = mapOf(query.id to NO_RESPONSE),
                 raw = mapOf(query.id to raw),
             )
         }
@@ -91,8 +101,12 @@ class HybridPoller(
             request = query.request,
         )
         if (payload == null) {
-            return HybridSnapshot(pidStatus = mapOf(query.id to "no response"))
+            return HybridSnapshot(pidStatus = mapOf(query.id to NO_RESPONSE))
         }
         return HybridQueryDecoder.decode(query, payload, profile.blockStyle)
+    }
+
+    internal companion object {
+        const val NO_RESPONSE = "no response"
     }
 }

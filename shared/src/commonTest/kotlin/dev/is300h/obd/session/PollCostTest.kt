@@ -56,9 +56,9 @@ class PollCostTest {
 
     @Test
     fun theEsAsksEachOfItsThreeEcusOnlyOnce() {
-        // 11 readings, 15 to select three ECUs, 11 hybrid queries, 4 inverter temperatures, 3 to restore.
-        assertEquals(44, commandsInSecondCycle(withHybrid = true, VehicleProfiles.ES_300H_2019))
+        // 11 readings, 11 to select three ECUs, 11 hybrid queries, 4 inverter temperatures, 3 to restore.
+        assertEquals(40, commandsInSecondCycle(withHybrid = true, VehicleProfiles.ES_300H_2019))
         // 12 more powertrain queries, and no other change of ECU.
-        assertEquals(56, commandsInSecondCycle(withHybrid = true, VehicleProfiles.ES_300H_2019, powertrain = true))
+        assertEquals(52, commandsInSecondCycle(withHybrid = true, VehicleProfiles.ES_300H_2019, powertrain = true))
     }
 }

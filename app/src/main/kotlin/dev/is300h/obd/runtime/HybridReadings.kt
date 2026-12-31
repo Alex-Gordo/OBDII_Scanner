@@ -4,6 +4,7 @@ import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.session.HybridPoller
 import dev.is300h.obd.session.HybridSchedule
+import dev.is300h.obd.session.SilentQueries
 import dev.is300h.obd.session.StandardReader
 import dev.is300h.obd.ui.AppScreen
 
@@ -12,6 +13,7 @@ internal class HybridReadings(core: RuntimeCore, private val session: Elm327Sess
     private val _state = core.state
     private val hybridSchedule = HybridSchedule()
     private val slowSchedule = HybridSchedule()
+    private val silent = SilentQueries()
 
     class Reading(val hybrid: HybridSnapshot, val isNew: Boolean)
 
@@ -38,6 +40,6 @@ internal class HybridReadings(core: RuntimeCore, private val session: Elm327Sess
         if (!hybridSchedule.due(everyReading || everyCycles == 1, screen, everyCycles)) return Reading(_state.value.hybrid, isNew = false)
         val readAll = slowSchedule.due(everyReading || (followDrive && !reader.faster), screen to _state.value.profile.id)
         val slowFrom = _state.value.hybrid.takeUnless { readAll }
-        return Reading(HybridPoller(session, _state.value.profile).poll(includePowertrain, slowFrom), isNew = true)
+        return Reading(HybridPoller(session, _state.value.profile, silent).poll(includePowertrain, slowFrom), isNew = true)
     }
 }

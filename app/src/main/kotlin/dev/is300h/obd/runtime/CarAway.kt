@@ -31,6 +31,7 @@ internal class CarAway(private val core: RuntimeCore, private val session: Elm32
         if (parts.carTest.runs || !isOff()) return
         parts.health.stopUnfinished()
         parts.trips.finish(endedMs = heardAtMs)
+        core.keeper.carWentOff()
         core.state.update { it.withoutLiveReadings().copy(carOff = true, status = "The car is off. Waiting until it is on again.") }
         CarSleep(session).waitUntilAwake()
         silentCycles = 0

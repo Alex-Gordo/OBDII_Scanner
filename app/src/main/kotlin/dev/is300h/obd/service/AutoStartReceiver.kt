@@ -39,8 +39,8 @@ class AutoStartReceiver : BroadcastReceiver() {
         if (!match) return
         if (action == BluetoothDevice.ACTION_ACL_CONNECTED) {
             ObdForegroundService.start(context)
-        } else if (!app.runtime.carTest.needsLink) {
-            // A recording waits for the adapter to come back.
+        } else if (!app.runtime.carTest.needsLink && !app.runtime.keepsTrip) {
+            // A recording or a trip waits for the adapter to come back.
             ObdForegroundService.stop(context)
         }
     }

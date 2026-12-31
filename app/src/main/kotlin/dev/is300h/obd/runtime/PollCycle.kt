@@ -26,13 +26,14 @@ internal class PollCycle(private val core: RuntimeCore, private val session: Elm
     private val pace = LinkPace(core.now)
     private val sensors = SensorReadings(core, session)
     private val voltageTrend = VoltageTrend()
-    private var dtcTick = 0
-    private var codesAsked = false
+    private var rounds = 0
+    private var codesReadMs: Long? = null
 
     /** A battery test shows no tach, and needs its block voltages as often as possible. */
     private val showsTach: Boolean get() = parts.engine.foreground && !parts.health.runs
 
     suspend fun read() {
+        core.keeper.roundStarts()
         val screen = _state.value.screen
         val followDrive = parts.engine.followsDrive()
         var speedAtMs = core.now()
@@ -52,8 +53,7 @@ internal class PollCycle(private val core: RuntimeCore, private val session: Elm
         parts.trips.add(live, hybrid, packIsNew = reading.isNew, speedAtMs = speedAtMs)
         parts.trips.showLive()
         parts.log.append(live, hybrid)
-        dtcTick++
-        if (dtcTick % 8 == 0 || (screen == AppScreen.SENSORS && !codesAsked)) readDtcs()
+        if (codesDue(screen)) readDtcs()
         parts.alerts.evaluate(live, hybrid)
         sensors.read(screen)
         if (!core.link.isDemo && pace.hasSlowedDown(session)) core.link.transport?.requestFastLink()
@@ -70,8 +70,15 @@ internal class PollCycle(private val core: RuntimeCore, private val session: Elm
     /** Returns at once while the car is on, otherwise when it answers again. */
     suspend fun waitWhileCarIsOff() = away.waitIfOff()
 
+    /** The live readings come first. Codes change rarely, so after the first look once a minute is enough. */
+    private fun codesDue(screen: AppScreen): Boolean {
+        rounds++
+        val last = codesReadMs ?: return rounds >= FIRST_CODES_ROUND || screen == AppScreen.SENSORS
+        return core.now() - last >= CODES_EVERY_MS
+    }
+
     private suspend fun readDtcs() {
-        codesAsked = true
+        codesReadMs = core.now()
         val read = diag.readDtcs(_state.value.profile)
         val lightOn = diag.readLight()
         _state.update {
@@ -115,5 +122,10 @@ internal class PollCycle(private val core: RuntimeCore, private val session: Elm
             _state.update { it.copy(live = live) }
         }
         delay(pauseMs / (readings + 1))
+    }
+
+    private companion object {
+        const val FIRST_CODES_ROUND = 8
+        const val CODES_EVERY_MS = 60_000L
     }
 }

@@ -31,8 +31,8 @@ internal class StayAwake(private val core: RuntimeCore) {
         lock = null
         notice = null
         if (held.isHeld) held.release()
-        // Auto-start keeps the service for the trip log, so only its words change. Without an adapter there is no trip.
-        if (core.store.autoStart && core.link.session != null) show(ObdForegroundService.TRIP_NOTICE) else ObdForegroundService.stop(core.context)
+        // A trip may still need the service. Then only its words change.
+        if (core.keeper.active) show(ObdForegroundService.TRIP_NOTICE) else ObdForegroundService.stop(core.context)
     }
 
     private fun show(text: String) {

@@ -21,6 +21,9 @@ internal class ElmLink(private val transport: ObdTransport) {
     /** True while the adapter is known to ask every ECU. Any doubt clears it. */
     var functional = false
 
+    /** True while the adapter is known to use the flow control of [selectCommands]. Any doubt clears it. */
+    var ownFlow = false
+
     private val _traffic = MutableSharedFlow<TrafficLine>(extraBufferCapacity = 128)
     val traffic: SharedFlow<TrafficLine> = _traffic
 
@@ -30,6 +33,7 @@ internal class ElmLink(private val transport: ObdTransport) {
 
     suspend fun reset() {
         functional = false
+        ownFlow = false
         needsResync = false
         buffer.reset()
     }
@@ -42,6 +46,8 @@ internal class ElmLink(private val transport: ObdTransport) {
         }
         val wasFunctional = functional
         functional = false
+        val hadOwnFlow = ownFlow
+        ownFlow = false
         if (needsResync) resync()
         val waiter = buffer.expectReply()
         _traffic.emit(TrafficLine(Direction.TX, command))
@@ -74,6 +80,7 @@ internal class ElmLink(private val transport: ObdTransport) {
         // ATRV only reads the voltage. Any other adapter command may have changed the setup.
         val setupKept = !command.startsWith("AT", ignoreCase = true) || command.equals("ATRV", ignoreCase = true)
         functional = wasFunctional && setupKept && !raw.contains("ELM")
+        ownFlow = hadOwnFlow && keepsFlow(command) && !raw.contains("ELM")
         _traffic.emit(TrafficLine(Direction.RX, raw.replace("\r", "\n").trim()))
         raw
     }

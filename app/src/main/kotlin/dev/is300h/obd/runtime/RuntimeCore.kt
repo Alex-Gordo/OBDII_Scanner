@@ -28,6 +28,7 @@ internal class RuntimeCore(
     val now: () -> Long,
 ) {
     val link = AdapterLink()
+    val keeper = TripKeeper(this)
 
     fun reportFailure(what: String, error: Throwable) =
         state.update { it.copy(status = "$what: ${error.message}") }

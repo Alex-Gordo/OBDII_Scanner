@@ -21,7 +21,11 @@ class TripTracker(
     private var socEnd: Double? = null
 
     fun add(sample: TripSample) {
-        val dtMs = (sample.timestampMs - lastMs).coerceAtLeast(0)
+        val sinceLastMs = (sample.timestampMs - lastMs).coerceAtLeast(0)
+        // Android can pause the app. What the car did meanwhile is not known, and this sample says nothing about it.
+        val paused = sinceLastMs > MAX_GAP_MS
+        val dtMs = if (paused) 0 else sinceLastMs
+        if (paused) regen.skipTo(sample.timestampMs)
         lastMs = sample.timestampMs
         val hours = dtMs / 3_600_000.0
         val speed = sample.speedKmh ?: 0
@@ -71,6 +75,9 @@ class TripTracker(
 
     companion object {
         private const val ENGINE_OFF_RPM = 50.0
+
+        /** Longer than any round of readings, also with a slow adapter. */
+        private const val MAX_GAP_MS = 60_000L
 
         fun sampleFrom(
             nowMs: Long,

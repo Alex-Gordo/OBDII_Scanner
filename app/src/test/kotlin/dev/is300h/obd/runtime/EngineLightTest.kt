@@ -44,7 +44,7 @@ class EngineLightTest {
         connect()
         val asked = adapter.sent.count { it == "0101" }
         car.silentPids = setOf(0x01)
-        runFor(30_000)
+        runFor(65_000)
         assertTrue(adapter.sent.count { it == "0101" } > asked)
         assertFalse(lamp())
     }

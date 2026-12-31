@@ -30,7 +30,7 @@ private const val NOTE_STAYS_MS = 8_000L
 
 /** The app is trying to reach a car, now or again in a moment. */
 internal val ObdUiState.waitingForCar: Boolean
-    get() = connecting || (linkLost && (autoStart || checks.carTest.running))
+    get() = connecting || (linkLost && reconnecting)
 
 /**
  * What just happened, such as a saved file or a failed reading. It leaves by itself or with a tap.

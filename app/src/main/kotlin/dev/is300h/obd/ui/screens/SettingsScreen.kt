@@ -36,7 +36,7 @@ internal fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     SectionTitle("Fuel price")
     FuelPrice(state, viewModel)
     SectionTitle("Good to know")
-    Hint("Auto-start uses a connectedDevice foreground service and a notification while a trip is logged.")
+    Hint("While an adapter is connected, a notification shows that the trip is recorded, also with the screen off. If the connection drops, the app tries to get it back for 15 minutes.")
     Hint("Reverse-beep and cooling-fan force are write/customization commands on some Torque lists. This app stays read-only and does not send them.")
 }
 
