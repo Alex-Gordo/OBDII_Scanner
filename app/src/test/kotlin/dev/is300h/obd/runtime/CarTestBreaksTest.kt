@@ -46,7 +46,7 @@ internal class CarTestBreaksTest : CarTestRig() {
     }
 
     @Test
-    fun aLostAdapterStopsTheServiceOnlyWithoutARecording() {
+    fun aLostAdapterStopsTheServiceOnlyWithoutARecordingOrATrip() {
         runtime.setAutoStart(true)
         record()
         startService()
@@ -55,6 +55,10 @@ internal class CarTestBreaksTest : CarTestRig() {
         AutoStartReceiver().onReceive(app, lost)
         assertNull(shadowOf(app).nextStoppedService)
         runtime.carTest.stop()
+        AutoStartReceiver().onReceive(app, lost)
+        assertNull("the trip goes on", shadowOf(app).nextStoppedService)
+        runtime.disconnect()
+        generateSequence { shadowOf(app).nextStoppedService }.count()
         AutoStartReceiver().onReceive(app, lost)
         assertTrue(shadowOf(app).nextStoppedService != null)
     }

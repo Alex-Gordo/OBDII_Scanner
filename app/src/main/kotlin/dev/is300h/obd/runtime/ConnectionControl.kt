@@ -6,7 +6,6 @@ import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.connection.ObdTransport
 import dev.is300h.obd.connection.ReplayTransport
 import dev.is300h.obd.connection.TransportFactory
-import dev.is300h.obd.service.ObdForegroundService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -70,9 +69,9 @@ internal class ConnectionControl(
     private suspend fun connectNow(next: ObdTransport, persist: Boolean): Boolean = mutex.withLock {
         connector.open(next) {
             reconnect.wanted = persist
-            if (persist && store.autoStart) ObdForegroundService.start(core.context)
+            if (persist) core.keeper.begin() else core.keeper.end()
             connector.watch.start(next) { handleLinkDrop(next) }
-        }
+        }.also { open -> if (open && persist) core.keeper.linkBack() }
     }
 
     fun disconnect() {
@@ -81,7 +80,7 @@ internal class ConnectionControl(
         reconnect.cancel()
         connectJob?.cancel()
         connectJob = null
-        ObdForegroundService.stop(core.context)
+        core.keeper.end()
         scope.launch {
             mutex.withLock {
                 connector.close()
@@ -95,6 +94,7 @@ internal class ConnectionControl(
             mutex.withLock {
                 // The user may have connected to something else while this waited.
                 if (core.link.transport !== dropped) return@launch
+                core.keeper.linkLost()
                 connector.close()
                 val over = dropped is ReplayTransport
                 _state.update { it.copy(status = if (over) "The replay is over" else "Adapter link lost", linkLost = !over) }

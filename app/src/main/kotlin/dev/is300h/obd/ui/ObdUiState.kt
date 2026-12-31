@@ -25,6 +25,8 @@ data class ObdUiState(
     val connectedName: String? = null,
     /** The link dropped and is not back yet. Readings are unknown, which is not the same as demo. */
     val linkLost: Boolean = false,
+    /** The app is trying to get the lost link back by itself. */
+    val reconnecting: Boolean = false,
     /** The adapter is connected, but the car was switched off. */
     val carOff: Boolean = false,
     /** The readings come from a recorded drive. */

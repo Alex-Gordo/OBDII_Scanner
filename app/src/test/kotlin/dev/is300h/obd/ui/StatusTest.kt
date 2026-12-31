@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dev.is300h.obd.LexusObdApp
+import dev.is300h.obd.runtime.TripKeeper
 import dev.is300h.obd.runtime.FakeAdapter
 import dev.is300h.obd.runtime.FakeAdapters
 import dev.is300h.obd.runtime.VEEPEAK
@@ -58,10 +59,12 @@ class StatusTest {
         pass(500)
         adapters.created[0].dropLink()
         pass(5_000)
+        compose.onNodeWithText("Connecting…").assertExists()
+        runFor(TripKeeper.PATIENCE_MS + 60_000)
+        pass(500)
         compose.onNodeWithText("Connecting…").assertDoesNotExist()
-        compose.onNodeWithText("Adapter link lost").assertExists()
         compose.onNodeWithText("Connect").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Adapter link lost").assertExists()
+        compose.onNodeWithText("The adapter did not come back", substring = true).assertExists()
     }
 }

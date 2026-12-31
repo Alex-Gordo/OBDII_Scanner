@@ -33,6 +33,9 @@ internal class CarTestRecordingTest : CarTestRig() {
         val text = file()
         assertTrue("adapter lost" in text && text.trimEnd().lines().last().startsWith("#") && ",7DF,010D,7E803410D" in text)
         assertEquals("one header", 1, text.split("seconds,address").size - 1)
+        assertFalse("the trip still needs it", generateSequence { service.nextStoppedService }.any())
+        startService()
+        runtime.disconnect()
         assertTrue(generateSequence { service.nextStoppedService }.any())
     }
 
@@ -43,6 +46,8 @@ internal class CarTestRecordingTest : CarTestRig() {
         adapters.created[0].breakLink()
         runFor(CarTestControl.PATIENCE_MS + 40_000)
         assertEquals(CarTestEnd.LINK_LOST.text, test.ended)
+        // The trip waits longer than the test.
+        runFor(TripKeeper.PATIENCE_MS)
         val attempts = adapters.created.size
         runFor(120_000)
         assertEquals("no more attempts", attempts, adapters.created.size)

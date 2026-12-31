@@ -26,11 +26,18 @@ private suspend fun Elm327Session.expectAdapter(command: String, timeoutMs: Long
     }
 }
 
-/** Adapter commands that send requests to one ECU, with flow control for its long replies. */
+/** Asks for the rest of a long reply at once, and to the ECU of ATFCSH. The same for every ECU. */
+internal val OWN_FLOW_COMMANDS = listOf("ATFCSD300000", "ATFCSM1")
+
+/** Changing the address leaves the flow control as it is. Other adapter commands may not. */
+internal fun keepsFlow(command: String): Boolean =
+    !command.startsWith("AT", ignoreCase = true) || SafetyRules.ALLOWED_AT_WITH_HEADER.any { command.startsWith(it, ignoreCase = true) }
+
+/** Adapter commands that send requests to one ECU, and the flow control for its long replies there. */
 internal fun selectCommands(requestHeader: String, responseHeader: String): List<String> {
     val request = requestHeader.trim().replace(" ", "").uppercase()
     val response = responseHeader.trim().replace(" ", "").uppercase()
-    return listOf("ATSH$request", "ATCRA$response", "ATFCSH$request", "ATFCSD300000", "ATFCSM1")
+    return listOf("ATSH$request", "ATCRA$response", "ATFCSH$request")
 }
 
 internal fun headerRefusal(header: String): String? {

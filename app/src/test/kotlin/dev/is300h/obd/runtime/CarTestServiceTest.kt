@@ -20,7 +20,7 @@ internal class CarTestServiceTest : CarTestRig() {
     @Test
     fun aStopRightAfterTheStartWaitsForTheService() {
         record()
-        runtime.carTest.stop()
+        runtime.disconnect()
         assertEquals("Android would close the app", 0, stops())
         val service = Robolectric.buildService(ObdForegroundService::class.java).create().startCommand(0, 1).get()
         assertTrue(shadowOf(service).isStoppedBySelf)
@@ -28,7 +28,7 @@ internal class CarTestServiceTest : CarTestRig() {
     }
 
     @Test
-    fun withAutoStartTheServiceEndsWhenTheAdapterIsGone() {
+    fun theServiceEndsWhenTheAdapterStaysAway() {
         runtime.setAutoStart(true)
         record()
         startService()
@@ -38,13 +38,14 @@ internal class CarTestServiceTest : CarTestRig() {
         adapters.created[0].breakLink()
         runFor(CarTestControl.PATIENCE_MS + 1_000)
         assertEquals(CarTestEnd.LINK_LOST.text, test.ended)
+        assertEquals("the trip still waits", 0, stops())
+        runFor(TripKeeper.PATIENCE_MS)
         assertEquals(1, stops())
         assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
     }
 
     @Test
-    fun withAutoStartTheTripGoesOnAfterTheTest() {
-        runtime.setAutoStart(true)
+    fun theTripGoesOnAfterTheTest() {
         record()
         startService()
         runtime.carTest.stop()

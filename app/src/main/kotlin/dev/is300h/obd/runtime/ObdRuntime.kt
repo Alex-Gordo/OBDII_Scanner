@@ -107,5 +107,8 @@ class ObdRuntime(
         connection.disconnect()
     }
 
+    /** A trip is being recorded, or its link is only just lost. */
+    val keepsTrip: Boolean get() = core.keeper.active
+
     fun setAutoStart(enabled: Boolean) = connection.reconnect.setAutoStart(enabled)
 }

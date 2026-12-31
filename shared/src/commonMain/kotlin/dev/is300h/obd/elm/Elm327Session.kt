@@ -89,6 +89,8 @@ class Elm327Session(
             throw IllegalArgumentException(refusal)
         }
         selectCommands(requestHeader, responseHeader).forEach { send(it) }
+        // Still in place when the last selected ECU was another one, without a way back to all ECUs in between.
+        if (!link.ownFlow) link.ownFlow = OWN_FLOW_COMMANDS.map { send(it) }.all { it.contains("OK") }
     }
 
     /** Restore functional addressing used by Mode 01. Sends nothing when it is still in place. */

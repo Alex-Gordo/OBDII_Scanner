@@ -13,6 +13,7 @@ class RegenEstimateTest {
         val regen = HybridSnapshot(packCurrentA = -20.0, packVoltageV = 230.0)
         val drive = HybridSnapshot(packCurrentA = 30.0, packVoltageV = 230.0)
         val trip = TripTracker("t4", "is300h_2019", 0)
+        trip.addMinutes(1..3) { TripTracker.sampleFrom(it, live, regen, packIsNew = false) }
         trip.add(TripTracker.sampleFrom(4 * minute, live, regen))
         for (i in 5..7) trip.add(TripTracker.sampleFrom(i * minute, live, regen, packIsNew = false))
         // The next real reading shows the pack driving the car, so the repeats must not have counted.
@@ -37,7 +38,7 @@ class RegenEstimateTest {
     @Test
     fun chargingFromTheEngineIsNotRegen() {
         fun regen(rpm: Double?, speed: Int) = TripTracker("r", "is300h_2019", 0).apply {
-            add(TripSample(3_600_000, rpm, speed, null, null, packCurrentA = -10.0, packVoltageV = 230.0, socPercent = null))
+            addMinutes(1..60) { TripSample(it, rpm, speed, null, null, packCurrentA = -10.0, packVoltageV = 230.0, socPercent = null) }
         }.snapshot(3_600_000, null).regenWh
         assertEquals(2300.0, regen(0.0, 40)!!, 0.1)
         assertEquals(null, regen(1300.0, 40))

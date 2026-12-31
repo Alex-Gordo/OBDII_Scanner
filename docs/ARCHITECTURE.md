@@ -116,7 +116,7 @@ A first BLE attempt that Android fails is tried once more after 0.6 seconds. An 
 
 BLE serial characteristics are found, not hardcoded. `BleSerialProfile` tries the services `FFF0`, `FFE0`, and `18F0` first, then any service with a notify and a write characteristic.
 
-When a link drops, the readings are cleared at once. With auto-start on and a saved adapter, `Reconnect` tries again after 1, 2, 4 seconds and so on, up to 30, until it works or the user cancels. A link that drops again during an attempt counts as a failed attempt.
+When a link drops, the readings are cleared at once. `Reconnect` tries the saved adapter again after 1, 2, 4 seconds and so on, up to 30, until it works, the user cancels, or 15 minutes have passed. With auto-start on it has no time limit. A link that drops again during an attempt counts as a failed attempt.
 
 ## One poll cycle
 
@@ -126,7 +126,7 @@ When a link drops, the readings are cleared at once. With auto-start on and a sa
 | Trip | `0110`, `015E`, `0131` in one request, with engine speed and speed | Every cycle |
 | Hybrid battery and motors | The queries of the vehicle profile | Every cycle, except the slow ones below. Every second cycle while the engine-speed dial is shown and groups work. Motor speed and torque only on the hybrid screens |
 | Slow hybrid values | Temperatures, inverter coolant, block resistance, fan mode | Every fourth time the hybrid queries run, and at once after a screen change |
-| Trouble codes and engine light | `03`, `07`, `0A`, Toyota `13`, `0101` | Every eighth cycle |
+| Trouble codes and engine light | `03`, `07`, `0A`, Toyota `13`, `0101` | In the eighth cycle, then once a minute |
 | Extra standard sensors | `0100` and its follow-up lists once, then up to eight of the readings that the car offers | Every cycle, only while the "All sensors" page is open |
 | Extra engine values | Up to three `22` reads at `700`, for profiles with `engineReads`. One that never answered is not repeated until the page is opened again | Every cycle, only while the "All sensors" page is open |
 | Alerts, trip, log | None. They use the readings of this cycle | Every cycle |
@@ -146,6 +146,17 @@ After each cycle the loop pauses for 250 ms, or 400 ms for a car that may have a
 The adapter answers one command at a time, so there are two locks. `ElmLink` pairs each command with its own reply. `withBus` keeps a control unit selected for a whole query, because another part of the app could otherwise change the address in the middle. The fault and self-test checks let go of the bus between their questions, so live readings continue while they run. So does "Test my car".
 
 `restoreFunctional` sends nothing when the adapter is already set to ask every control unit. After a timeout, a failed write, or a cancelled command, `ElmLink` waits for the late reply or clears it before the next command, so an old answer is never read as a new one.
+
+Two things keep the hybrid part short:
+
+- **Queries this car never answers:** `SilentQueries` leaves a query out after three silent rounds in which something else answered. A minute after its last try, it is asked again, because a control unit can wake up late and an alert may depend on it. A query that answered once is never left out.
+- **Flow control:** `ATFCSD300000` and `ATFCSM1` are the same for every control unit, so `selectEcu` skips them while they are still in place. `ElmLink` forgets that after any doubt, as it does for `restoreFunctional`.
+
+### With the screen off
+
+While a real adapter is connected, `TripKeeper` runs the foreground service and holds a wake lock that ends by itself and is renewed by every round of readings. After a lost link, or when the car goes off, both last 15 minutes. Then the lock ends. The service ends too if the link is still lost. The demo and a replay need neither.
+
+A round that comes more than a minute after the last one means that the app was paused. `TripTracker` then counts no distance, time, or fuel for the gap, because nobody knows what the car did.
 
 ### When the car is off
 

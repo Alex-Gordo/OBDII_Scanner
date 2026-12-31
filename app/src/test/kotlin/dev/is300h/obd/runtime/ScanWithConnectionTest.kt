@@ -17,7 +17,7 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class ScanWithConnectionTest {
     private val app = ApplicationProvider.getApplicationContext<LexusObdApp>()
-    private val adapters = FakeAdapters()
+    private val adapters = FakeAdapters { FakeAdapter(refuse = it > 0) }
     private val runtime = app.startRuntime(adapters)
     private val state get() = runtime.state.value
 
@@ -43,6 +43,7 @@ class ScanWithConnectionTest {
         adapters.created[0].dropLink()
         runFor(500)
         assertTrue(state.linkLost)
+        runFor(TripKeeper.PATIENCE_MS + 60_000)
         runtime.scan.startScan()
         runFor(31_000)
         assertTrue(state.status, state.status.startsWith("No adapters found"))
