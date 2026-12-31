@@ -36,18 +36,18 @@ jobs:
           restore-keys: robolectric-
       # The runner image has the Android SDK. Gradle downloads the platform,
       # NDK, and CMake versions from app/build.gradle.kts when they are missing.
-      - name: Unit tests and debug APK
+      - name: Unit tests and optimized APK
         run: >
           ./gradlew --continue --console=plain
           :shared:jvmTest
           :app:testDebugUnitTest
-          :app:assembleDebug
+          :app:assembleRelease
           :designshots:needlePlateCheck
-      - name: Upload the debug APK
+      - name: Upload the APK
         uses: actions/upload-artifact@v7
         with:
-          name: obdii-scanner-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: obdii-scanner
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Upload the test reports
         if: failure()
@@ -77,13 +77,13 @@ jobs:
       - uses: actions/download-artifact@v8
         if: env.HAS_KEY == 'true'
         with:
-          name: obdii-scanner-debug
+          name: obdii-scanner
           path: tested
       - name: Sign with the shared key
         if: env.HAS_KEY == 'true'
         env:
           OBD_DEBUG_KEYSTORE_BASE64: ${{ secrets.OBD_DEBUG_KEYSTORE_BASE64 }}
-        run: ./scripts/sign-apk.sh tested/app-debug.apk obdii-scanner.apk
+        run: ./scripts/sign-apk.sh tested/app-release.apk obdii-scanner.apk
       - name: Replace the published build
         if: env.HAS_KEY == 'true'
         env:

@@ -54,7 +54,7 @@ Requirements: JDK 17+, and the Android SDK with platform 37 and the NDK and CMak
 # from the repository root
 ./gradlew :shared:jvmTest
 ./gradlew :app:testDebugUnitTest
-./gradlew assembleDebug
+./gradlew assembleRelease
 ./gradlew :designshots:needlePlateCheck
 ./scripts/check-file-length.sh
 ```
@@ -63,28 +63,30 @@ Requirements: JDK 17+, and the Android SDK with platform 37 and the NDK and CMak
 
 `check-file-length.sh` fails when a code file has more than 200 lines. Split the file instead of raising the limit. Third-party code is not checked.
 
-GitHub Actions runs the same five steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the debug APK as an artifact.
+GitHub Actions runs the same five steps on every pull request and on `main` (`.github/workflows/ci.yml`). Each run keeps the APK as an artifact.
 
 ### Download the latest build
 
-Every merge to `main` publishes its tested debug APK on one page, [Latest build](https://github.com/Alex-Gordo/OBDII_Scanner/releases/tag/latest-build), replacing the one before. The [direct link](https://github.com/Alex-Gordo/OBDII_Scanner/releases/download/latest-build/obdii-scanner.apk) never changes. This repository is public, so anyone can download it without a GitHub account.
+Every merge to `main` publishes its APK on one page, [Latest build](https://github.com/Alex-Gordo/OBDII_Scanner/releases/tag/latest-build), replacing the one before. The [direct link](https://github.com/Alex-Gordo/OBDII_Scanner/releases/download/latest-build/obdii-scanner.apk) never changes. This repository is public, so anyone can download it without a GitHub account.
 
 These builds are signed with the shared key, so each one installs over the last. The key is the repository secret `OBD_DEBUG_KEYSTORE_BASE64`, which holds the keystore file as base64. Without it, the run shows a warning and publishes nothing. To publish again without a merge, open **Actions → CI → Run workflow** on `main`.
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
+`assembleRelease` makes the optimized APK that GitHub publishes. R8 removes the code that nothing uses, which makes it less than half the size of a debug build, and Android runs it faster. It keeps the names, so error reports stay readable. `assembleDebug` is quicker to build and can be used with a debugger. Both use the same key, so either one installs over the other. The unit tests run on code that R8 has not touched, so after a change to `proguard-rules.pro`, to native code, or to a library, open the app from the optimized APK once.
+
+Optimized APK: `app/build/outputs/apk/release/app-release.apk`
 
 Sideload:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-### Updating an installed debug build
+### Updating an installed build
 
 Android installs a newer APK over an older one only when both have the same signing key, and every computer makes its own debug key. To keep one key across computers, pass a debug keystore with the standard Android debug passwords:
 
 ```bash
-./gradlew assembleDebug -PobdDebugKeystore=/path/to/debug.keystore
+./gradlew assembleRelease -PobdDebugKeystore=/path/to/debug.keystore
 ```
 
 The environment variable `OBD_DEBUG_KEYSTORE` does the same. Without either, the build uses this computer's own debug key, and so do the artifacts of GitHub Actions runs. Never commit the keystore: this repository is public.

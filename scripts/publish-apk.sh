@@ -7,7 +7,7 @@ set -euo pipefail
 apk=$1
 tag=latest-build
 title="Latest build (${GITHUB_SHA:0:7})"
-notes="Debug build of \`main\` at $GITHUB_SHA, from [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+notes="Optimized build of \`main\` at $GITHUB_SHA, from [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
 Published $(date -u '+%Y-%m-%d %H:%M') UTC. Every merge replaces it.
 
 SHA-256: \`$(sha256sum "$apk" | cut -d ' ' -f 1)\`"

@@ -46,7 +46,11 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 removes unused code and optimizes the rest. This is the build that GitHub publishes.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // The same key as the debug build, so that either one installs over the other.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
