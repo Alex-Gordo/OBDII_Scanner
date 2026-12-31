@@ -44,6 +44,22 @@ class CarRecordingTest {
         assertEquals("7E803410D21", drive.reply(100_000, "7DF", "010D"))
     }
 
+    /** Speed every [turnMs] from 3 to 603 seconds. */
+    private fun drive(turnMs: Int) = (3_000..603_000 step turnMs).map { "${it / 1000.0},7DF,010D,7E803410D50" }.toTypedArray()
+
+    @Test
+    fun aValueFromTheParkedMinutesDoesNotStayForTheWholeDrive() {
+        val parked = arrayOf("1.00,7DF,010E,7E803410E8A", "1.10,7DF,012F,7E803412F80", "1.20,7DF,0100,7E8064100FFFFFFFF", "1.30,7E2,2181,NO DATA")
+        val drive = recording(*parked, *drive(turnMs = 1_500))
+        assertNotNull(drive.reply(60_000, "7DF", "010E"))
+        assertNull(drive.reply(62_000, "7DF", "010E"), "the timing of the parked car")
+        assertNotNull(drive.reply(600_000, "7DF", "012F"), "the fuel level hardly changes")
+        assertNotNull(drive.reply(600_000, "7DF", "0100"))
+        val slow = recording(*parked, *drive(turnMs = 5_000))
+        assertNotNull(slow.reply(140_000, "7DF", "010E"), "a slow adapter comes around later")
+        assertNull(slow.reply(160_000, "7DF", "010E"))
+    }
+
     @Test
     fun cutLinesAreLeftOutAndOtherFilesAreRefused() {
         val drive = recording("1.00,7DF,010D,7E803410D20", "2.00,7DF,010D,7E8|UNFINISHED", "x,7DF,010D,1", "3.00,7DF,01")

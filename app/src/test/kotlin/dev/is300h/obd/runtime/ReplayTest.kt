@@ -81,6 +81,30 @@ class ReplayTest {
     }
 
     @Test
+    fun anotherChoiceWhileTheFileIsReadWins() {
+        val file = recordDrive(20_000)
+        fun settle() = repeat(20) { Thread.sleep(10); runFor(200) }
+        runtime.replay.start(file)
+        runtime.connectDevice(VEEPEAK)
+        settle()
+        assertEquals("Fake Veepeak", state.connectedName)
+        runtime.replay.start(file)
+        runtime.carTest.start()
+        settle()
+        assertTrue("a test of the real car goes on", state.checks.carTest.running)
+        assertEquals("Fake Veepeak", state.connectedName)
+        runtime.replay.start(file)
+        runtime.disconnect()
+        settle()
+        assertNull(state.connectedName)
+        runtime.replay.start(file)
+        runtime.connectMock()
+        settle()
+        assertFalse(state.replay)
+        assertNotNull(state.connectedName)
+    }
+
+    @Test
     fun anotherFileIsRefusedAndTheConnectionStays() {
         runtime.connectDevice(VEEPEAK)
         runFor(5_000)

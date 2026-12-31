@@ -23,8 +23,14 @@ internal class ReplayControl(private val core: RuntimeCore, private val play: (R
     /** A file from elsewhere, such as a recording from another phone. */
     fun start(uri: Uri) = open { core.context.contentResolver.openInputStream(uri) ?: throw IOException("The file is gone") }
 
-    private fun open(source: () -> InputStream) {
+    /** The user chose another connection, or none, while the file was still being read. */
+    fun cancel() {
         job?.cancel()
+        job = null
+    }
+
+    private fun open(source: () -> InputStream) {
+        cancel()
         show("Opening the recording…")
         job = core.scope.launch {
             val recording = try {

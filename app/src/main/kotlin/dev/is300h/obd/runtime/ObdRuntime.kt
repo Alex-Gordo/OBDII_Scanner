@@ -58,8 +58,11 @@ class ObdRuntime(
     private val connection = ConnectionControl(core, Connector(core, parts, terminal, explorer), transports)
 
     internal val replay = ReplayControl(core) {
-        health.cancel()
-        connection.play(it)
+        // A test that began meanwhile records the real car.
+        if (!carTest.runs) {
+            health.cancel()
+            connection.play(it)
+        }
     }
 
     fun setEngineForeground(foreground: Boolean) = engine.setForeground(foreground)
@@ -79,12 +82,14 @@ class ObdRuntime(
     fun setScreen(screen: AppScreen) = _state.update { it.copy(screen = screen) }
 
     fun connectMock() {
+        replay.cancel()
         health.cancel()
         connection.connectMock()
     }
 
     fun connectDevice(device: DiscoveredDevice) {
         val address = device.address ?: return
+        replay.cancel()
         val possible = connection.connectDevice(device, address) {
             scan.stopScan()
             health.cancel()
@@ -97,7 +102,10 @@ class ObdRuntime(
     /** Connect to the saved adapter unless a connection is up or on its way. */
     fun connectIfIdle() = connection.connectIfIdle()
 
-    fun disconnect() = connection.disconnect()
+    fun disconnect() {
+        replay.cancel()
+        connection.disconnect()
+    }
 
     fun setAutoStart(enabled: Boolean) = connection.reconnect.setAutoStart(enabled)
 }

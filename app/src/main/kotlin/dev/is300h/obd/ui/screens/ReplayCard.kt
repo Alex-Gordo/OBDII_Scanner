@@ -23,5 +23,5 @@ internal fun ReplayCard(state: ObdUiState, viewModel: ObdViewModel) {
     Text("Shows a recorded drive in the whole app, without a car. It starts shortly before the car moves, and it disconnects the adapter.")
     // Mail and chat apps save a text file under many types, so any file can be picked.
     DialButton("Open a recording", { pick.launch(arrayOf("*/*")) })
-    Hint("A replay is never saved as a trip. A recording has no fault codes. Values that the car was asked for only now and then change less often than on a real drive.")
+    Hint("A replay is never saved as a trip. A recording has no fault codes. Values change less often than on a real drive, and those that were only asked while parked are missing later.")
 }
