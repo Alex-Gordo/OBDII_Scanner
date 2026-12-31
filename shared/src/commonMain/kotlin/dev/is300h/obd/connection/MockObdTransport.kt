@@ -44,6 +44,9 @@ class MockObdTransport(
     /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
     var silentPids: Set<Int> by car::silentPids
 
+    /** An older car that does not answer several Mode 01 readings in one request. */
+    var singleRequestsOnly: Boolean by car::singleRequestsOnly
+
     /** Codes the car only suspects (Mode 07). Its engine light stays off for these. */
     var suspectedCodes: List<Int> by car::suspectedCodes
 

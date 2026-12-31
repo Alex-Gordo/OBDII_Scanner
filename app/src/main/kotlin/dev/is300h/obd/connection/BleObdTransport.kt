@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.sync.Mutex
@@ -22,6 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *  4. enable notifications via CCCD
  *  5. optional MTU request so ELM replies are less likely to fragment.
  *     [connect] waits for the answer, so it cannot overlap the first write
+ *  6. ask for a fast link. The default one makes every command wait longer
  *
  * Caller must hold BLUETOOTH_CONNECT (API 31+) before [connect].
  */
@@ -49,8 +51,18 @@ class BleObdTransport(
     private var gatt: BluetoothGatt? = null
     private val writeMutex = Mutex()
 
-    @SuppressLint("MissingPermission")
+    /** Android often fails the first attempt with a general error, mostly right after a scan. So there is a second one. */
     override suspend fun connect() {
+        try {
+            connectOnce()
+        } catch (_: LinkNotMade) {
+            delay(RETRY_AFTER_MS)
+            connectOnce()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun connectOnce() {
         disconnect()
         val waiter = link.prepare()
         val manager = context.getSystemService(BluetoothManager::class.java)
@@ -62,10 +74,17 @@ class BleObdTransport(
             // Some adapters never answer. The default size still works, so go on without it.
             withTimeoutOrNull(2_000) { link.mtuWait.await() }
             check(isConnected) { "BLE disconnected while connecting" }
+            requestFastLink()
         } catch (t: Throwable) {
             disconnect()
             throw t
         }
+    }
+
+    /** Uses a little more battery. Without it the readings still come, only slower, so a refusal is no failure. */
+    @SuppressLint("MissingPermission")
+    override fun requestFastLink() {
+        runCatching { gatt?.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
     }
 
     @SuppressLint("MissingPermission")
@@ -96,5 +115,9 @@ class BleObdTransport(
                 offset = end
             }
         }
+    }
+
+    private companion object {
+        const val RETRY_AFTER_MS = 600L
     }
 }

@@ -52,6 +52,8 @@ data class ClusterReading(
     val date: String = "Tue 29 Dec",
     val gear: String = "D",
     val connected: Boolean = true,
+    /** The adapter is there, but the car was switched off. */
+    val carOff: Boolean = false,
     val demo: Boolean = true,
     val warnBattery: Boolean = false,
     val warnCheckEngine: Boolean = false,

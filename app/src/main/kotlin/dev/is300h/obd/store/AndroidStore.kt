@@ -61,6 +61,7 @@ class AndroidStore(context: Context) {
     fun loadHealth(): List<BatteryHealthReport> = health.load()
     fun saveTrip(trip: TripSummary) = running.finish(trip)
     fun saveRunningTrip(trip: TripSummary) = running.save(trip)
+    fun dropRunningTrip() = running.drop()
     fun recoverTrip() = running.recover()
     fun loadTrips(): List<TripSummary> = trips.load()
     fun saveAudio(measurement: AudioMeasurement) = audio.append(measurement)

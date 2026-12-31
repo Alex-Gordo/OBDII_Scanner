@@ -30,6 +30,9 @@ interface ObdTransport {
     val linkDrops: Flow<Unit>
         get() = emptyFlow()
 
+    /** Ask the phone for quick round trips. Only Bluetooth LE has a choice. */
+    fun requestFastLink() {}
+
     suspend fun connect()
     suspend fun disconnect()
     suspend fun write(data: ByteArray)

@@ -71,7 +71,9 @@ internal class ElmLink(private val transport: ObdTransport) {
             buffer.forgetReply()
         }
         // A start-up banner in the reply means the adapter restarted and lost its setup.
-        functional = wasFunctional && !command.startsWith("AT", ignoreCase = true) && !raw.contains("ELM")
+        // ATRV only reads the voltage. Any other adapter command may have changed the setup.
+        val setupKept = !command.startsWith("AT", ignoreCase = true) || command.equals("ATRV", ignoreCase = true)
+        functional = wasFunctional && setupKept && !raw.contains("ELM")
         _traffic.emit(TrafficLine(Direction.RX, raw.replace("\r", "\n").trim()))
         raw
     }

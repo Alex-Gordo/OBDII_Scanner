@@ -24,10 +24,21 @@ import org.robolectric.shadows.ShadowBluetoothGatt
 @Implements(BluetoothGatt::class)
 class ManualGatt : ShadowBluetoothGatt() {
     @Implementation
+    override fun requestConnectionPriority(priority: Int): Boolean {
+        priorities += priority
+        return true
+    }
+
+    @Implementation
     override fun requestMtu(mtu: Int): Boolean = true
 
     @Implementation
     override fun writeCharacteristic(characteristic: BluetoothGattCharacteristic, value: ByteArray, writeType: Int): Int = 0
+
+    companion object {
+        /** What the app asked for, over all links of a test. */
+        val priorities = mutableListOf<Int>()
+    }
 }
 
 /** The transport connected to a [ManualGatt]. */
@@ -39,13 +50,16 @@ internal class BleBench {
     private val device = adapter.getRemoteDevice("00:11:22:33:44:55")
     val transport = BleObdTransport(app, device)
     val main = CoroutineScope(Dispatchers.Main)
-    val gatt get() = shadowOf(device).bluetoothGatts.single()
+    val gatt get() = shadowOf(device).bluetoothGatts.last()
     val callback: BluetoothGattCallback get() = shadowOf(gatt).gattCallback
 
     /** Connect up to the point where the app has asked for a larger packet size. */
-    fun connectUntilMtuRequest(): Deferred<Unit> {
-        val connecting = main.async { transport.connect() }
+    fun connectUntilMtuRequest(): Deferred<Unit> = main.async { transport.connect() }.also {
         runFor(10)
+        answerUntilMtuRequest()
+    }
+
+    fun answerUntilMtuRequest() {
         val service = BluetoothGattService(BleSerialProfile.uuid16("FFF0"), 0)
         val rx = characteristic("FFF1", BluetoothGattCharacteristic.PROPERTY_NOTIFY)
         val enableNotify = BluetoothGattDescriptor(BleSerialProfile.CCCD, 0)
@@ -57,11 +71,16 @@ internal class BleBench {
         callback.onServicesDiscovered(gatt, BluetoothGatt.GATT_SUCCESS)
         callback.onDescriptorWrite(gatt, enableNotify, BluetoothGatt.GATT_SUCCESS)
         runFor(10)
-        return connecting
     }
 
     private fun characteristic(uuid: String, properties: Int) =
         BluetoothGattCharacteristic(BleSerialProfile.uuid16(uuid), properties, 0)
+
+    /** Android fails the attempt before the adapter answers. */
+    fun failAttempt() =
+        callback.onConnectionStateChange(gatt, 133, BluetoothProfile.STATE_DISCONNECTED)
+
+    val attempts get() = shadowOf(device).bluetoothGatts.size
 
     fun loseLink() =
         callback.onConnectionStateChange(gatt, BluetoothGatt.GATT_FAILURE, BluetoothProfile.STATE_DISCONNECTED)

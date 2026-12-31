@@ -7,6 +7,9 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothProfile
 import kotlinx.coroutines.CompletableDeferred
 
+/** Android could not make the link, or lost it before the adapter was ready. Another try often works. */
+internal class LinkNotMade(message: String) : IllegalStateException(message)
+
 /** GATT callbacks for one adapter: finds the serial service, turns on notifications, and wakes the waiters. */
 internal class BleGattLink(
     private val address: String,
@@ -42,10 +45,10 @@ internal class BleGattLink(
     override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
         if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
             g.discoverServices()
-        } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+        } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
             val established = isConnected
             isConnected = false
-            failConnect("BLE disconnected (status=$status)")
+            connectWait?.completeExceptionally(LinkNotMade("BLE disconnected (status=$status)"))
             writeWait?.completeExceptionally(IllegalStateException("BLE disconnected (status=$status)"))
             mtuWait.complete(Unit)
             if (established && !closing) onDrop()

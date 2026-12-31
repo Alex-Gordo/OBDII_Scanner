@@ -64,6 +64,7 @@ internal fun PageHeader(state: ObdUiState, onBack: (() -> Unit)?, onConnection: 
 private fun ConnectionChip(state: ObdUiState, onClick: () -> Unit) {
     val (text, tint) = when {
         state.connectedName?.startsWith("Demo") == true -> "Demo" to Amber
+        state.connectedName != null && state.carOff -> "Car is off" to Amber
         state.connectedName != null -> "Connected" to EvGreen
         state.waitingForCar -> "Connecting…" to Amber
         else -> "Connect" to Ice

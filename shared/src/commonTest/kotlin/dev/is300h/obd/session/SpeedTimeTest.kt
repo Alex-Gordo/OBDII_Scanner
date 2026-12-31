@@ -31,7 +31,7 @@ class SpeedTimeTest {
         session.withBus { session.restoreFunctional() }
         val start = clockMs
         var speedAt = 0L
-        DashboardPoller(session).poll(drive = DriveSampler(session).takeIf { withDrive }, onSpeedRead = { speedAt = clockMs })
+        DashboardPoller(session, StandardReader(session, grouping = false)).poll(drive = DriveSampler(session).takeIf { withDrive }, onSpeedRead = { speedAt = clockMs })
         session.close()
         speedAt - start to clockMs - start
     }

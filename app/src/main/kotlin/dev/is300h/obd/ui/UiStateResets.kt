@@ -7,6 +7,7 @@ import dev.is300h.obd.pid.Mode01Decoder
 internal fun ObdUiState.withoutLiveReadings(): ObdUiState = copy(
     live = Mode01Decoder.LiveSample(),
     hybrid = HybridSnapshot(),
+    carOff = false,
     checks = checks.copy(sensors = checks.sensors.withoutValues()),
 )
 

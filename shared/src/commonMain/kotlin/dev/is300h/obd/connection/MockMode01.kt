@@ -10,6 +10,13 @@ internal fun MockCar.mode01(pid: Int): String {
     return frame(standardId, byteArrayOf(0x41, pid.toByte()) + data)
 }
 
+/** One reply with every reading the car has. The others are left out, as SAE J1979 asks. */
+internal fun MockCar.mode01Group(pids: List<Int>): String {
+    val parts = pids.filter { it !in silentPids }.mapNotNull { pid -> (mode01Data(pid) ?: mockSensor(pid))?.let { byteArrayOf(pid.toByte()) + it } }
+    if (parts.isEmpty()) return NO_DATA
+    return frame(standardId, parts.fold(byteArrayOf(0x41)) { all, part -> all + part })
+}
+
 private fun MockCar.mode01Data(pid: Int): ByteArray? {
     val d = drive
     val wobble = sin(tick / 8.0)

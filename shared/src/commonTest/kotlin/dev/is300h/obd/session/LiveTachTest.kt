@@ -1,5 +1,6 @@
 package dev.is300h.obd.session
 
+import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -10,15 +11,17 @@ import kotlin.test.assertTrue
 
 private const val RPM = "010C"
 
-/** The same steps as one round of ObdRuntime's polling, without the screens. */
+/** The same steps as one round of ObdRuntime's polling, without the screens. For a car that is asked for one reading at a time. */
 class LiveTachTest {
+    private fun singles(session: Elm327Session) = DashboardPoller(session, StandardReader(session, grouping = false))
+
     private suspend fun TestScope.rpmGaps(follow: Boolean): List<Long> {
         val (transport, session) = connectTimed()
-        val dash = DashboardPoller(session)
+        val dash = singles(session)
         val hybrid = HybridPoller(session, VehicleProfiles.IS_300H_2019)
         var pack = hybrid.poll()
         repeat(4) {
-            val live = DiagnosticPoller(session).pollTripPids(dash.poll(followRpm = follow))
+            val live = DiagnosticPoller(session, StandardReader(session, grouping = false)).pollTripPids(dash.poll(followRpm = follow))
             pack = hybrid.poll(slowFrom = pack.takeIf { follow })
             delay(125)
             if (follow) dash.pollRpm(live)
@@ -39,14 +42,14 @@ class LiveTachTest {
     fun everyRereadReachesTheScreen() = runTest {
         val (_, session) = connectTimed()
         var published = 0
-        DashboardPoller(session).poll(followRpm = true) { published++ }
+        singles(session).poll(followRpm = true) { published++ }
         assertEquals(8, published)
     }
 
     @Test
     fun withTheEngineSoundRpmIsReadHalfAsOften() = runTest {
         val (transport, session) = connectTimed()
-        DashboardPoller(session).poll(drive = DriveSampler(session), followRpm = true)
+        singles(session).poll(drive = DriveSampler(session), followRpm = true)
         assertEquals(4, transport.sent.count { it.second == RPM })
     }
 
@@ -62,7 +65,7 @@ class LiveTachTest {
     @Test
     fun aDeadAdapterIsNotAskedForExtraReadings() = runTest {
         val (transport, session) = connectTimed()
-        val dash = DashboardPoller(session)
+        val dash = singles(session)
         transport.silent = true
         dash.pollRpm(dash.poll(followRpm = true))
         assertEquals(1, transport.sent.count { it.second == RPM })

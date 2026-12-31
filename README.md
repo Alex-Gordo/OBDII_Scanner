@@ -35,6 +35,7 @@ The dial and the hybrid system play as short videos. Everything here shows demo 
 | [The dial](docs/LFA_CLUSTER.md) | The start screen, its menus, warning lamps, and motion |
 | [Engine sound](docs/ENGINE_SOUND.md) | The LFA-style V10, simulated gears, and Bluetooth audio |
 | [PID tables](PIDS.md) | Every request to the car, its formula, source, and confidence level |
+| [Roadmap](docs/ROADMAP.md) | Accepted ideas for later |
 | [Design history](DESIGN.md) | Why the dial looks as it does |
 
 ## Modules
@@ -108,7 +109,8 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked. After `ATZ` the app sets the adapter up again.
 7. CSV session log can be shared from the Log screen.
 8. Once connected, the app returns to the dial. The tabs **Dial**, **Hybrid**, **Battery**, **Trip**, and **Tools** are on every page, and a sideways swipe does the same. A tap on the dial shows details beside it. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
-9. Optional **engine sound**, switched with **Sound** on the dial (a long press opens its settings), with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
+9. When you switch the car off, the dial says **Car is off** and the trip is saved. The app starts again by itself when the car is on.
+10. Optional **engine sound**, switched with **Sound** on the dial (a long press opens its settings), with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools
 
@@ -155,6 +157,7 @@ Ideas only. No code, assets, or proprietary data were copied.
 - **Dr. Prius / Dr. Hybrid:** real-time block chart, voltage-diff lamp with public ~0.1–0.3 V owner guidance, guided full-battery test, shareable test certificate, dated local reports. Reverse-beep and similar toggles are writes, so they are documented and not implemented.
 - **Hybrid Assistant:** one-screen ICE + MG1/MG2 RPM and torque, inverter/motor temps, SOC, HV current/power, and a power-flow view.
 - **Car Scanner ELM OBD2:** profile-based dashboards and compact gauge cards.
+- **[obd2-reader](https://github.com/zakwakian/obd2-reader):** several readings in one request, a fast Bluetooth link, a second connection attempt, and leaving a car alone that is switched off.
 - **Torque Pro:** public Toyota hybrid extended-PID lists used as a formula cross-check, not as copied PID files.
 
 2019+ Toyotas often put a Central Gateway on the OBD port. Requests usually pass, but some addresses differ and polling is slower. Use the terminal or explorer to look for missing readings.
@@ -194,6 +197,8 @@ The reasons and the full list are in [Architecture](docs/ARCHITECTURE.md#safety)
 Still to do, with the Veepeak OBDCheck BLE+ in a car:
 
 - Confirm BLE UART UUIDs, then Classic SPP pairing and RFCOMM.
+- In the raw terminal, compare `010C0D05` with `010C`, `010D`, and `0105`, to see whether each car answers several readings in one request.
+- Switch the car off with the adapter plugged in. Confirm that the dial says **Car is off** within about 10 seconds, that the trip is saved, and that the readings return when the car is on again. Leave it overnight once and check the 12 V battery.
 - Verify IS 300h `2181` block count and formula, plus MG/inverter Mode 21 PIDs.
 - Verify ES 300h chemistry (NiMH vs Li-ion), headers (`7E2` vs `7D2`/`747`), mixed sense-block widths, and CGW behaviour.
 - On the ES 300h, open **All sensors** and compare the extra engine readings with what the engine is doing.
