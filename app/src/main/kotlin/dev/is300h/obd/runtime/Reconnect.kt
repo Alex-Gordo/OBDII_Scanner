@@ -73,6 +73,7 @@ internal class Reconnect(
         wanted = connected || (enabled && wanted)
         // A trip with a connected adapter is kept with or without auto-start.
         if (!wanted) {
+            if (core.state.value.reconnecting) core.state.update { it.copy(status = "Adapter link lost") }
             cancel()
             if (!enabled) keeper.end()
         }

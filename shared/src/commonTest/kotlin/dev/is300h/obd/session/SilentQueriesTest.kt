@@ -37,7 +37,10 @@ class SilentQueriesTest {
 
     private val car = Car()
 
-    private suspend fun TestScope.poller() = HybridPoller(Elm327Session(car, backgroundScope).also { it.open() }, profile)
+    private var nowMs = 0L
+
+    private suspend fun TestScope.poller() =
+        HybridPoller(Elm327Session(car, backgroundScope).also { it.open() }, profile, SilentQueries { nowMs })
 
     @Test
     fun aQueryThatNeverAnswersIsLeftOutAfterThreeRounds() = runTest {
@@ -59,8 +62,27 @@ class SilentQueriesTest {
         val poller = poller()
         repeat(5) { poller.poll() }
         car.sent.clear()
-        repeat(30) { poller.poll() }
-        assertEquals(1, car.sent.count { it == "2181" })
+        repeat(60) { nowMs += 2_000; poller.poll() }
+        assertEquals(2, car.sent.count { it == "2181" })
+    }
+
+    @Test
+    fun aSlowQueryThatWakesUpLateIsHeardWithinTheNextMinute() = runTest {
+        val poller = poller()
+        var last = poller.poll()
+        // As the app does it: temperatures only in every fourth poll.
+        suspend fun rounds(count: Int) = repeat(count) { round ->
+            nowMs += 2_000
+            last = poller.poll(slowFrom = last.takeUnless { round % 4 == 0 })
+        }
+        rounds(60)
+        car.sent.clear()
+        rounds(40)
+        assertTrue(car.sent.count { it == "2170" } in 1..2, "${car.sent.count { it == "2170" }}")
+        car.answers += "2170"
+        car.sent.clear()
+        rounds(36)
+        assertTrue(car.sent.count { it == "2170" } >= 1)
     }
 
     @Test
@@ -75,7 +97,7 @@ class SilentQueriesTest {
 
     @Test
     fun whatOnceAnsweredIsAlwaysAsked() = runTest {
-        val silent = SilentQueries()
+        val silent = SilentQueries { nowMs }
         val queries = profile.hybridQueries.take(2)
         fun result(first: String) = dev.is300h.obd.pid.HybridSnapshot(pidStatus = mapOf(queries[0].id to first, queries[1].id to "ok"))
         silent.learn(queries, result("ok"))

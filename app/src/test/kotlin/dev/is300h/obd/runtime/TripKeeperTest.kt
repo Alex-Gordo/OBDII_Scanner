@@ -144,6 +144,16 @@ class TripKeeperTest {
     }
 
     @Test
+    fun switchingAutoStartOffWhileTheLinkIsLostStopsTheAttempts() {
+        runtime.setAutoStart(true)
+        connect()
+        loseLink()
+        runtime.setAutoStart(false)
+        assertEquals("Adapter link lost", state.status)
+        assertFalse(state.reconnecting || awake)
+    }
+
+    @Test
     fun aBluetoothDropDoesNotEndTheServiceOfATrip() {
         runtime.setAutoStart(true)
         connect()

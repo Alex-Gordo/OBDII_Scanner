@@ -149,7 +149,7 @@ The adapter answers one command at a time, so there are two locks. `ElmLink` pai
 
 Two things keep the hybrid part short:
 
-- **Queries this car never answers:** `SilentQueries` leaves a query out after three silent rounds in which something else answered. Every 30th round asks for everything again, because a control unit can wake up late. A query that answered once is never left out.
+- **Queries this car never answers:** `SilentQueries` leaves a query out after three silent rounds in which something else answered. A minute after its last try, it is asked again, because a control unit can wake up late and an alert may depend on it. A query that answered once is never left out.
 - **Flow control:** `ATFCSD300000` and `ATFCSM1` are the same for every control unit, so `selectEcu` skips them while they are still in place. `ElmLink` forgets that after any doubt, as it does for `restoreFunctional`.
 
 ### With the screen off

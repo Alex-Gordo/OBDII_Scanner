@@ -18,7 +18,7 @@ import kotlinx.coroutines.CancellationException
 class HybridPoller(
     private val session: Elm327Session,
     private val profile: VehicleProfile,
-    private val silent: SilentQueries = SilentQueries(),
+    private val silent: SilentQueries? = null,
 ) {
     /**
      * Without [includePowertrain], only the powertrain readings that alerts depend on are read.
@@ -36,8 +36,9 @@ class HybridPoller(
 
     /** Leaves out what this car never answers, but still lists it as silent. */
     private suspend fun pollLocked(queries: List<HybridQuery>): HybridSnapshot {
-        val asked = silent.worthAsking(queries)
-        val read = ask(asked).also { silent.learn(asked, it) }
+        val asked = silent?.worthAsking(queries) ?: queries
+        val read = ask(asked)
+        silent?.learn(asked, read)
         if (asked.size == queries.size) return read
         // The status list keeps the order of the profile.
         return read.copy(pidStatus = queries.associate { it.id to (read.pidStatus[it.id] ?: NO_RESPONSE) })

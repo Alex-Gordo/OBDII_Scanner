@@ -13,7 +13,7 @@ internal class HybridReadings(core: RuntimeCore, private val session: Elm327Sess
     private val _state = core.state
     private val hybridSchedule = HybridSchedule()
     private val slowSchedule = HybridSchedule()
-    private val silent = SilentQueries()
+    private val silent = SilentQueries(core.now)
 
     class Reading(val hybrid: HybridSnapshot, val isNew: Boolean)
 
