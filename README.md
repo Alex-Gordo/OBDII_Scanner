@@ -8,6 +8,25 @@ An Android app that shows live data and checks faults on Lexus hybrids, through 
 
 > **Status:** not yet tried on a real car or adapter. The hybrid readings come from public community lists and are unverified on these cars. See [Real-car verification](#real-car-verification).
 
+## Screenshots
+
+The dial and the hybrid system play as short videos. Everything here shows demo mode, so the numbers are made up.
+
+![The dial with the phone sideways: engine speed, road speed, clock and trip](docs/screenshots/dial-landscape.webp)
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/dial.png" alt="The dial with the phone upright"><br><b>The dial</b></td>
+    <td align="center" width="33%"><img src="docs/screenshots/hybrid-system.webp" alt="A drawing of the car with the power flow between battery, motors, engine and wheels"><br><b>Hybrid system</b></td>
+    <td align="center" width="33%"><img src="docs/screenshots/hybrid-battery.png" alt="Charge, power, voltages and temperatures of the hybrid battery"><br><b>Hybrid battery</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/all-sensors.png" alt="A list of sensor values with status marks"><br><b>All sensors</b></td>
+    <td align="center" width="33%"><img src="docs/screenshots/engine-light.png" alt="Trouble code P0420 explained in plain words, with what to do"><br><b>Why is the light on?</b></td>
+    <td align="center" width="33%"><img src="docs/screenshots/statistics.png" alt="Distance, time, fuel and engine-off share over all trips, with example numbers"><br><b>Statistics</b></td>
+  </tr>
+</table>
+
 ## Documentation
 
 | Document | What it covers |
