@@ -17,6 +17,10 @@ class DashboardPoller(
     var carSilent = false
         private set
 
+    /** The car answered at least one of them. Neither is true when the adapter got stuck first. */
+    var carAnswered = false
+        private set
+
     /**
      * Asks for several readings at once where the car allows it, with engine speed, speed, and
      * pedal in every request. Otherwise one at a time:
@@ -62,7 +66,8 @@ class DashboardPoller(
         } else {
             pollSingles(previous, drive, followRpm, onSpeedRead, onLive)
         }
-        carSilent = !stalled && sample.noResponse.containsAll(Mode01Decoder.DASHBOARD_PIDS)
+        carAnswered = !sample.noResponse.containsAll(Mode01Decoder.DASHBOARD_PIDS)
+        carSilent = !stalled && !carAnswered
         return sample
     }
 

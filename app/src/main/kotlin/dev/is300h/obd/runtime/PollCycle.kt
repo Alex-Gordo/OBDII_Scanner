@@ -40,7 +40,8 @@ internal class PollCycle(private val core: RuntimeCore, private val session: Elm
         var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, showsTach, speedRead) { sample ->
             _state.update { it.copy(live = sample) }
         }
-        if (away.isSilent(dash.carSilent)) return showNoAnswer(live)
+        away.note(answered = dash.carAnswered, silent = dash.carSilent)
+        if (dash.carSilent) return showNoAnswer(live)
         live = diag.pollTripPids(live, follow = followDrive || showsTach, onSpeedRead = speedRead)
         voltageTrend.add(core.now(), live.controlModuleVoltage)
         _state.update { it.copy(live = live, voltageTrend = voltageTrend.snapshot()) }

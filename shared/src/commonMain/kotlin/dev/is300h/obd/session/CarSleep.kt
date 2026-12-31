@@ -15,7 +15,8 @@ class CarSleep(private val session: Elm327Session) {
     /** Returns when the car answers again. */
     suspend fun waitUntilAwake() {
         var waitedMs = 0L
-        var sinceAskedMs = 0L
+        // The first question comes soon, in case the car was only quiet for a moment.
+        var sinceAskedMs = ASK_SOON_MS
         var resting: Double? = null
         while (true) {
             delay(LOOK_MS)

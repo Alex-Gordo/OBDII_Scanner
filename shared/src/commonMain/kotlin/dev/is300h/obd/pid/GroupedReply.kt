@@ -1,5 +1,6 @@
 package dev.is300h.obd.pid
 
+import dev.is300h.obd.elm.ElmText
 import dev.is300h.obd.elm.Hex
 import dev.is300h.obd.elm.IsoTpAssembler
 
@@ -11,6 +12,9 @@ internal object GroupedReply {
     /** The most readings that SAE J1979 allows in one request. */
     const val MOST = 6
 
+    /** Three characters of address and eight bytes. */
+    private const val LONGEST_LINE = 19
+
     /** Data bytes of each reading that may be asked for in a group. */
     private val SIZES = mapOf(
         0x04 to 1, 0x05 to 1, 0x0C to 2, 0x0D to 1, 0x0F to 1, 0x10 to 2, 0x11 to 1,
@@ -21,6 +25,8 @@ internal object GroupedReply {
 
     /** Every value in [raw]. A reply that does not fit [asked] byte for byte is dropped, because its values could be wrong. */
     fun split(asked: List<Int>, raw: String): Values {
+        // Characters lost on the way can join two lines, and then a value may be made of both.
+        if (ElmText.clean(raw).lines.any { line -> line.count { it != ' ' } > LONGEST_LINE }) return Values(emptyMap(), whole = false)
         val messages = IsoTpAssembler.assemble(raw).filter { it.payload.isNotEmpty() && Hex.u8(it.payload[0]) == 0x41 || !it.complete }
         val found = mutableMapOf<Int, Double>()
         var whole = !IsoTpAssembler.leftPending(raw)

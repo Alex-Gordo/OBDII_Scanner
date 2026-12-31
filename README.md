@@ -198,7 +198,7 @@ Still to do, with the Veepeak OBDCheck BLE+ in a car:
 
 - Confirm BLE UART UUIDs, then Classic SPP pairing and RFCOMM.
 - In the raw terminal, compare `010C0D05` with `010C`, `010D`, and `0105`, to see whether each car answers several readings in one request.
-- Switch the car off with the adapter plugged in. Confirm that the dial says **Car is off** within about 10 seconds, that the trip is saved, and that the readings return when the car is on again. Leave it overnight once and check the 12 V battery.
+- Switch the car off with the adapter plugged in. Confirm that the dial says **Car is off** within about 15 seconds, or a minute if the voltage stays high, that the trip is saved, and that the readings return when the car is on again. Leave it overnight once and check the 12 V battery.
 - Verify IS 300h `2181` block count and formula, plus MG/inverter Mode 21 PIDs.
 - Verify ES 300h chemistry (NiMH vs Li-ion), headers (`7E2` vs `7D2`/`747`), mixed sense-block widths, and CGW behaviour.
 - On the ES 300h, open **All sensors** and compare the extra engine readings with what the engine is doing.

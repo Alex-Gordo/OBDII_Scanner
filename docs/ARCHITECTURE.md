@@ -149,11 +149,11 @@ The adapter answers one command at a time, so there are two locks. `ElmLink` pai
 
 ### When the car is off
 
-The adapter keeps its power when the car is switched off, so the link stays up. After three cycles in which the adapter works and the car answers no dashboard reading, `CarAway` ends the trip at the last answer, clears the readings, and sets `carOff`. The dial and the page header then say **Car is off**.
+The adapter keeps its power when the car is switched off, so the link stays up. When the adapter works and the car answers no dashboard reading for 10 seconds, `CarAway` reads the voltage at the plug. At 13 V or more the 12 V battery is being charged, so the car is probably on and only quiet, and `CarAway` waits up to a minute. Otherwise it ends the trip at the last answer, clears the readings, and sets `carOff`. The dial and the page header then say **Car is off**.
 
-`CarSleep` waits for the car. It reads the voltage at the plug every 2 seconds, which the adapter measures without the car. It asks the car for its engine speed only every 6 seconds, and every 30 seconds after 5 minutes, so that the car can go to sleep. A change of 0.15 V, as when the car is switched on, makes it ask at once. Then the readings and a new trip start.
+`CarSleep` waits for the car. It reads the voltage at the plug every 2 seconds, which the adapter measures without the car. It asks the car for its engine speed once at the start, then only every 6 seconds, and every 30 seconds after 5 minutes, so that the car can go to sleep. A change of 0.15 V, as when the car is switched on, makes it ask at once. Then the readings and a new trip start.
 
-A silent adapter is not a car that is off. "Test my car" listens for the car by itself, so there is no waiting while it runs.
+An adapter that is stuck is not a car that is off, and does not count as an answer from the car either. "Test my car" listens for the car by itself, so there is no waiting while it runs.
 
 ### Test my car
 

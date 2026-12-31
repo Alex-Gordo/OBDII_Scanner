@@ -87,7 +87,7 @@ class MockObdTransport(
 
     private fun respond(command: String): String {
         val cmd = command.replace(" ", "").uppercase()
-        if (cmd == "ATRV") return car.plugVoltage
+        if (cmd == "ATRV") return if (unreachableCar) car.restingVoltage else car.plugVoltage
         if (cmd.startsWith("AT")) return adapter.at(cmd)
         if (unreachableCar) return "UNABLE TO CONNECT"
         return if (adapter.autoFormat) car.reply(cmd) else rawFrame(cmd)

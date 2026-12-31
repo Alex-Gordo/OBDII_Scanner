@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.is300h.obd.LexusObdApp
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.vehicle.VehicleProfiles
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -102,5 +103,63 @@ class CarOffTest {
         assertEquals(2, adapters.created.size)
         assertFalse(state.carOff)
         assertNotNull(state.live.speedKmh)
+    }
+
+    @Test
+    fun aMovingCarThatIsQuietForSecondsKeepsItsTrip() {
+        connect()
+        runFor(60_000)
+        // The engine or the hybrid system still charges the 12 V battery.
+        adapter.car.restingVoltage = "14.2V"
+        for (quietMs in listOf(3_000L, 8_000L, 30_000L)) {
+            adapter.car.unreachableCar = true
+            runFor(quietMs)
+            assertFalse("$quietMs ms", state.carOff)
+            adapter.car.unreachableCar = false
+            runFor(2_500)
+            assertNotNull("back after $quietMs ms", state.live.speedKmh)
+        }
+        assertTrue(state.trips.isEmpty())
+    }
+
+    @Test
+    fun aCarOnAChargerIsOffAfterAMinute() {
+        connect()
+        runFor(30_000)
+        adapter.car.restingVoltage = "14.2V"
+        adapter.car.unreachableCar = true
+        runFor(70_000)
+        assertTrue(state.carOff)
+    }
+
+    /** The adapter takes commands and never answers. */
+    private fun stall(on: Boolean) = runBlocking { if (on) adapter.car.disconnect() else adapter.car.connect() }
+
+    @Test
+    fun aStuckAdapterIsNoAnswerFromTheCar() {
+        connect()
+        runFor(60_000)
+        val lastAnswer = simulatedNow()
+        stall(true)
+        runFor(120_000)
+        assertFalse("that says nothing about the car", state.carOff)
+        adapter.car.unreachableCar = true
+        stall(false)
+        runFor(40_000)
+        assertTrue(state.carOff)
+        val ended = state.trips.single().endedMs - lastAnswer
+        assertTrue("ended $ended ms after", ended <= 3_000)
+    }
+
+    @Test
+    fun aStuckAdapterAtACarThatIsOffSavesNoTrip() {
+        connect(carOn = false)
+        runFor(2_000)
+        stall(true)
+        runFor(60_000)
+        stall(false)
+        runFor(60_000)
+        assertTrue(state.carOff)
+        assertTrue(runtime.store.loadTrips().isEmpty())
     }
 }

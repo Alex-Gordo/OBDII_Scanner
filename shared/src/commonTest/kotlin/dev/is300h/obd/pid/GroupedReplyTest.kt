@@ -42,6 +42,13 @@ class GroupedReplyTest {
     }
 
     @Test
+    fun twoLinesThatRanTogetherGiveNoValues() {
+        val whole = reply("7E8", 0x41, 0x0C, 0x1A, 0xF8, 0x0D, 0x32, 0x05, 0x7B, 0x42, 0x37, 0x14)
+        val got = GroupedReply.split(asked, whole.replaceFirst("\r", "") + "\r>")
+        assertTrue(got.byPid.isEmpty() && !got.whole)
+    }
+
+    @Test
     fun aRefusalIsNoValue() {
         assertTrue(GroupedReply.split(asked, "7E8037F0112\r\r>").byPid.isEmpty())
         assertTrue(GroupedReply.split(asked, "NO DATA\r\r>").byPid.isEmpty())
