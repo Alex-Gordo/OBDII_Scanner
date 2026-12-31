@@ -166,6 +166,16 @@ An adapter that is stuck is not a car that is off, and does not count as an answ
 
 The file is `car_test_<start>_<profile>.txt` in `logs/`. Each reply is a line `seconds,address,request,reply`, with `|` between the adapter's lines. Lines with `#` are notes. The list of answers comes at the end, so a file without it was cut off.
 
+### Replay
+
+`CarRecording` reads such a file, and `ReplayTransport` answers the app from it in real time, as an adapter would. The whole app then shows the recorded drive without a car.
+
+- **Start:** 10 seconds before the car first moves, because a recording begins with minutes of standing still.
+- **Which reply:** the newest one to the same request at the same address. It counts for about 30 turns of the recording, between one and three minutes, so a value from the parked minutes is not shown for the whole drive. Only what hardly changes stays, such as the lists of readings, the engine light, and the fuel level. When engine speed and speed both got no answer, or nothing was recorded for 20 seconds, everything is silent.
+- **What is not in the file:** `NO DATA`. That holds for trouble codes, the voltage at the plug, and requests for several readings at once, so the app reads one at a time.
+- **Real data stays apart:** the transport is of the kind `MOCK`, like the demo adapter, so nothing is saved as a trip or a resting voltage. The car profile of the recording is used without changing the setting. The dial and the page header say **Replay**.
+- **End:** `linkDrops` tells `ConnectionControl`, which disconnects without trying again.
+
 ## Hybrid readings
 
 A `VehicleProfile` is data: a list of `HybridQuery` entries, each with an address, a request, and a decoder kind. `HybridPoller` groups them by control unit, because each change of unit costs five adapter commands.

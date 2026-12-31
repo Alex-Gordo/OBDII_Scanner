@@ -25,7 +25,7 @@ data class UsedCarReport(
     /** @param time when the check ran, on the phone's clock */
     fun toText(time: String): String = buildString {
         appendLine("Used-car check")
-        if (demo) appendLine("DEMO. Simulated data, not a real car.")
+        if (demo) appendLine("DEMO. From the demo car or a replayed drive, not from a car now.")
         appendLine("Profile: $profileId")
         appendLine("Time: $time")
         appendLine("MIL: ${milOn?.let { if (it) "ON" else "off" } ?: "no response"}")

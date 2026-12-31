@@ -1,11 +1,13 @@
 package dev.is300h.obd.runtime
 
 import dev.is300h.obd.connection.ObdTransport
+import dev.is300h.obd.connection.ReplayTransport
 import dev.is300h.obd.connection.TransportKind
 import dev.is300h.obd.elm.Elm327Session
 import dev.is300h.obd.ui.forNewConnection
 import dev.is300h.obd.ui.homeScreen
 import dev.is300h.obd.ui.withoutLiveReadings
+import dev.is300h.obd.vehicle.VehicleProfiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.update
@@ -29,7 +31,7 @@ internal class Connector(
         close()
         parts.engine.pedalScale.reset()
         _state.update {
-            it.forNewConnection().copy(connecting = true, status = "Connecting to ${next.displayName}…")
+            it.forNewConnection().copy(profile = (next as? ReplayTransport)?.profile ?: it.profile, connecting = true, status = "Connecting to ${next.displayName}…")
         }
         val session = Elm327Session(next, core.scope)
         return try {
@@ -44,7 +46,7 @@ internal class Connector(
             link.transport = next
             link.session = session
             parts.trips.start()
-            showConnected(next.displayName)
+            showConnected(next)
             poll.start()
             carTest.resume()
             true
@@ -66,12 +68,13 @@ internal class Connector(
         }
     }
 
-    private fun showConnected(name: String) = _state.update {
+    private fun showConnected(next: ObdTransport) = _state.update {
         it.copy(
             connecting = false,
             linkLost = false,
             hadCar = true,
-            connectedName = name,
+            connectedName = next.displayName,
+            replay = next is ReplayTransport,
             status = "Connected. Polling live data.",
             screen = if (carTest.runs) it.screen else it.homeScreen(),
         )
@@ -93,7 +96,7 @@ internal class Connector(
         link.transport = null
         parts.log.close()
         _state.update {
-            it.withoutLiveReadings().copy(connectedName = null, logging = false, status = "Disconnected")
+            it.withoutLiveReadings().copy(profile = VehicleProfiles.byId(core.store.profileId), connectedName = null, replay = false, logging = false, status = "Disconnected")
         }
     }
 }

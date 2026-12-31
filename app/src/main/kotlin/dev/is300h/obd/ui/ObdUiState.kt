@@ -27,6 +27,8 @@ data class ObdUiState(
     val linkLost: Boolean = false,
     /** The adapter is connected, but the car was switched off. */
     val carOff: Boolean = false,
+    /** The readings come from a recorded drive. */
+    val replay: Boolean = false,
     /** An adapter has connected since the app started. The demo drive then never returns. */
     val hadCar: Boolean = false,
     val status: String = "Pick a vehicle profile and an adapter.",

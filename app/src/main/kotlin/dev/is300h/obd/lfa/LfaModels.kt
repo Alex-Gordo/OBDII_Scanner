@@ -54,6 +54,8 @@ data class ClusterReading(
     val connected: Boolean = true,
     /** The adapter is there, but the car was switched off. */
     val carOff: Boolean = false,
+    /** The values come from a recorded drive. */
+    val replay: Boolean = false,
     val demo: Boolean = true,
     val warnBattery: Boolean = false,
     val warnCheckEngine: Boolean = false,

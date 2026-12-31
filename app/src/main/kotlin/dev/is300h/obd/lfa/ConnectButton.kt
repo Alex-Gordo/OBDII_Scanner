@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 /** Says why the numbers are not the car's, and fixes it with one tap. Gone once a car answers. */
 @Composable
 internal fun ConnectButton(reading: ClusterReading, actions: ClusterActions) {
-    if (reading.connected && reading.carOff) {
-        DialKey(LfaIcon.LINK, "Connection", null, "Car is off", Amber, tapLabel = "Open the connection") { actions.onConnect?.invoke() }
+    if (reading.connected && (reading.replay || reading.carOff)) {
+        DialKey(LfaIcon.LINK, "Connection", null, if (reading.replay) "Replay" else "Car is off", Amber, tapLabel = "Open the connection") { actions.onConnect?.invoke() }
         return
     }
     if (reading.connected && !reading.demo) return

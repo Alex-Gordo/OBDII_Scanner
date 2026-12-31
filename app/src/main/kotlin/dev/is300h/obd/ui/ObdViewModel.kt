@@ -19,6 +19,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     internal val faults = runtime.faults
     internal val selfTests = runtime.selfTests
     internal val carTest = runtime.carTest
+    internal val replay = runtime.replay
 
     fun setProfile(profile: VehicleProfile) = runtime.setProfile(profile.id)
     fun setScreen(screen: AppScreen) = runtime.setScreen(screen)

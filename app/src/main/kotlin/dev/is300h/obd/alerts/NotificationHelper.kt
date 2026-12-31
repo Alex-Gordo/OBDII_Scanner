@@ -56,7 +56,7 @@ class NotificationHelper(private val context: Context) {
     /** A [demo] alert says so first, so nobody takes it for a fault in their own car. */
     fun notifyAlert(event: AlertEvent, demo: Boolean = false) {
         val title = if (demo) "DEMO: ${event.title}" else event.title
-        val message = if (demo) "Simulated by the demo adapter, not your car. ${event.message}" else event.message
+        val message = if (demo) "From the demo car or a replayed drive, not your car now. ${event.message}" else event.message
         val notification = NotificationCompat.Builder(context, if (event.urgent) CHANNEL_URGENT else CHANNEL_ALERTS)
             .setPriority(if (event.urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setSilent(!soundDue(event))

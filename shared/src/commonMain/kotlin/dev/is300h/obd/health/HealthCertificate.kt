@@ -20,7 +20,7 @@ object HealthCertificate {
 
     private fun build(report: BatteryHealthReport, score: Int, profileName: String, time: String): String = buildString {
         appendLine("Lexus Hybrid OBD — battery test certificate")
-        if (report.demo) appendLine("DEMO. Simulated data, not a real car.")
+        if (report.demo) appendLine("DEMO. From the demo car or a replayed drive, not from a car now.")
         appendLine("Profile: $profileName (${report.profileId})")
         appendLine("Report: ${report.id}")
         appendLine("Time: $time")

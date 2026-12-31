@@ -55,6 +55,7 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         gear = if (speed < 1f) "—" else "D",
         connected = state.connectedName != null,
         carOff = state.carOff,
+        replay = state.replay,
         demo = false,
         profile = state.profile.displayName,
         audio = liveAudio(state),

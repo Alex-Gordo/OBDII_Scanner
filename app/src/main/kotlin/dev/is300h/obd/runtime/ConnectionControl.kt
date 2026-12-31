@@ -4,6 +4,7 @@ import dev.is300h.obd.connection.DEMO_CODES
 import dev.is300h.obd.connection.DiscoveredDevice
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.connection.ObdTransport
+import dev.is300h.obd.connection.ReplayTransport
 import dev.is300h.obd.connection.TransportFactory
 import dev.is300h.obd.service.ObdForegroundService
 import kotlinx.coroutines.Job
@@ -26,10 +27,13 @@ internal class ConnectionControl(
     private val mutex = Mutex()
     private var connectJob: Job? = null
 
-    fun connectMock() {
+    fun connectMock() = play(MockObdTransport(_state.value.profile, DEMO_CODES))
+
+    /** Connects to a car that is not there: the demo, or a recorded drive. */
+    fun play(next: ObdTransport) {
         connector.carTest.finish()
         reconnect.wanted = false
-        launchConnect(MockObdTransport(_state.value.profile, DEMO_CODES), persist = false)
+        launchConnect(next, persist = false)
     }
 
     /** False when this phone cannot reach the adapter. Otherwise [prepare] runs before the old connection closes. */
@@ -92,7 +96,8 @@ internal class ConnectionControl(
                 // The user may have connected to something else while this waited.
                 if (core.link.transport !== dropped) return@launch
                 connector.close()
-                _state.update { it.copy(status = "Adapter link lost", linkLost = true) }
+                val over = dropped is ReplayTransport
+                _state.update { it.copy(status = if (over) "The replay is over" else "Adapter link lost", linkLost = !over) }
             }
             reconnect.startIfWanted()
         }
