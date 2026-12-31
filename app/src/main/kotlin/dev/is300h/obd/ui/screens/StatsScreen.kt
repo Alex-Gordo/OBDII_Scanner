@@ -38,7 +38,7 @@ internal fun StatsScreen(state: ObdUiState) {
     }
     Page {
         if (history.isEmpty()) {
-            Text("No trips yet. The app saves a trip each time it is connected to the car while you drive.")
+            Text("No trips yet. The app saves a trip each time it is connected to the car while you drive. A backup can be restored in Tools → Settings.")
             DialButton("Show an example", {
                 example = true
                 // The example ends yesterday, so on the first of a month "This month" would be empty.

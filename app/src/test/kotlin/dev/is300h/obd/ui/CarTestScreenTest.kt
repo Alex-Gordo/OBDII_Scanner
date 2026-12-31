@@ -7,13 +7,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.is300h.obd.cartest.CarTestEnd
 import dev.is300h.obd.cartest.CarTestStep
+import dev.is300h.obd.runtime.runFor
+import dev.is300h.obd.runtime.simulatedNow
 import dev.is300h.obd.vehicle.VehicleProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The "Test my car" page, on the demo car. */
-class CarTestScreenTest : AppUiTest() {
+class CarTestScreenTest : AppUiTest(::simulatedNow) {
     private val test get() = state.checks.carTest
 
     @Test
@@ -59,6 +61,7 @@ class CarTestScreenTest : AppUiTest() {
         connectDemo()
         runtime.carTest.start()
         waitFor { test.recorded > 40 }
+        runFor(20_000)
         runtime.carTest.stop()
         open(AppScreen.CARTEST)
         compose.onNodeWithText("Open a recording").performScrollTo().assertIsEnabled()

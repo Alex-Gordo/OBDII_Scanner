@@ -2,6 +2,7 @@ package dev.is300h.obd.runtime
 
 import androidx.test.core.app.ApplicationProvider
 import dev.is300h.obd.LexusObdApp
+import dev.is300h.obd.ui.dialNeedsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -47,6 +48,22 @@ class ReconnectTest {
         assertEquals(4, adapters.created.size)
         assertNotNull(runtime.state.value.connectedName)
         assertFalse(runtime.state.value.linkLost)
+    }
+
+    @Test
+    fun autoStartGoesOnTryingButLetsTheScreenGoDark() {
+        val adapters = FakeAdapters { FakeAdapter(refuse = it > 0) }
+        val runtime = app.startRuntime(adapters)
+        runtime.connectDevice(VEEPEAK)
+        runFor(5_000)
+        adapters.created[0].dropLink()
+        // Every second, because each attempt changes the state for a moment.
+        fun darkSeconds(minutes: Int) = (1..minutes * 60).count { runFor(1_000); !runtime.state.value.dialNeedsScreen }
+        assertEquals("the drive may go on", 0, darkSeconds(14))
+        runFor(2 * 60_000)
+        val attempts = adapters.created.size
+        assertEquals("the drive is over", 5 * 60, darkSeconds(5))
+        assertTrue("still trying", adapters.created.size > attempts)
     }
 
     @Test

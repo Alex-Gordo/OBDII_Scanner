@@ -30,11 +30,13 @@ internal fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     PanelCard {
         Choices(listOf(false to "Normal", true to "Sport"), state.lfaSport, viewModel::setLfaSport)
         Hint("Sport turns the colours of the dial hot earlier.")
+        SwitchRow("Keep the screen on", state.keepScreenOn, viewModel::setKeepScreenOn, note = "While the dial shows a car that is on.")
         SwitchRow("Open on the dial", state.lfaCluster, viewModel::setLfaCluster, note = "Off opens the app on the first page with your car's readings.")
     }
     EngineSoundPanel(state, viewModel)
     SectionTitle("Fuel price")
     FuelPrice(state, viewModel)
+    BackupCard(state, viewModel)
     SectionTitle("Good to know")
     Hint("While an adapter is connected, a notification shows that the trip is recorded, also with the screen off. If the connection drops, the app tries to get it back for 15 minutes.")
     Hint("Reverse-beep and cooling-fan force are write/customization commands on some Torque lists. This app stays read-only and does not send them.")
@@ -42,7 +44,8 @@ internal fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
 
 @Composable
 private fun FuelPrice(state: ObdUiState, viewModel: ObdViewModel) = PanelCard {
-    var price by rememberSaveable { mutableStateOf(state.fuelSettings.pricePerLiterIls.toString()) }
+    // A restored backup can change the price while this page is open.
+    var price by rememberSaveable(state.fuelSettings.pricePerLiterIls) { mutableStateOf(state.fuelSettings.pricePerLiterIls.toString()) }
     NumberField(price, { price = it }, "Fuel price ₪ / L")
     val newPrice = NumberInput.positive(price)
     DialButton("Save price", { newPrice?.let(viewModel::saveFuelPrice) }, Modifier.fillMaxWidth(), enabled = newPrice != null)

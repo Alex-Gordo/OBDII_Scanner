@@ -12,6 +12,18 @@ internal class EngineSoundSettings(core: RuntimeCore, private val sound: EngineS
     private val _state = core.state
 
     init {
+        repair()
+    }
+
+    /** The saved settings were replaced, and the screen shows the new ones already. */
+    fun reload() {
+        repair()
+        sound.output.run { sound.output.player.setEngine(_state.value.engineIndex) }
+        sound.sync()
+    }
+
+    /** Exactly one of the two is on. */
+    private fun repair() {
         if (store.engineParkedOnly == store.engineAllowDriving) {
             store.engineParkedOnly = !store.engineAllowDriving
             _state.update {

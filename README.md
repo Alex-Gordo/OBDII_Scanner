@@ -89,7 +89,7 @@ Android installs a newer APK over an older one only when both have the same sign
 
 The environment variable `OBD_DEBUG_KEYSTORE` does the same. Without either, the build uses this computer's own debug key, and so do the artifacts of GitHub Actions runs. Never commit the keystore: this repository is public.
 
-If an install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app has another key. The emulator may only say "Could not parse error string". Uninstall the app once, which also deletes its saved trips and settings, and install again:
+If an install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app has another key. The emulator may only say "Could not parse error string". Uninstalling the app deletes its saved trips and settings, so first save a [backup](#backup) if the app still opens. Then uninstall it once and install again:
 
 ```bash
 adb uninstall dev.is300h.obd
@@ -109,8 +109,9 @@ The app opens on the dial and plays a demo drive until a car is connected. Tap *
 6. Raw terminal accepts AT commands and read requests. Write/clear/security services are blocked. After `ATZ` the app sets the adapter up again.
 7. CSV session log can be shared from the Log screen.
 8. Once connected, the app returns to the dial. The tabs **Dial**, **Hybrid**, **Battery**, **Trip**, and **Tools** are on every page, and a sideways swipe does the same. A tap on the dial shows details beside it. See [docs/LFA_CLUSTER.md](docs/LFA_CLUSTER.md).
-9. When you switch the car off, the dial says **Car is off** and the trip is saved. The app starts again by itself when the car is on.
-10. Optional **engine sound**, switched with **Sound** on the dial (a long press opens its settings), with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
+9. The screen stays on while the dial shows a car that is on. With the car off, or without one, it goes dark as usual. **Tools → Settings → Keep the screen on** switches this off.
+10. When you switch the car off, the dial says **Car is off** and the trip is saved. The app starts again by itself when the car is on.
+11. Optional **engine sound**, switched with **Sound** on the dial (a long press opens its settings), with simulated gears that follow road speed and the pedal. See [docs/ENGINE_SOUND.md](docs/ENGINE_SOUND.md).
 
 ### Extra tools
 
@@ -149,7 +150,17 @@ There is no cloud sync, and the app has no internet permission.
 - Trips of the same car less than five minutes apart count as one, because a lost link ends a saved trip.
 - A trip without a fuel reading is shown as unknown, not as 0 L.
 - Acceleration and braking are averages over about three seconds, because speed arrives in whole km/h. A trip saved by an older version has none.
-- Everything stays on the phone and out of its backups, so uninstalling the app deletes it.
+- Everything stays on the phone and out of Android's own backups, so uninstalling the app deletes it. Save a backup first.
+
+### Backup
+
+**Tools → Settings → Backup**. **Save a backup** writes one text file to a place you choose, such as Downloads or Google Drive. **Restore a backup** reads it on a new install or another phone.
+
+- **In the file:** trips, battery tests, 12 V readings, sound measurements, and settings. Statistics are added up from the trips, so they come back too.
+- **Not in the file:** the adapter, auto-start, a trip that is still running, recordings of **Test my car**, session logs, and reports.
+- Restoring adds what is missing and deletes nothing, so a second restore changes no trips. Settings change to those in the file. Disconnect the adapter first.
+- The file is not encrypted. It shows when and how far you drove, but no location.
+- Nothing is saved by itself. Make a new backup now and then.
 
 ## Conceptual UX borrowings
 

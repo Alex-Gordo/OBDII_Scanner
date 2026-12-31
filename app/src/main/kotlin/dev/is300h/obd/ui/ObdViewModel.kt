@@ -20,6 +20,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     internal val selfTests = runtime.selfTests
     internal val carTest = runtime.carTest
     internal val replay = runtime.replay
+    internal val backup = runtime.backup
 
     fun setProfile(profile: VehicleProfile) = runtime.setProfile(profile.id)
     fun setScreen(screen: AppScreen) = runtime.setScreen(screen)
@@ -36,6 +37,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoStart(enabled: Boolean) = runtime.setAutoStart(enabled)
     fun setLfaCluster(enabled: Boolean) = runtime.display.setLfaCluster(enabled)
     fun setDialInfo(page: InfoPage) = runtime.display.setDialInfo(page)
+    fun setKeepScreenOn(enabled: Boolean) = runtime.display.setKeepScreenOn(enabled)
     fun setLfaSport(enabled: Boolean) = runtime.display.setLfaSport(enabled)
 
     var lfaStartupPlayed: Boolean = false

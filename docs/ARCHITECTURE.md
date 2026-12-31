@@ -233,6 +233,8 @@ The app has no internet permission and no cloud sync.
 
 Android's own backup may copy the settings. The rules in `res/xml` keep the saved lists and `logs/` out of it. A new list needs an `<exclude>` there, and `BackupRulesTest` fails without one.
 
+**Tools → Settings → Backup** copies the settings and the saved lists to one text file of the user (`BackupFile` in `:shared`, `StoreBackup`, `BackupControl`). It holds the CSV lines as they are stored. Restoring checks each line and value, adds what is missing by its id, and keeps the order of time. `StoreBackupTest` fails when a new setting or list is in neither the backup nor its list of exceptions.
+
 Each saved list is a header line and one line per item. A line that cannot be read is skipped. Demo trips, battery scores, and 12 V readings are not saved.
 
 ## The two user interfaces

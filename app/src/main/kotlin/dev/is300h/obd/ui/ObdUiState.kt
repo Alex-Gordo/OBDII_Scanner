@@ -27,6 +27,8 @@ data class ObdUiState(
     val linkLost: Boolean = false,
     /** The app is trying to get the lost link back by itself. */
     val reconnecting: Boolean = false,
+    /** The lost link is so recent that the drive may still be going on. */
+    val driveMayGoOn: Boolean = false,
     /** The adapter is connected, but the car was switched off. */
     val carOff: Boolean = false,
     /** The readings come from a recorded drive. */
@@ -57,6 +59,8 @@ data class ObdUiState(
     val trips: List<TripSummary> = emptyList(),
     val lastTrip: TripSummary? = null,
     val tripLive: TripSummary? = null,
+    /** What the last backup or restore did. */
+    val backupNote: String? = null,
     val explorerSamples: List<ExplorerSample> = emptyList(),
     val explorerChanges: List<String> = emptyList(),
     val explorerMessage: String = "Read-only. Modes 01/03/07/09/0A/13/21/22 only.",
@@ -75,6 +79,7 @@ data class ObdUiState(
     val audioDspMode: Boolean = false,
     val lfaCluster: Boolean = true,
     val lfaSport: Boolean = false,
+    val keepScreenOn: Boolean = true,
     val dialInfo: InfoPage = InfoPage.TRIP,
     val engineSound: Boolean = false,
     val engineVolume: Float = 0.55f,

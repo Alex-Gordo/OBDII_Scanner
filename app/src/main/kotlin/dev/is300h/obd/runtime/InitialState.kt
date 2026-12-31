@@ -15,9 +15,19 @@ import dev.is300h.obd.vehicle.VehicleProfiles
 
 /** The first screen state: saved settings and history, no readings yet. */
 internal fun initialUiState(context: Context, store: AndroidStore) = ObdUiState(
-    profile = VehicleProfiles.byId(store.profileId),
     autoStart = store.autoStart,
+    engineNative = NativeEngineSound.available,
+    engineOutputLabel = EngineSoundPlayer.snapshotOutput(context).label,
+    engineOutputBluetooth = EngineSoundPlayer.snapshotOutput(context).bluetooth,
+    checks = CarChecks(carTest = CarTestState(saved = CarTestFiles(context).saved())),
+    audioTarget = AudioSystemPresets.STAGE1.defaultTarget,
+).withSaved(store)
+
+/** Shows everything that a backup file holds as [store] has it now. */
+internal fun ObdUiState.withSaved(store: AndroidStore) = copy(
+    profile = VehicleProfiles.byId(store.profileId),
     lfaCluster = store.lfaCluster,
+    keepScreenOn = store.keepScreenOn,
     lfaSport = store.lfaSport,
     dialInfo = InfoPage.entries.find { it.name == store.dialInfo } ?: InfoPage.TRIP,
     engineSound = store.engineSound,
@@ -29,16 +39,12 @@ internal fun initialUiState(context: Context, store: AndroidStore) = ObdUiState(
     engineSyncMs = store.engineSyncMs,
     engineIndex = resolvedEngineIndex(store),
     engineName = engineNameFor(resolvedEngineIndex(store)),
-    engineNative = NativeEngineSound.available,
-    engineOutputLabel = EngineSoundPlayer.snapshotOutput(context).label,
-    engineOutputBluetooth = EngineSoundPlayer.snapshotOutput(context).bluetooth,
     alertSettings = store.alertSettings(),
     fuelSettings = store.fuelSettings(),
-    checks = CarChecks(resting = store.loadResting(), carTest = CarTestState(saved = CarTestFiles(context).saved())),
+    checks = checks.copy(resting = store.loadResting()),
     healthReports = store.loadHealth(),
     trips = store.loadTrips(),
     audioSessions = store.loadAudio(),
     audioCalibration = store.audioCalibration,
     audioStage = runCatching { AudioStage.valueOf(store.audioStage) }.getOrDefault(AudioStage.STAGE1_HU),
-    audioTarget = AudioSystemPresets.STAGE1.defaultTarget,
 )
