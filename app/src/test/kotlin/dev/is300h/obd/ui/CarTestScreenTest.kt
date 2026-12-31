@@ -53,4 +53,21 @@ class CarTestScreenTest : AppUiTest() {
         waitFor { test.step == CarTestStep.RECORDING }
         assertTrue(test.results.all { it.probe.request.startsWith("01") })
     }
+
+    @Test
+    fun aSavedDriveIsReplayedAndMarkedAsSuch() {
+        connectDemo()
+        runtime.carTest.start()
+        waitFor { test.recorded > 40 }
+        runtime.carTest.stop()
+        open(AppScreen.CARTEST)
+        compose.onNodeWithText("Open a recording").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Replay this drive").performScrollTo().performClick()
+        waitFor { Thread.sleep(5); state.replay && state.live.speedKmh != null }
+        compose.onNodeWithText("Replay").assertExists()
+        open(AppScreen.CARTEST)
+        compose.onNodeWithText("Stop the replay").performScrollTo().performClick()
+        waitFor { state.connectedName == null }
+        compose.onNodeWithText("Open a recording").assertExists()
+    }
 }

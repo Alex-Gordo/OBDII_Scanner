@@ -32,6 +32,7 @@ internal fun CarTestScreen(state: ObdUiState, viewModel: ObdViewModel) {
             if (test.ended == null) CarTestStart(state, onStart = viewModel.carTest::start)
             test.ended?.let { Verdict(LfaIcon.CHECKLIST, Ice, it) }
             SavedTests(test, viewModel)
+            ReplayCard(state, viewModel)
             // Sharing the finished test is the main thing to do, so this comes after it.
             if (test.ended != null) {
                 DialButton("Start a new test", viewModel.carTest::start, enabled = state.connectedName != null)
@@ -65,6 +66,7 @@ private fun SavedTests(test: CarTestState, viewModel: ObdViewModel) {
         Text(savedLine(saved))
         val share = { context.share(viewModel, saved.file, "text/plain", "Share car test") }
         if (index == 0) DialButton("Share the file", share, Modifier.fillMaxWidth(), main = true) else DialButton("Share this one", share)
+        DialButton("Replay this drive", { viewModel.replay.start(saved.file) })
     }
     Hint(
         "A file holds times, speeds, the odometer if the car reports it, and the car's raw answers. It holds no location and no chassis number.",

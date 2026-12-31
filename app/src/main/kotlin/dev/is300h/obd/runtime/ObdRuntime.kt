@@ -57,6 +57,11 @@ class ObdRuntime(
     private val parts = PollParts(engine, health, TripControl(core), alerts, log, faults, selfTests, carTest, reports, RestingVoltageControl(core, alerts))
     private val connection = ConnectionControl(core, Connector(core, parts, terminal, explorer), transports)
 
+    internal val replay = ReplayControl(core) {
+        health.cancel()
+        connection.play(it)
+    }
+
     fun setEngineForeground(foreground: Boolean) = engine.setForeground(foreground)
 
     fun close() {

@@ -5,8 +5,7 @@ import dev.is300h.obd.elm.IsoTpEncoder
 
 /** Settings of the simulated ELM327 and how they shape what it prints. */
 internal class MockAdapter {
-    var echo = true
-        private set
+    private var echo = true
     private var headers = true
     private var spaces = true
     var header = "7DF"
@@ -52,6 +51,14 @@ internal class MockAdapter {
             cmd.startsWith("ATFCSH") -> flowHeader = cmd.removePrefix("ATFCSH")
             cmd.startsWith("ATFCSD") -> flowData = cmd.removePrefix("ATFCSD")
         }
+    }
+
+    /** What the adapter sends for [command]: the echo if it is on, the reply, and the prompt. */
+    fun framed(command: String, body: String): String = buildString {
+        if (echo) append(command).append('\r')
+        append(body)
+        if (!body.endsWith('\r')) append('\r')
+        append('>')
     }
 
     fun frame(canId: String, payload: ByteArray): String {

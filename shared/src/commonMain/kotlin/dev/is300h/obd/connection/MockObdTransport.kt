@@ -72,17 +72,7 @@ class MockObdTransport(
         val command = data.decodeToString().trim().trimEnd('\r', '\n')
         delay(25)
         car.tick++
-        val body = respond(command)
-        val framed = buildString {
-            if (adapter.echo) {
-                append(command)
-                append('\r')
-            }
-            append(body)
-            if (!body.endsWith('\r')) append('\r')
-            append('>')
-        }
-        _incoming.emit(framed.encodeToByteArray())
+        _incoming.emit(adapter.framed(command, respond(command)).encodeToByteArray())
     }
 
     private fun respond(command: String): String {
