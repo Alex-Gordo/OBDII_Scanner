@@ -112,6 +112,8 @@ The scope has no exception handler. Start adapter work from a button with `launc
 4. Read the voltage at the plug with `ATRV`, before anything wakes the car.
 5. Start the trip and the poll loop.
 
+A first BLE attempt that Android fails is tried once more after 0.6 seconds. An adapter that does not answer in 15 seconds is not. When the link is ready, the app asks the phone for the fast connection interval. The adapter can ask for a slower one later, so `LinkPace` times an `ATRV` every 15 seconds. That question never reaches the car. Two slow answers in a row (150 ms or more) make the app ask for the fast link again.
+
 BLE serial characteristics are found, not hardcoded. `BleSerialProfile` tries the services `FFF0`, `FFE0`, and `18F0` first, then any service with a notify and a write characteristic.
 
 When a link drops, the readings are cleared at once. With auto-start on and a saved adapter, `Reconnect` tries again after 1, 2, 4 seconds and so on, up to 30, until it works or the user cancels. A link that drops again during an attempt counts as a failed attempt.
@@ -120,24 +122,38 @@ When a link drops, the readings are cleared at once. With auto-start on and a sa
 
 | Step | Requests | How often |
 | --- | --- | --- |
-| Dashboard | `010C`, `010D`, `0105`, `010F`, `0104`, `0111`, `0142`, `012F` | Every cycle |
-| Trip | `0110`, `015E`, `0131` | Every cycle |
-| Hybrid battery and motors | The queries of the vehicle profile | Every cycle, except the slow ones below. Motor speed and torque only on the hybrid screens |
-| Slow hybrid values | Temperatures, inverter coolant, block resistance, fan mode | Every fourth cycle, and at once after a screen change |
+| Dashboard | `010C`, `010D`, `0105`, `010F`, `0104`, `0111`, `0142`, `012F`, up to six in one request | Every cycle |
+| Trip | `0110`, `015E`, `0131` in one request, with engine speed and speed | Every cycle |
+| Hybrid battery and motors | The queries of the vehicle profile | Every cycle, except the slow ones below. Every second cycle while the engine-speed dial is shown and groups work. Motor speed and torque only on the hybrid screens |
+| Slow hybrid values | Temperatures, inverter coolant, block resistance, fan mode | Every fourth time the hybrid queries run, and at once after a screen change |
 | Trouble codes and engine light | `03`, `07`, `0A`, Toyota `13`, `0101` | Every eighth cycle |
 | Extra standard sensors | `0100` and its follow-up lists once, then up to eight of the readings that the car offers | Every cycle, only while the "All sensors" page is open |
 | Extra engine values | Up to three `22` reads at `700`, for profiles with `engineReads`. One that never answered is not repeated until the page is opened again | Every cycle, only while the "All sensors" page is open |
 | Alerts, trip, log | None. They use the readings of this cycle | Every cycle |
 
+One Mode 01 request asks for up to six readings, so the dashboard and trip readings take 3 requests instead of 11. `StandardReader` does this and copes with a car or adapter that does not go along:
+
+- **It refuses groups twice in a row,** although it answers single requests: one reading at a time for the rest of the connection.
+- **It leaves a reading out of a group:** that one is asked for alone. If it answers alone twice, it stays alone. If it does not answer, it is only asked for in groups.
+- **The reply does not fit byte for byte:** all of it is dropped and asked for one at a time, because the values have no separator and could be mixed up.
+
 After each cycle the loop pauses for 250 ms, or 400 ms for a car that may have a central gateway.
 
-- While the app is on screen, engine speed is read again after the slower Mode 01 readings and during the pause, so the needle keeps moving.
+- While the app is on screen, engine speed and speed are part of every Mode 01 request and are read twice during the pause, so the needle keeps moving. The hybrid queries then run in every second cycle, which takes about as long as one cycle did with single requests. For a car without groups, engine speed is read again after each slower reading and once during the pause, and the hybrid queries stay in every cycle.
 - While the simulated gears play, speed and pedal are read in between too, and all hybrid queries move to every fourth cycle.
 - A CSV log or a battery test reads all hybrid values in every cycle.
 
 The adapter answers one command at a time, so there are two locks. `ElmLink` pairs each command with its own reply. `withBus` keeps a control unit selected for a whole query, because another part of the app could otherwise change the address in the middle. The fault and self-test checks let go of the bus between their questions, so live readings continue while they run. So does "Test my car".
 
 `restoreFunctional` sends nothing when the adapter is already set to ask every control unit. After a timeout, a failed write, or a cancelled command, `ElmLink` waits for the late reply or clears it before the next command, so an old answer is never read as a new one.
+
+### When the car is off
+
+The adapter keeps its power when the car is switched off, so the link stays up. When the adapter works and the car answers no dashboard reading for 10 seconds, `CarAway` reads the voltage at the plug. At 13 V or more the 12 V battery is being charged, so the car is probably on and only quiet, and `CarAway` waits up to a minute. Otherwise it ends the trip at the last answer, clears the readings, and sets `carOff`. The dial and the page header then say **Car is off**.
+
+`CarSleep` waits for the car. It reads the voltage at the plug every 2 seconds, which the adapter measures without the car. It asks the car for its engine speed once at the start, then only every 6 seconds, and every 30 seconds after 5 minutes, so that the car can go to sleep. A change of 0.15 V, as when the car is switched on, makes it ask at once. Then the readings and a new trip start.
+
+An adapter that is stuck is not a car that is off, and does not count as an answer from the car either. "Test my car" listens for the car by itself, so there is no waiting while it runs.
 
 ### Test my car
 

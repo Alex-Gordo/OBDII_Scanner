@@ -29,6 +29,8 @@ internal class RunningTrip(file: File, private val trips: CsvFile<TripSummary>) 
         file.delete()
     }
 
+    fun drop() = file.delete()
+
     /** Move a trip that never ended to the saved ones. The app can also end right after [finish] saved it. */
     fun recover() {
         val trip = runCatching { TripCodec.decode(file.readFully().decodeToString()) }.getOrNull()

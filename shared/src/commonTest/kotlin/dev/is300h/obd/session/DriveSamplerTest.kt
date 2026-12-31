@@ -21,7 +21,7 @@ class DriveSamplerTest {
         session.open()
         session.initialize()
         var updates = 0
-        val live = DashboardPoller(session).poll(drive = DriveSampler(session)) { sample ->
+        val live = DashboardPoller(session, StandardReader(session, grouping = false)).poll(drive = DriveSampler(session)) { sample ->
             updates++
             assertTrue(sample.speedKmh != null && sample.acceleratorPedalPct != null)
         }

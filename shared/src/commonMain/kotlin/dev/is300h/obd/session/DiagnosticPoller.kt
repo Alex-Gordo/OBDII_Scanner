@@ -12,6 +12,7 @@ import dev.is300h.obd.vehicle.VehicleProfile
  */
 class DiagnosticPoller(
     private val session: Elm327Session,
+    private val reader: StandardReader = StandardReader(session),
 ) {
     private val dtcs = DtcReader(session)
 
@@ -45,21 +46,22 @@ class DiagnosticPoller(
         return Mode01Decoder.decodeFromRaw(0x31, raw)?.toInt()
     }
 
-    suspend fun pollTripPids(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample = session.withBus {
-        pollTripPidsLocked(previous)
-    }
-
-    private suspend fun pollTripPidsLocked(previous: Mode01Decoder.LiveSample): Mode01Decoder.LiveSample {
-        var sample = previous
+    /**
+     * With [follow], engine speed and speed come along in the same request, if the car allows that.
+     * [onSpeedRead] runs as the speed arrives.
+     */
+    suspend fun pollTripPids(
+        previous: Mode01Decoder.LiveSample,
+        follow: Boolean = false,
+        onSpeedRead: () -> Unit = {},
+    ): Mode01Decoder.LiveSample = session.withBus {
         session.restoreFunctional()
-        for (pid in Mode01Decoder.TRIP_PIDS) {
-            val raw = session.send("01${dev.is300h.obd.elm.Fmt.hexByte(pid)}")
-            sample = if (ElmText.isNoData(raw) || raw.contains("TIMEOUT")) {
-                Mode01Decoder.apply(sample, pid, null)
-            } else {
-                Mode01Decoder.apply(sample, pid, Mode01Decoder.decodeFromRaw(pid, raw))
-            }
+        var sample = previous
+        val along = if (follow && reader.faster && reader.groups) DashboardPoller.FAST_PIDS else emptyList()
+        reader.read(along + Mode01Decoder.TRIP_PIDS) { pid, value ->
+            sample = Mode01Decoder.apply(sample, pid, value)
+            if (pid == Mode01Decoder.SPEED_PID) onSpeedRead()
         }
-        return sample
+        sample
     }
 }

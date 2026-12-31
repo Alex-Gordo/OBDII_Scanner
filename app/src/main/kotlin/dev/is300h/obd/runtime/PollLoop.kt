@@ -36,6 +36,7 @@ internal class PollLoop(private val core: RuntimeCore, private val parts: PollPa
                 } catch (t: Throwable) {
                     cycle.failed(t)
                 }
+                cycle.waitWhileCarIsOff()
                 cycle.pause()
             }
         }

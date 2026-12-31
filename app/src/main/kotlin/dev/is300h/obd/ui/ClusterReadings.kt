@@ -54,6 +54,7 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         // The car is not asked for its gear. Moving reads as drive; at a stop P, N, and D look the same.
         gear = if (speed < 1f) "—" else "D",
         connected = state.connectedName != null,
+        carOff = state.carOff,
         demo = false,
         profile = state.profile.displayName,
         audio = liveAudio(state),

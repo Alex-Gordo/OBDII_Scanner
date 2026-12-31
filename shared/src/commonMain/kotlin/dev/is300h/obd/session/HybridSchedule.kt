@@ -12,7 +12,7 @@ class HybridSchedule(private val everyCycles: Int = 4) {
      * Call once per poll cycle that needs hybrid data. A new [view] is always due,
      * because the last snapshot may lack the readings that screen shows.
      */
-    fun due(everyCycle: Boolean, view: Any): Boolean {
+    fun due(everyCycle: Boolean, view: Any, everyCycles: Int = this.everyCycles): Boolean {
         val run = everyCycle || untilNext <= 0 || view != lastView
         lastView = view
         untilNext = if (run) everyCycles - 1 else untilNext - 1

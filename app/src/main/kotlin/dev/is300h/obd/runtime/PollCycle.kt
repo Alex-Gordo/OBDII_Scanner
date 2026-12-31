@@ -7,18 +7,23 @@ import dev.is300h.obd.pid.VoltageTrend
 import dev.is300h.obd.session.DashboardPoller
 import dev.is300h.obd.session.DiagnosticPoller
 import dev.is300h.obd.session.DriveSampler
+import dev.is300h.obd.session.LinkPace
+import dev.is300h.obd.session.StandardReader
 import dev.is300h.obd.ui.AppScreen
 import dev.is300h.obd.ui.withoutLiveReadings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 
 /** One connection's round of readings, repeated by [PollLoop]. */
-internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, private val parts: PollParts) {
+internal class PollCycle(private val core: RuntimeCore, private val session: Elm327Session, private val parts: PollParts) {
     private val _state = core.state
-    private val dash = DashboardPoller(session)
-    private val drive = DriveSampler(session)
-    private val diag = DiagnosticPoller(session)
-    private val hybridReadings = HybridReadings(core, session, parts)
+    private val reader = StandardReader(session)
+    private val dash = DashboardPoller(session, reader)
+    private val drive = DriveSampler(session, reader)
+    private val diag = DiagnosticPoller(session, reader)
+    private val hybridReadings = HybridReadings(core, session, parts, reader)
+    private val away = CarAway(core, session, parts)
+    private val pace = LinkPace(core.now)
     private val sensors = SensorReadings(core, session)
     private val voltageTrend = VoltageTrend()
     private var dtcTick = 0
@@ -35,10 +40,12 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
         var live = dash.poll(_state.value.live, drive.takeIf { followDrive }, showsTach, speedRead) { sample ->
             _state.update { it.copy(live = sample) }
         }
-        live = diag.pollTripPids(live)
+        away.note(answered = dash.carAnswered, silent = dash.carSilent)
+        if (dash.carSilent) return showNoAnswer(live)
+        live = diag.pollTripPids(live, follow = followDrive || showsTach, onSpeedRead = speedRead)
         voltageTrend.add(core.now(), live.controlModuleVoltage)
         _state.update { it.copy(live = live, voltageTrend = voltageTrend.snapshot()) }
-        val reading = hybridReadings.read(screen, followDrive)
+        val reading = hybridReadings.read(screen, followDrive, showsTach)
         val hybrid = reading.hybrid
         _state.update { it.copy(hybrid = hybrid) }
         parts.health.record(hybrid)
@@ -49,7 +56,19 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
         if (dtcTick % 8 == 0 || (screen == AppScreen.SENSORS && !codesAsked)) readDtcs()
         parts.alerts.evaluate(live, hybrid)
         sensors.read(screen)
+        if (!core.link.isDemo && pace.hasSlowedDown(session)) core.link.transport?.requestFastLink()
     }
+
+    /** The adapter works and the car says nothing. The other questions would only take time, and old values are not true any more. */
+    private fun showNoAnswer(live: Mode01Decoder.LiveSample) {
+        hybridReadings.reset()
+        _state.update { it.withoutLiveReadings().copy(live = live) }
+        parts.trips.add(live, HybridSnapshot())
+        parts.log.append(live, HybridSnapshot())
+    }
+
+    /** Returns at once while the car is on, otherwise when it answers again. */
+    suspend fun waitWhileCarIsOff() = away.waitIfOff()
 
     private suspend fun readDtcs() {
         codesAsked = true
@@ -87,11 +106,14 @@ internal class PollCycle(private val core: RuntimeCore, session: Elm327Session, 
         delay(pauseMs / (readings + 1))
     }
 
-    /** One engine speed reading in the middle of the pause, so the tach keeps moving. */
+    /** Engine speed during the pause, so the tach keeps moving. Twice for a car that needs few requests otherwise. */
     private suspend fun followRpm(pauseMs: Long) {
-        delay(pauseMs / 2)
-        val live = dash.pollRpm(_state.value.live)
-        _state.update { it.copy(live = live) }
-        delay(pauseMs / 2)
+        val readings = if (reader.faster) 2 else 1
+        repeat(readings) {
+            delay(pauseMs / (readings + 1))
+            val live = dash.pollRpm(_state.value.live)
+            _state.update { it.copy(live = live) }
+        }
+        delay(pauseMs / (readings + 1))
     }
 }

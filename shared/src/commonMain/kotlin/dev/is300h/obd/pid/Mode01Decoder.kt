@@ -36,6 +36,8 @@ object Mode01Decoder {
 
     val DASHBOARD_PIDS: List<Int> = listOf(0x0C, 0x0D, 0x05, 0x0F, 0x04, 0x11, 0x42, 0x2F)
 
+    const val SPEED_PID = 0x0D
+
     /** Accelerator pedal position D. Many cars support it, but not all. */
     const val PEDAL_PID = 0x49
 

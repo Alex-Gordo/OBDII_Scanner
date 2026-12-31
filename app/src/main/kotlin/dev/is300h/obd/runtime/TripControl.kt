@@ -37,9 +37,15 @@ internal class TripControl(private val core: RuntimeCore) {
     fun showLive() =
         _state.update { it.copy(tripLive = trip?.snapshot(now(), store.fuelSettings().pricePerLiterIls)) }
 
-    fun finish() {
+    /** The trip ended when the car last answered. Without any answer (null) there was no trip. */
+    fun finish(endedMs: Long? = now()) {
         val tracker = trip ?: return
-        val summary = tracker.snapshot(now(), store.fuelSettings().pricePerLiterIls)
+        if (endedMs == null) {
+            trip = null
+            store.dropRunningTrip()
+            return
+        }
+        val summary = tracker.snapshot(endedMs, store.fuelSettings().pricePerLiterIls)
         if (summary.durationMs > 5_000) {
             if (!core.link.isDemo) store.saveTrip(summary)
             _state.update { it.copy(trips = store.loadTrips(), lastTrip = summary) }

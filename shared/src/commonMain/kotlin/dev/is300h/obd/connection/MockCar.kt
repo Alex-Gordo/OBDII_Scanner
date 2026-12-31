@@ -19,6 +19,9 @@ internal class MockCar(
     var suspectedCodes: List<Int> = emptyList()
     var tick = 0
 
+    /** An older car that does not answer several Mode 01 readings in one request. */
+    var singleRequestsOnly = false
+
     var standing = false // The demo car always drives, unless a test parks it.
 
     /** Codes of the brake control unit. Null when it does not know the question. */
@@ -57,7 +60,8 @@ internal class MockCar(
     }
 
     private fun answer(cmd: String): String = when {
-        cmd.startsWith("01") && cmd.length >= 4 -> mode01(cmd.substring(2, 4).toInt(16))
+        cmd.startsWith("01") && cmd.length > 4 -> if (singleRequestsOnly) NO_DATA else mode01Group(cmd.drop(2).chunked(2).map { it.toInt(16) })
+        cmd.startsWith("01") && cmd.length == 4 -> mode01(cmd.substring(2, 4).toInt(16))
         cmd.startsWith("02") -> mode02(cmd)
         cmd.startsWith("06") -> mode06(cmd)
         cmd == "03" -> codesReply(0x43, storedCodes)

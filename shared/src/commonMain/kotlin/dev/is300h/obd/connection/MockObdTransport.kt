@@ -44,6 +44,9 @@ class MockObdTransport(
     /** Mode 01 PIDs that answer NO DATA, to simulate a reading that drops out. */
     var silentPids: Set<Int> by car::silentPids
 
+    /** An older car that does not answer several Mode 01 readings in one request. */
+    var singleRequestsOnly: Boolean by car::singleRequestsOnly
+
     /** Codes the car only suspects (Mode 07). Its engine light stays off for these. */
     var suspectedCodes: List<Int> by car::suspectedCodes
 
@@ -84,7 +87,7 @@ class MockObdTransport(
 
     private fun respond(command: String): String {
         val cmd = command.replace(" ", "").uppercase()
-        if (cmd == "ATRV") return car.plugVoltage
+        if (cmd == "ATRV") return if (unreachableCar) car.restingVoltage else car.plugVoltage
         if (cmd.startsWith("AT")) return adapter.at(cmd)
         if (unreachableCar) return "UNABLE TO CONNECT"
         return if (adapter.autoFormat) car.reply(cmd) else rawFrame(cmd)

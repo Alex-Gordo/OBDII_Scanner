@@ -22,13 +22,14 @@ class PollCostTest {
         }
     }
 
-    private fun commandsInSecondCycle(withHybrid: Boolean, profile: VehicleProfile = VehicleProfiles.IS_300H_2019, powertrain: Boolean = false) = runBlocking {
+    private fun commandsInSecondCycle(withHybrid: Boolean, profile: VehicleProfile = VehicleProfiles.IS_300H_2019, powertrain: Boolean = false, grouping: Boolean = false) = runBlocking {
         val transport = Counting(MockObdTransport(profile))
         val session = Elm327Session(transport, CoroutineScope(Dispatchers.Default))
         session.open()
         session.initialize()
+        val reader = StandardReader(session, grouping)
         suspend fun cycle() {
-            DiagnosticPoller(session).pollTripPids(DashboardPoller(session).poll())
+            DiagnosticPoller(session, reader).pollTripPids(DashboardPoller(session, reader).poll())
             if (withHybrid) HybridPoller(session, profile).poll(includePowertrain = powertrain)
         }
         cycle()
@@ -40,6 +41,11 @@ class PollCostTest {
     @Test
     fun aCycleWithoutHybridDataOnlyAsksForReadings() {
         assertEquals(11, commandsInSecondCycle(withHybrid = false))
+    }
+
+    @Test
+    fun askingForSeveralReadingsAtOnceTakesThreeCommandsInsteadOfEleven() {
+        assertEquals(3, commandsInSecondCycle(withHybrid = false, grouping = true))
     }
 
     @Test
