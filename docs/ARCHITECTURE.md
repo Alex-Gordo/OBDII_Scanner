@@ -254,7 +254,7 @@ Details: [the dial](LFA_CLUSTER.md), [engine sound](ENGINE_SOUND.md).
 | `:designshots:needlePlateCheck` | Nothing that moves with the revs covers the readouts of the dial |
 | `scripts/check-file-length.sh` | No code file is longer than 200 lines |
 
-CI runs all of them and builds the debug APK on every pull request. None of them replaces a real adapter and car. What still needs one is listed under [Real-car verification](../README.md#real-car-verification).
+CI runs all of them and builds the optimized APK on every pull request. None of them replaces a real adapter and car. What still needs one is listed under [Real-car verification](../README.md#real-car-verification).
 
 ## Where to change things
 
