@@ -17,7 +17,7 @@ Until an adapter connects, the dial plays a demo drive. **DEMO Connect** above t
 - **Side gauges:** coolant and fuel on the left, hybrid battery and 12 V on the right.
 - **Clock and driving info:** see below. In portrait they share the panel at the foot. When the phone lies on its side, the dial moves left and they stand on its right. A short split screen has no room for the panel, so there only the clock stays, on the bottom line.
 - **Bottom line:** whether the engine runs, and the inverter temperature. It also shows the time while a details page or the urgent banner hides the clock.
-- **Sport** (Tools → Settings, or the details beside the dial) changes only colours: the trail turns amber at 2,600 r/min instead of 4,700 and red at 5,000 instead of 6,000, and the glow starts earlier. At a stop and in electric driving both look the same. The choice is stored as `lfa_sport`.
+- **Sport** (Tools → Settings, or the details beside the dial) changes only colours: the trail turns amber at 2,600 r/min instead of 4,700 and red at 5,000 instead of 6,000, and the glow starts earlier. Below 1,200 r/min both look almost the same: only the faint sheen on the face is warmer in Sport. The choice is stored as `lfa_sport`.
 
 The screen stays on while the dial shows a car that is on, or waits up to 15 minutes for a lost adapter (`keep_screen_on`, on by default, in **Tools → Settings**). During the demo drive before the first car, and with the car off, the phone goes dark as usual.
 
