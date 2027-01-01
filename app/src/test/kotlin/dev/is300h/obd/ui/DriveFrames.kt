@@ -43,7 +43,7 @@ internal object DriveFrames {
     }
 
     private fun trip(i: Int) = TripSummary(
-        "t", "is", 0, 0, i * 400_000L, i * 7.3, 0, i * 3.1, evTimePct = i * 3.3, evDistancePct = i * 3.4, regenWh = i * 97.0, regenNote = "",
+        "t", "is", 0, 0, i * 400_000L, i * 7.3, 0, i * 3.1, evTimePct = i * 3.3, evDistancePct = i * 3.4, regenWh = i * 97.0,
         fuelLiters = i * 0.7, fuelSource = "015E fuel rate", fuelCostIls = i * 5.2, socStart = 56.0, socEnd = 40.0 + i,
     )
 

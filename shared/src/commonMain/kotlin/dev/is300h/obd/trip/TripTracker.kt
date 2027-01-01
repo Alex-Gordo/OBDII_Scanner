@@ -60,11 +60,6 @@ class TripTracker(
         evTimePct = if (movingTimeMs > 0) evTimeMs * 100.0 / movingTimeMs else 0.0,
         evDistancePct = if (distanceKm > 0) evDistanceKm * 100.0 / distanceKm else 0.0,
         regenWh = regen.wattHours,
-        regenNote = if (regen.wattHours != null) {
-            "Regen Wh ≈ ∫ |I|·V dt while moving, engine off, and pack current < 0. Community PIDs, unverified."
-        } else {
-            "Regen not estimated (pack current/voltage unavailable)."
-        },
         fuelLiters = fuel.liters,
         fuelSource = fuel.source,
         fuelCostIls = pricePerLiterIls?.takeIf { fuel.source != FuelMeter.NO_SOURCE }?.let { fuel.liters * it },

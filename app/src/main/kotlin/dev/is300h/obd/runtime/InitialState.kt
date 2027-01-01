@@ -32,7 +32,6 @@ internal fun ObdUiState.withSaved(store: AndroidStore) = copy(
     dialInfo = InfoPage.entries.find { it.name == store.dialInfo } ?: InfoPage.TRIP,
     engineSound = store.engineSound,
     engineVolume = store.engineVolume,
-    engineParkedOnly = store.engineParkedOnly,
     engineAllowDriving = store.engineAllowDriving,
     engineGears = store.engineGears,
     engineSyncAuto = store.engineSyncAuto,

@@ -26,7 +26,6 @@ data class ClusterReading(
     val evShare: Float? = 41f,
     val mg1Rpm: Float? = 2100f,
     val mg2Rpm: Float? = 1420f,
-    val mg2Torque: Float? = 86f,
     val hvTempC: Float? = 46f,
     val blockMin: Float? = 14.35f,
     val blockMax: Float? = 14.45f,

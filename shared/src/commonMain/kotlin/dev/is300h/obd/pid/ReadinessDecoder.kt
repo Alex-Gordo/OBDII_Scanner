@@ -13,7 +13,6 @@ object ReadinessDecoder {
     data class Status(
         val milOn: Boolean,
         val dtcCount: Int,
-        val compressionIgnition: Boolean,
         val monitors: List<Monitor>,
     )
 
@@ -48,7 +47,7 @@ object ReadinessDecoder {
             monitors += Monitor("Oxygen sensor heater", c and 0x40 != 0, d and 0x40 == 0)
             monitors += Monitor("EGR/VVT", c and 0x80 != 0, d and 0x80 == 0)
         }
-        return Status(mil, count, diesel, monitors)
+        return Status(mil, count, monitors)
     }
 
     /** Any ECU can switch the light on, for example the hybrid one. Null when none answered. */

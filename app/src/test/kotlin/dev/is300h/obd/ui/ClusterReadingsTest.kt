@@ -104,6 +104,6 @@ class ClusterReadingsTest {
 
     private fun trip(km: Double) = TripSummary(
         id = "t", profileId = "p", startedMs = 0, endedMs = 60_000, durationMs = 60_000, distanceKm = km, evTimeMs = 0, evDistanceKm = km * 0.4,
-        evTimePct = 0.0, evDistancePct = 40.0, regenWh = null, regenNote = "", fuelLiters = 0.0, fuelSource = "", fuelCostIls = null, socStart = null, socEnd = null,
+        evTimePct = 0.0, evDistancePct = 40.0, regenWh = null, fuelLiters = 0.0, fuelSource = "", fuelCostIls = null, socStart = null, socEnd = null,
     )
 }

@@ -8,21 +8,20 @@ import kotlin.test.assertTrue
 class EngineSoundPolicyTest {
     @Test
     fun parkedOnlyMutesWhileMovingUnlessTheDriverOptsIn() {
-        assertFalse(EngineSoundPolicy.shouldPlay(false, 0f, parkedOnly = true, allowDriving = false, demoRev = false))
-        assertTrue(EngineSoundPolicy.shouldPlay(true, 0f, parkedOnly = true, allowDriving = false, demoRev = false))
-        assertFalse(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = false, demoRev = false))
-        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = true, demoRev = false))
-        assertTrue(EngineSoundPolicy.shouldPlay(false, 0f, parkedOnly = true, allowDriving = false, demoRev = true))
-        assertFalse(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = false, demoRev = true))
-        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = false, allowDriving = true, demoRev = false))
-        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, parkedOnly = true, allowDriving = true, demoRev = true))
+        assertFalse(EngineSoundPolicy.shouldPlay(false, 0f, allowDriving = false, demoRev = false))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, 0f, allowDriving = false, demoRev = false))
+        assertFalse(EngineSoundPolicy.shouldPlay(true, 24f, allowDriving = false, demoRev = false))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, allowDriving = true, demoRev = false))
+        assertTrue(EngineSoundPolicy.shouldPlay(false, 0f, allowDriving = false, demoRev = true))
+        assertFalse(EngineSoundPolicy.shouldPlay(true, 24f, allowDriving = false, demoRev = true))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, 24f, allowDriving = true, demoRev = true))
     }
 
     @Test
     fun parkedOnlyStaysMutedWhenTheSpeedIsUnknown() {
-        assertFalse(EngineSoundPolicy.shouldPlay(true, null, parkedOnly = true, allowDriving = false, demoRev = false))
-        assertFalse(EngineSoundPolicy.shouldPlay(true, null, parkedOnly = true, allowDriving = false, demoRev = true))
-        assertTrue(EngineSoundPolicy.shouldPlay(true, null, parkedOnly = false, allowDriving = true, demoRev = false))
+        assertFalse(EngineSoundPolicy.shouldPlay(true, null, allowDriving = false, demoRev = false))
+        assertFalse(EngineSoundPolicy.shouldPlay(true, null, allowDriving = false, demoRev = true))
+        assertTrue(EngineSoundPolicy.shouldPlay(true, null, allowDriving = true, demoRev = false))
     }
 
     @Test

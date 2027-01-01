@@ -24,23 +24,21 @@ class AlertEngine(
         cooldownMs: Long = 60_000,
     ): List<AlertEvent> {
         val events = mutableListOf<AlertEvent>()
-        if (settings.notifyNewDtcs) {
-            val current = dtcs.map { it.code }.toSet()
-            val fresh = current - lastDtcs
-            if (lastDtcs.isNotEmpty() || current.isNotEmpty()) {
-                fresh.forEach { code ->
-                    events += AlertEvent(
-                        AlertKind.NEW_DTC,
-                        "New DTC $code",
-                        "A diagnostic code appeared. This app does not clear codes.",
-                        nowMs,
-                        code,
-                        urgent = DtcGuide.isUrgent(code),
-                    )
-                }
+        val current = dtcs.map { it.code }.toSet()
+        val fresh = current - lastDtcs
+        if (lastDtcs.isNotEmpty() || current.isNotEmpty()) {
+            fresh.forEach { code ->
+                events += AlertEvent(
+                    AlertKind.NEW_DTC,
+                    "New DTC $code",
+                    "A diagnostic code appeared. This app does not clear codes.",
+                    nowMs,
+                    code,
+                    urgent = DtcGuide.isUrgent(code),
+                )
             }
-            lastDtcs = current
         }
+        lastDtcs = current
         for (event in AlertRules.current(nowMs, live, hybrid, settings)) {
             val key = event.kind to event.urgent
             val last = lastFired[key]

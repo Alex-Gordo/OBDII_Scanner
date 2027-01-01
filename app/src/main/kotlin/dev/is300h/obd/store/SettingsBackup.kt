@@ -23,7 +23,6 @@ internal class SettingsBackup(private val prefs: SharedPreferences) {
         "dial_info" to { name -> name.takeIf { InfoPage.entries.any { it.name == name } } },
         "engine_sound" to flag,
         "engine_volume" to number { it in 0f..1f },
-        "engine_parked_only" to flag,
         "engine_allow_driving" to flag,
         "engine_gears" to flag,
         "engine_sync_auto" to flag,
@@ -34,7 +33,6 @@ internal class SettingsBackup(private val prefs: SharedPreferences) {
         "alert_hv" to positive,
         "alert_12v" to positive,
         "alert_delta" to positive,
-        "alert_dtc" to flag,
         "fuel_price" to positive,
         "fuel_placeholder" to flag,
     )

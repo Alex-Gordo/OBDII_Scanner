@@ -37,7 +37,6 @@ object TripCodec {
             evTimePct = p[6].toDoubleOrNull() ?: 0.0,
             evDistancePct = p[7].toDoubleOrNull() ?: 0.0,
             regenWh = p[8].toDoubleOrNull(),
-            regenNote = "",
             fuelLiters = p[9].toDoubleOrNull() ?: 0.0,
             fuelSource = p[10],
             fuelCostIls = p[11].toDoubleOrNull(),

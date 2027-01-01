@@ -36,7 +36,7 @@ internal fun EngineSoundFeed(reading: ClusterReading, state: ObdUiState, viewMod
 }
 
 /**
- * Real speed for the "Parked only" rule. Without any car the phone counts as parked. After a lost
+ * Real speed for the "Play while driving" switch. Without any car the phone counts as parked. After a lost
  * link the speed is unknown, and unknown keeps the sound muted.
  */
 internal fun engineSpeed(state: ObdUiState): Float? = when {

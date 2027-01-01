@@ -19,6 +19,10 @@ data class AudioMeasurement(
         return copy(label = clean, id = sessionId(timestampMs, clean))
     }
 
+    /** The same recording judged against another target sound. */
+    fun withTarget(kind: TargetCurveKind): AudioMeasurement =
+        copy(target = kind, tone = HeadUnitAdvisor.tone(bands, TargetCurve.bands(kind)))
+
     companion object {
         fun sessionId(timestampMs: Long, label: String): String =
             "$timestampMs-${label.trim().ifBlank { "session" }.replace(',', ';')}"

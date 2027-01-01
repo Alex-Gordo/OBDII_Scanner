@@ -3,6 +3,7 @@ package dev.is300h.obd.runtime
 import dev.is300h.obd.audio.AudioStage
 import dev.is300h.obd.audio.AudioSystemPresets
 import dev.is300h.obd.audio.TargetCurveKind
+import dev.is300h.obd.ui.ObdUiState
 import kotlinx.coroutines.flow.update
 
 /** Target, stage and saved sessions of the car audio screen. Independent of OBD. */
@@ -14,8 +15,23 @@ internal class CabinAudioControl(core: RuntimeCore) {
         _state.update { it.copy(audioStatus = message) }
     }
 
+    /** Also judges the measurement on screen anew, so that the choice shows at once. */
     fun setAudioTarget(kind: TargetCurveKind) {
-        _state.update { it.copy(audioTarget = kind) }
+        _state.update { it.withTarget(kind) }
+    }
+
+    private fun ObdUiState.withTarget(kind: TargetCurveKind): ObdUiState {
+        val judged = audioCurrent?.withTarget(kind) ?: return copy(audioTarget = kind)
+        return copy(
+            audioTarget = kind,
+            audioCurrent = judged,
+            audioDspText = if (audioDspMode) dspText(judged) else audioDspText,
+            audioStatus = if (audioDspMode) {
+                "Filters changed to the new target."
+            } else {
+                "For this target, set the head unit by hand: ${judged.tone.summary()}"
+            },
+        )
     }
 
     fun saveAudioCalibration(text: String) {
@@ -68,10 +84,9 @@ internal class CabinAudioControl(core: RuntimeCore) {
         _state.update {
             it.copy(
                 audioStage = stage,
-                audioTarget = preset.defaultTarget,
                 audioDspMode = if (preset.hasDsp) it.audioDspMode else false,
                 audioStatus = preset.summary,
-            )
+            ).withTarget(preset.defaultTarget).copy(audioStatus = preset.summary)
         }
     }
 }

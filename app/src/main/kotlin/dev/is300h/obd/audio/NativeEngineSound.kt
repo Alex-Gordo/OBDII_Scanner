@@ -50,5 +50,4 @@ object NativeEngineSound {
     private external fun nativeEngineCount(): Int
     private external fun nativeDefaultEngine(): Int
     private external fun nativeEngineName(index: Int): String
-    private external fun nativeSampleRate(): Int
 }

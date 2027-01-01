@@ -15,7 +15,6 @@ data class VehicleProfile(
     val hybridSupported: Boolean,
     val communitySourced: Boolean,
     val hasCentralGateway: Boolean,
-    val expectedBlockCount: Int?,
     val blockStyle: BlockDecodeStyle,
     val hybridQueries: List<HybridQuery>,
     /** MG / inverter / extra SOC fallbacks. Polled on the overview and HV screens. */
@@ -69,5 +68,4 @@ data class HybridQuery(
     /** Hex request without spaces, e.g. "2181" or "221F5B". */
     val request: String,
     val decoder: HybridDecoderKind,
-    val optional: Boolean = true,
 )

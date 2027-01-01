@@ -13,7 +13,7 @@ class DrivingStatsTest {
     private fun trip(
         startMin: Long, endMin: Long, km: Double, fuel: Double? = km / 20, car: String = "a", counter: Pair<Int, Int>? = null,
     ) = TripSummary(
-        "$car$startMin", car, startMin * minute, endMin * minute, (endMin - startMin) * minute, km, 0, 0.0, 50.0, 40.0, null, "",
+        "$car$startMin", car, startMin * minute, endMin * minute, (endMin - startMin) * minute, km, 0, 0.0, 50.0, 40.0, null,
         fuel ?: 0.0, if (fuel == null) "none" else "015E fuel rate", null, null, null,
         TripDriving(minute, minute, km.toInt(), null, null, counter?.first, counter?.second),
     )

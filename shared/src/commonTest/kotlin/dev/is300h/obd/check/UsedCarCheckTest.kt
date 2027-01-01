@@ -14,7 +14,7 @@ class UsedCarCheckTest {
         val report = UsedCarCheck.build(
             nowMs = 1,
             profile = VehicleProfiles.IS_300H_2019,
-            readiness = ReadinessDecoder.Status(false, 0, false, emptyList()),
+            readiness = ReadinessDecoder.Status(false, 0, emptyList()),
             stored = listOf(DtcDecoder.Dtc("P0A80", DtcDecoder.Kind.STORED, "mode03")),
             pending = emptyList(),
             permanent = emptyList(),

@@ -20,7 +20,6 @@ object VoltageDiff {
         val pairDeltaV: Double?,
         val mixedWidths: Boolean,
         val band: Band,
-        val guidance: String,
     )
 
     const val HEALTHY_MAX_V = 0.20
@@ -31,7 +30,7 @@ object VoltageDiff {
 
     fun evaluate(blocks: List<Double>): Result {
         if (blocks.size < 2) {
-            return Result(null, null, false, Band.UNKNOWN, GUIDANCE)
+            return Result(null, null, false, Band.UNKNOWN)
         }
         val min = blocks.minOrNull()!!
         val max = blocks.maxOrNull()!!
@@ -40,7 +39,7 @@ object VoltageDiff {
         val narrow = blocks.filter { it < WIDE_BLOCK_MIN_V }
         val mixed = wide.isNotEmpty() && narrow.isNotEmpty()
         val pair = if (mixed) maxOf(spread(wide), spread(narrow)) else raw
-        return Result(raw, pair, mixed, bandFor(pair), GUIDANCE)
+        return Result(raw, pair, mixed, bandFor(pair))
     }
 
     fun bandFor(deltaV: Double?): Band = when {

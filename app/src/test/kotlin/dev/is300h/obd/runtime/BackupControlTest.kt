@@ -61,7 +61,7 @@ class BackupControlTest {
         assertEquals("Restored ${trips.size} trips and your settings.", restore())
         assertEquals(trips.map { it.id }, state.trips.map { it.id })
         assertEquals(VehicleProfiles.ES_300H_2019, state.profile)
-        assertTrue(state.lfaSport && state.engineParkedOnly && !state.engineAllowDriving)
+        assertTrue(state.lfaSport && !state.engineAllowDriving)
         assertTrue("already here" in restore())
         assertEquals(trips.size, state.trips.size)
     }

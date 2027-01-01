@@ -1,13 +1,11 @@
 package dev.is300h.obd.logging
 
 import android.content.Context
-import android.content.Intent
-import androidx.core.content.FileProvider
 import dev.is300h.obd.pid.HybridSnapshot
 import dev.is300h.obd.pid.Mode01Decoder
 import java.io.File
 
-/** Writes CSV rows from [CsvFormatter] into app storage and shares the file. */
+/** Writes CSV rows from [CsvFormatter] into app storage. */
 class AndroidCsvLogger(private val context: Context) {
     private var file: File? = null
     var isLogging: Boolean = false
@@ -37,14 +35,5 @@ class AndroidCsvLogger(private val context: Context) {
     fun stop(): File? {
         isLogging = false
         return file
-    }
-
-    fun shareIntent(target: File): Intent {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
-        return Intent(Intent.ACTION_SEND).apply {
-            type = "text/csv"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
     }
 }

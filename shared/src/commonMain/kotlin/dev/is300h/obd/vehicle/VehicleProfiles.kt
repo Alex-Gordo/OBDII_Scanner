@@ -12,7 +12,6 @@ object VehicleProfiles {
         hybridSupported = false,
         communitySourced = false,
         hasCentralGateway = false,
-        expectedBlockCount = null,
         blockStyle = BlockDecodeStyle(5.0, 25.0),
         hybridQueries = emptyList(),
         notes = listOf("Standard Mode 01 formulas are SAE J1979."),
