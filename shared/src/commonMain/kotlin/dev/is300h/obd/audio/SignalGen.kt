@@ -2,8 +2,6 @@ package dev.is300h.obd.audio
 
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.random.Random
 
 enum class ChannelMode { BOTH, LEFT, RIGHT }
 
@@ -12,25 +10,6 @@ enum class ChannelMode { BOTH, LEFT, RIGHT }
  * in commonMain so demo and unit tests share the same buffers.
  */
 object SignalGen {
-    fun pinkNoise(frames: Int, sampleRate: Int, channels: ChannelMode, seed: Int = 1): ShortArray {
-        val rng = Random(seed)
-        val out = ShortArray(frames * 2)
-        // Paul Kellet economy pink filter.
-        var b0 = 0.0
-        var b1 = 0.0
-        var b2 = 0.0
-        for (i in 0 until frames) {
-            val white = rng.nextDouble() * 2.0 - 1.0
-            b0 = 0.99765 * b0 + white * 0.0990460
-            b1 = 0.96300 * b1 + white * 0.2965164
-            b2 = 0.57000 * b2 + white * 1.0526913
-            val pink = (b0 + b1 + b2 + white * 0.1848) * 0.12
-            val sample = (pink.coerceIn(-1.0, 1.0) * 24000).toInt().toShort()
-            out.putFrame(i, sample, channels)
-        }
-        return out
-    }
-
     fun sine(
         frames: Int,
         sampleRate: Int,
@@ -71,17 +50,5 @@ object SignalGen {
     private fun ShortArray.putFrame(frame: Int, sample: Short, channels: ChannelMode) {
         this[frame * 2] = if (channels == ChannelMode.RIGHT) 0 else sample
         this[frame * 2 + 1] = if (channels == ChannelMode.LEFT) 0 else sample
-    }
-
-    fun rms(samples: ShortArray, channel: Int = 0): Double {
-        if (samples.isEmpty()) return 0.0
-        var sum = 0.0
-        var n = 0
-        for (i in channel until samples.size step 2) {
-            val v = samples[i] / 32768.0
-            sum += v * v
-            n++
-        }
-        return if (n == 0) 0.0 else sqrt(sum / n)
     }
 }

@@ -2,12 +2,15 @@ package dev.is300h.obd.runtime
 
 import dev.is300h.obd.audio.CabinAudioEngine
 import dev.is300h.obd.audio.RattleFinder
-import dev.is300h.obd.audio.RattleMarker
+import dev.is300h.obd.audio.RattleReport
+import dev.is300h.obd.audio.RattleSweep
 import dev.is300h.obd.audio.SignalGen
-import dev.is300h.obd.audio.ToneAnalysis
+import dev.is300h.obd.audio.SweepIssue
+import dev.is300h.obd.audio.SweepRetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Slow bass sweep that looks for rattling trim. */
 internal class RattleControl(core: RuntimeCore) {
@@ -15,48 +18,24 @@ internal class RattleControl(core: RuntimeCore) {
     private val scope = core.scope
     private val _state = core.state
 
-    @Volatile private var rattleMarkRequested = false
+    /** How much is recorded so far, and how much there was at each tap. */
+    @Volatile private var recorded = 0
+    private val heardAt = CopyOnWriteArrayList<Int>()
 
     fun markRattleHeard() {
-        rattleMarkRequested = true
+        heardAt += recorded
     }
 
     fun runRattleSweep(demo: Boolean) {
         if (_state.value.audioBusy) return
-        rattleMarkRequested = false
+        heardAt.clear()
+        recorded = 0
         _state.update { it.copy(audioBusy = true, rattleSummary = "", audioStatus = "Slow 20–200 Hz sweep. Tap Rattle heard if you hear a buzz.") }
         scope.launch(Dispatchers.IO) {
             val result = runCatching {
-                val markers = mutableListOf<RattleMarker>()
-                val duration = 12.0
-                val chunk = 0.5
-                var elapsed = 0.0
-                val engine = if (demo) null else CabinAudioEngine(context)
-                val audio = engine?.open(48_000)
-                try {
-                    while (elapsed < duration) {
-                        val hz = RattleFinder.sweepHz(elapsed + chunk / 2.0, duration)
-                        _state.update { it.copy(rattleHz = hz) }
-                        val samples = if (demo) {
-                            val n = 4096
-                            DoubleArray(n) { i ->
-                                val tone = 0.25 * kotlin.math.sin(2.0 * Math.PI * hz * i / 48_000.0)
-                                val buzz = if (hz in 75.0..90.0) 0.2 * kotlin.math.sin(2.0 * Math.PI * 113.0 * i / 48_000.0) else 0.0
-                                tone + buzz
-                            }
-                        } else {
-                            val frames = (chunk * 48_000).toInt()
-                            ToneAnalysis.pcmToDouble(audio!!.playAndRecord(SignalGen.sine(frames, 48_000, hz, amplitude = 0.25)))
-                        }
-                        val heard = rattleMarkRequested
-                        rattleMarkRequested = false
-                        RattleFinder.analyzeWindow(samples, 48_000, hz, heard)?.let { markers += it }
-                        elapsed += chunk
-                    }
-                    RattleFinder.report(markers)
-                } finally {
-                    audio?.close()
-                }
+                val recording = if (demo) demoRecording() else record()
+                RattleSweep.analyze(recording, heardAt.toList())?.let(RattleFinder::report)
+                    ?: RattleReport(emptyList(), SweepRetry.advice(SweepIssue.NOT_HEARD))
             }
             _state.update { current ->
                 result.fold(
@@ -69,5 +48,39 @@ internal class RattleControl(core: RuntimeCore) {
                 )
             }
         }
+    }
+
+    private fun record(): ShortArray {
+        val audio = CabinAudioEngine(context).open(RattleSweep.RATE)
+        try {
+            val parts = mutableListOf<ShortArray>()
+            fun play(sound: ShortArray, tail: Double = 0.0) {
+                parts += audio.playAndRecord(sound, tail)
+                recorded += parts.last().size
+            }
+            play(RattleSweep.intro())
+            for (step in 0 until RattleSweep.STEPS) {
+                _state.update { it.copy(rattleHz = RattleSweep.hz(step)) }
+                play(RattleSweep.step(step), if (step == RattleSweep.STEPS - 1) RattleSweep.TAIL_SECONDS else 0.0)
+            }
+            return joined(parts)
+        } finally {
+            audio.close()
+        }
+    }
+
+    /** The sweep as it was sent, with a made-up buzz between 75 and 90 Hz. */
+    private fun demoRecording(): ShortArray {
+        val parts = listOf(RattleSweep.intro()) + (0 until RattleSweep.STEPS).map { step ->
+            val buzz = if (RattleSweep.hz(step) in 75.0..90.0) SignalGen.sine(RattleSweep.STEP_FRAMES, RattleSweep.RATE, 113.0, amplitude = 0.35) else null
+            RattleSweep.step(step).let { tone -> if (buzz == null) tone else ShortArray(tone.size) { (tone[it] + buzz[it]).toShort() } }
+        }
+        return joined(parts.map { stereo -> ShortArray(stereo.size / 2) { stereo[it * 2] } })
+    }
+
+    private fun joined(parts: List<ShortArray>): ShortArray {
+        val all = ShortArray(parts.sumOf { it.size })
+        parts.fold(0) { at, part -> part.copyInto(all, at); at + part.size }
+        return all
     }
 }

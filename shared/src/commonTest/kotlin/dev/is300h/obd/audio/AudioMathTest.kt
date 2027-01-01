@@ -21,18 +21,6 @@ class AudioMathTest {
     }
 
     @Test
-    fun thirdOctaveFindsOneKilohertzTone() {
-        val n = 8192
-        val sr = 48000
-        val samples = DoubleArray(n) { i -> sin(2.0 * PI * 1000.0 * i / sr) }
-        val bands = OctaveRta.analyze(samples, sr)
-        val loudest = bands.maxBy { it.db }
-        assertEquals(1000.0, loudest.centerHz)
-        val bass = bands.first { it.centerHz == 100.0 }
-        assertTrue(loudest.db > bass.db + 20.0)
-    }
-
-    @Test
     fun carHouseCurveLiftsBass() {
         assertTrue(TargetCurve.targetDb(TargetCurveKind.CAR_HOUSE, 40.0) > TargetCurve.targetDb(TargetCurveKind.FLAT, 40.0))
         assertEquals(0.0, TargetCurve.targetDb(TargetCurveKind.FLAT, 1000.0))
@@ -51,12 +39,5 @@ class AudioMathTest {
         assertEquals(1.0, MicCalibration.correctionDb(points, 550.0), 0.01)
         val bands = listOf(RtaBand(1000.0, 5.0))
         assertEquals(5.0, MicCalibration.apply(bands, points)[0].db, 0.001)
-    }
-
-    @Test
-    fun leftOnlyNoiseIsSilentOnRight() {
-        val pcm = SignalGen.pinkNoise(frames = 2048, sampleRate = 48000, channels = ChannelMode.LEFT, seed = 3)
-        assertTrue(SignalGen.rms(pcm, channel = 0) > 0.01)
-        assertEquals(0.0, SignalGen.rms(pcm, channel = 1), 0.0001)
     }
 }

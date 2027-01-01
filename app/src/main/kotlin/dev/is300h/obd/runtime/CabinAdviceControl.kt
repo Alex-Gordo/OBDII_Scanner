@@ -2,6 +2,9 @@ package dev.is300h.obd.runtime
 
 import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.DemoMeasurement
+import dev.is300h.obd.audio.SoundCheck
+import dev.is300h.obd.audio.SoundNotes
+import dev.is300h.obd.audio.SpeakerDelay
 import dev.is300h.obd.audio.Stage2Decision
 import kotlinx.coroutines.flow.update
 
@@ -22,6 +25,7 @@ internal class CabinAdviceControl(core: RuntimeCore) {
                 "Demo measurement. Synthetic cabin, not the car."
             },
         )
+        _state.update { it.copy(soundCheck = SoundCheck(it.soundCheck.positions, status = "Demo. Made-up numbers, not your car.", notes = SoundNotes.of(DemoMeasurement.findings(target), SpeakerDelay("the demo car", 180f)))) }
         if (_state.value.audioDspMode) {
             _state.update { it.copy(audioDspText = dspText(measurement)) }
         }

@@ -37,6 +37,7 @@ internal fun ObdUiState.withSaved(store: AndroidStore) = copy(
     engineGears = store.engineGears,
     engineSyncAuto = store.engineSyncAuto,
     engineSyncMs = store.engineSyncMs,
+    speakerDelay = store.speakerDelay,
     engineIndex = resolvedEngineIndex(store),
     engineName = engineNameFor(resolvedEngineIndex(store)),
     alertSettings = store.alertSettings(),

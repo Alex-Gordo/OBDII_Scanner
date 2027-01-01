@@ -15,6 +15,12 @@ object DemoMeasurement {
         }
     }
 
+    /** What the speaker check would say about this cabin. */
+    fun findings(target: TargetCurveKind): SpeakerFindings = SpeakerFindings(
+        positions = 3, bands = bands(target), hiddenHz = emptyList(), leftDb = -18.0, rightDb = -20.2, rightLaterMs = 1.4,
+        widestGap = RtaBand(3150.0, -5.0), lowestHz = 50.0, bassTogether = 0.8, bassDistortion = 0.03, midDistortion = 0.006, aboveNoiseDb = 40.0,
+    )
+
     fun measurement(profileId: String, target: TargetCurveKind, nowMs: Long, label: String = "demo"): AudioMeasurement {
         val bands = bands(target)
         val tone = HeadUnitAdvisor.tone(bands, TargetCurve.bands(target))

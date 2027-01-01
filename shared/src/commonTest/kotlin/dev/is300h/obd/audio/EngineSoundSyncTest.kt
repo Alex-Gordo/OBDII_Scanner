@@ -35,4 +35,12 @@ class EngineSoundSyncTest {
         assertEquals(EngineSoundSync.BLUETOOTH_FALLBACK_MS, EngineSoundSync.autoLatencyMs(24f, bluetooth = true))
         assertEquals(220f, EngineSoundSync.autoLatencyMs(220f, bluetooth = true))
     }
+
+    @Test
+    fun aHeardDelayReplacesTheBluetoothGuess() {
+        assertEquals(200f, EngineSoundSync.effectiveLatencyMs(true, 30f, true, 90f))
+        assertEquals(190f, EngineSoundSync.effectiveLatencyMs(true, 30f, true, 90f, heardLaterMs = 160f))
+        assertEquals(90f, EngineSoundSync.effectiveLatencyMs(false, 30f, true, 90f, heardLaterMs = 160f), "a lead set by hand stays")
+        assertEquals(400f, EngineSoundSync.effectiveLatencyMs(true, 100f, true, 90f, heardLaterMs = 700f))
+    }
 }

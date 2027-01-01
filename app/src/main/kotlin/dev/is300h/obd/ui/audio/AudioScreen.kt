@@ -22,11 +22,11 @@ internal fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
     var label by rememberSaveable { mutableStateOf("after Helix + deadening") }
     val withMic = rememberMicAction { viewModel.noteAudioStatus("Microphone permission is required for a live measure. Demo still works.") }
     Page {
-        AudioSetupSection(state, viewModel)
+        SoundCheckSection(state, viewModel, withMic)
+        state.audioCurrent?.let { AudioResultSection(it, label, { text -> label = text }, state, viewModel) }
         SectionTitle("Target sound")
         AudioTargetChips(state, viewModel)
-        MeasureButtons(state, viewModel, withMic)
-        state.audioCurrent?.let { AudioResultSection(it, label, { text -> label = text }, state, viewModel) }
+        AudioSetupSection(state, viewModel)
         SavedSessionsSection(state, viewModel)
         PolaritySection(state, viewModel, withMic)
         CleanVolumeSection(state, viewModel, withMic)
@@ -34,13 +34,6 @@ internal fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
         StageTwoSection(state, viewModel)
         MicCalibrationSection(state, viewModel)
     }
-}
-
-@Composable
-private fun MeasureButtons(state: ObdUiState, viewModel: ObdViewModel, withMic: (() -> Unit) -> Unit) {
-    DialButton(if (state.audioBusy) "Measuring…" else "Measure tone", { withMic { viewModel.measureAudio(false) } }, Modifier.fillMaxWidth(), main = true, enabled = !state.audioBusy)
-    DialButton("Measure tone and left/right balance", { withMic { viewModel.measureAudio(true) } }, Modifier.fillMaxWidth(), enabled = !state.audioBusy)
-    DialButton("Demo measurement", viewModel::runAudioDemo, Modifier.fillMaxWidth(), enabled = !state.audioBusy)
 }
 
 @Composable
