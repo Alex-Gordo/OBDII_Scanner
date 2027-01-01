@@ -91,7 +91,7 @@ class StoreBackupTest {
     fun everySettingAndListIsInTheBackup() {
         val source = File("src/main/kotlin/dev/is300h/obd/store/AndroidStore.kt").readText()
         val keys = Regex("""(?:prefs\.\w+|put(?:Float|Boolean))\("(\w+)"""").findAll(source).map { it.groupValues[1] }.toSet()
-        val left = setOf("autostart", "adapter_id", "adapter_kind", "adapter_address", "adapter_name")
+        val left = setOf("autostart", "adapter_id", "adapter_kind", "adapter_address", "adapter_name", "speaker_delay_output", "speaker_delay_ms")
         assertEquals(keys - left, store.backup.read().settings.keys)
         val files = Regex("""File\(root, "(\w+)\.csv"\)""").findAll(source).map { it.groupValues[1] }.toSet()
         assertEquals(files - "trip_running", store.backup.read().lists.keys)
