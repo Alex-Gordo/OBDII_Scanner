@@ -41,6 +41,7 @@ class EngineSoundSyncTest {
         assertEquals(200f, EngineSoundSync.effectiveLatencyMs(true, 30f, true, 90f))
         assertEquals(190f, EngineSoundSync.effectiveLatencyMs(true, 30f, true, 90f, heardLaterMs = 160f))
         assertEquals(90f, EngineSoundSync.effectiveLatencyMs(false, 30f, true, 90f, heardLaterMs = 160f), "a lead set by hand stays")
+        assertEquals(200f, EngineSoundSync.effectiveLatencyMs(true, 0f, true, 90f, heardLaterMs = 10f), "the phone has not reported yet")
         assertEquals(400f, EngineSoundSync.effectiveLatencyMs(true, 100f, true, 90f, heardLaterMs = 700f))
     }
 }

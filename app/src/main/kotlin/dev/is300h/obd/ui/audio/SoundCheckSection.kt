@@ -23,7 +23,8 @@ import dev.is300h.obd.ui.kit.Steps
 
 /** One button that does the whole speaker check. */
 @Composable
-internal fun SoundCheckSection(state: ObdUiState, viewModel: ObdViewModel, withMic: (() -> Unit) -> Unit) {
+internal fun SoundCheckSection(state: ObdUiState, viewModel: ObdViewModel) {
+    val withMic = rememberMicAction(viewModel::noMicrophoneForSoundCheck)
     val check = state.soundCheck
     SectionTitle("Speaker check")
     Steps(
@@ -36,14 +37,14 @@ internal fun SoundCheckSection(state: ObdUiState, viewModel: ObdViewModel, withM
     Text("Phone positions", color = Silver, fontSize = 15.sp)
     Choices(POSITIONS, check.positions) { if (!check.running) viewModel.setSoundCheckPositions(it) }
     Hint("More positions make the advice less dependent on one spot. Each takes about 10 seconds.")
+    if (check.status.isNotEmpty()) {
+        Text(check.status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (check.failed) Amber else Silver)
+    }
     if (check.running) {
         DialButton("Stop", viewModel::stopSoundCheck, Modifier.fillMaxWidth(), main = true)
     } else {
         DialButton("Check my speakers", { withMic(viewModel::startSoundCheck) }, Modifier.fillMaxWidth(), main = true, enabled = !state.audioBusy)
         DialButton("Show a demo result", viewModel::runAudioDemo, Modifier.fillMaxWidth(), enabled = !state.audioBusy)
-    }
-    if (check.status.isNotEmpty()) {
-        Text(check.status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (check.failed) Amber else Silver)
     }
 }
 

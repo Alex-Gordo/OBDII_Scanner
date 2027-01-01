@@ -21,9 +21,10 @@ object EngineSoundSync {
      * covers the phone buffer is replaced with a typical A2DP delay until a
      * larger timestamp arrives. [heardLaterMs] comes from the speaker check: how
      * much later than the phone believes the sound really reached the microphone.
+     * Until the phone reports a delay there is nothing to add it to.
      */
     fun autoLatencyMs(measuredMs: Float, bluetooth: Boolean, heardLaterMs: Float? = null): Float {
-        if (heardLaterMs != null) return (measuredMs + heardLaterMs).coerceIn(0f, MAX_LATENCY_MS)
+        if (heardLaterMs != null && measuredMs > 0f) return (measuredMs + heardLaterMs).coerceIn(0f, MAX_LATENCY_MS)
         val measured = measuredMs.coerceIn(0f, MAX_LATENCY_MS)
         if (bluetooth && measured < BLUETOOTH_FLOOR_MS) return BLUETOOTH_FALLBACK_MS
         return measured

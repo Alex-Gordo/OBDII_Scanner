@@ -42,7 +42,15 @@ internal class SoundCheckControl(
     fun start() {
         if (_state.value.audioBusy) return
         val positions = _state.value.soundCheck.positions
-        _state.update { it.copy(audioBusy = true, soundCheck = SoundCheck(positions, running = true, status = "Starting…")) }
+        _state.update {
+            it.copy(
+                audioBusy = true,
+                // Made-up numbers must not stay on the page when this check fails.
+                audioCurrent = it.audioCurrent?.takeUnless { old -> old.demo },
+                audioPrevious = it.audioPrevious?.takeUnless { old -> old.demo },
+                soundCheck = SoundCheck(positions, running = true, status = "Starting…"),
+            )
+        }
         job = scope.launch {
             try {
                 finish(measureAll(positions))
@@ -54,6 +62,8 @@ internal class SoundCheckControl(
             }
         }
     }
+
+    fun noMicrophone() = show { copy(failed = true, fresh = false, status = "The check needs the microphone. Tap again and allow it, or turn it on for this app in the phone's settings.") }
 
     fun stop() {
         job?.cancel()
@@ -117,6 +127,7 @@ internal class SoundCheckControl(
                 soundCheck = SoundCheck(
                     positions = it.soundCheck.positions,
                     status = "Done. " + if (done.size == 1) "Measured at 1 position." else "Average of ${done.size} positions.",
+                    fresh = true,
                     notes = notes,
                 ),
             )

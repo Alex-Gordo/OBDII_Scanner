@@ -61,12 +61,15 @@ data class SpeakerFindings(
                 rightLaterMs = readings.first().rightLaterMs,
                 widestGap = if (left == null || right == null) null else widestGap(left, right, clear),
                 lowestHz = lowest(both, clear, middle),
-                bassTogether = if (left == null || right == null) null else together(left, right, both, noise),
+                bassTogether = if (left == null || right == null || !inStep(readings.first())) null else together(left, right, both, noise),
                 bassDistortion = readings.mapNotNull { it.bassDistortion }.averageOrNull(),
                 midDistortion = readings.mapNotNull { it.midDistortion }.averageOrNull(),
                 aboveNoiseDb = readings.map { it.aboveNoiseDb }.average(),
             )
         }
+
+        /** When one side is much later, correct wiring cancels the bass too, so there is no telling. */
+        private fun inStep(first: SweepReading): Boolean = first.rightLaterMs.let { it != null && abs(it) <= 2.5 }
 
         private fun average(powers: List<DoubleArray>): DoubleArray? =
             if (powers.isEmpty()) null else DoubleArray(CENTERS.size) { band -> powers.sumOf { it[band] } / powers.size }

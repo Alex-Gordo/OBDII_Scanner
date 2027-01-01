@@ -11,6 +11,8 @@ data class SoundCheck(
     val status: String = "",
     /** Set when the last check gave no result. */
     val failed: Boolean = false,
+    /** The result on the page comes from this check, not from an earlier one. */
+    val fresh: Boolean = false,
     val notes: List<SoundNote> = emptyList(),
 )
 

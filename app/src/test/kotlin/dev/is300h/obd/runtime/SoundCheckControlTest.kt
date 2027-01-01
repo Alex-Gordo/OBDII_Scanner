@@ -98,6 +98,22 @@ class SoundCheckControlTest {
     }
 
     @Test
+    fun aFailedCheckDoesNotPassOffOtherNumbersAsItsOwn() {
+        CabinAdviceControl(core).runAudioDemo()
+        assertTrue(check.fresh)
+        gains = listOf(0.0)
+        run(positions = 1)
+        assertNull("the demo is gone", screen.value.audioCurrent)
+        gains = listOf(0.3)
+        run(positions = 1)
+        assertTrue(check.fresh)
+        gains = listOf(0.0)
+        run(positions = 1)
+        assertFalse("the earlier result is marked as such", check.fresh)
+        assertEquals(emptyList<Any>(), check.notes)
+    }
+
+    @Test
     fun aRecordingThatIsTooLoudIsRepeatedSofter() {
         gains = listOf(9.0, 0.3)
         run(positions = 1)

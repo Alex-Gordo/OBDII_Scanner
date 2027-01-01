@@ -98,6 +98,15 @@ class SpeakerSweepTest {
     }
 
     @Test
+    fun theWiringIsNeverJudgedWrongBecauseOneSideIsLate() {
+        for (late in listOf(0.0, 1.0, 1.5, 2.0, 2.5, 3.0, 5.0, 8.0)) {
+            fun together(gain: Double) = findings(SimulatedCabin(right = SimulatedSpeaker(lateMs = 3.0 + late, gain = gain))).bassTogether
+            assertTrue((together(0.3) ?: 0.0) > -0.5, "correct wires, $late ms: ${together(0.3)}")
+            assertTrue((together(-0.3) ?: 0.0) <= 0.3, "swapped wires, $late ms: ${together(-0.3)}")
+        }
+    }
+
+    @Test
     fun smallSpeakersHaveNoDeepBass() {
         val small = SimulatedSpeaker(lowCutHz = 700.0)
         val found = findings(SimulatedCabin(small, small))

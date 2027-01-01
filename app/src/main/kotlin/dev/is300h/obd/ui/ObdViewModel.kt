@@ -79,6 +79,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setAudioTarget(kind: dev.is300h.obd.audio.TargetCurveKind) = runtime.cabin.setAudioTarget(kind)
     fun runAudioDemo() = runtime.cabinAdvice.runAudioDemo()
     fun startSoundCheck() = runtime.soundCheck.start()
+    fun noMicrophoneForSoundCheck() = runtime.soundCheck.noMicrophone()
     fun stopSoundCheck() = runtime.soundCheck.stop()
     fun setSoundCheckPositions(count: Int) = runtime.soundCheck.setPositions(count)
     fun saveAudioSession(label: String) = runtime.cabin.saveAudioSession(label)

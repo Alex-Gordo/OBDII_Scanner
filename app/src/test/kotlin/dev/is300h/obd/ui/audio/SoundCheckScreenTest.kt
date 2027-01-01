@@ -25,6 +25,18 @@ class SoundCheckScreenTest : AppUiTest() {
     }
 
     @Test
+    fun withoutTheMicrophoneTheReasonIsAtTheButton() {
+        open(AppScreen.AUDIO)
+        compose.onNodeWithText("Show a demo result").performScrollTo().performClick()
+        compose.runOnIdle { runtime.soundCheck.noMicrophone() }
+        compose.waitForIdle()
+        val reason = compose.onNodeWithText("needs the microphone", substring = true).fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithText("Check my speakers").fetchSemanticsNode().boundsInRoot
+        assertTrue(reason.bottom <= button.top)
+        compose.onNodeWithText("EARLIER DEMO").assertExists()
+    }
+
+    @Test
     fun theNumberOfPositionsCanBeChosen() {
         open(AppScreen.AUDIO)
         compose.onNodeWithText("5").performScrollTo().performClick()
