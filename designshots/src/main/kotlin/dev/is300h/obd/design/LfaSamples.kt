@@ -12,7 +12,7 @@ import kotlin.math.sin
 /** A connected car that answered nothing: every value must read "—", never a demo number. */
 internal fun noReplyReading() = ClusterReading(
     rpmKnown = false, speedKnown = false, coolantC = null, volts = null, soc = null, packKw = null, fuelRate = null,
-    evShare = null, mg1Rpm = null, mg2Rpm = null, mg2Torque = null, hvTempC = null, blockMin = null, blockMax = null,
+    evShare = null, mg1Rpm = null, mg2Rpm = null, hvTempC = null, blockMin = null, blockMax = null,
     blockDelta = null, health = null, blocks = emptyList(), tripKm = null, tripMin = null, consumption = null,
     avgKmh = null, fuelNow = null, tripCost = null, evKm = null,
     odometerKm = null, fuelPct = null, inverterC = null, gear = "—", demo = false,

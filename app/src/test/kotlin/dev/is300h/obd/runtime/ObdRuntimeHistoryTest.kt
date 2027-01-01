@@ -41,7 +41,6 @@ class ObdRuntimeHistoryTest {
         val state = runtime.state.value
         assertNotNull(state.lastHealth!!.score)
         assertTrue(state.lastHealth.demo)
-        assertNotNull(state.lastTrip)
         assertTrue(state.trips.isEmpty())
         assertTrue(runtime.store.loadTrips().isEmpty())
         assertTrue(runtime.store.loadHealth().isEmpty())

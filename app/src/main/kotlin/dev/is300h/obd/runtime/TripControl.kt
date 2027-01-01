@@ -48,7 +48,7 @@ internal class TripControl(private val core: RuntimeCore) {
         val summary = tracker.snapshot(endedMs, store.fuelSettings().pricePerLiterIls)
         if (summary.durationMs > 5_000) {
             if (!core.link.isDemo) store.saveTrip(summary)
-            _state.update { it.copy(trips = store.loadTrips(), lastTrip = summary) }
+            _state.update { it.copy(trips = store.loadTrips()) }
         }
         trip = null
     }

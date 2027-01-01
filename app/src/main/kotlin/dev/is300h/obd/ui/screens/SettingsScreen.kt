@@ -29,7 +29,7 @@ internal fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     SectionTitle("The dial")
     PanelCard {
         Choices(listOf(false to "Normal", true to "Sport"), state.lfaSport, viewModel::setLfaSport)
-        Hint("Sport turns the colours of the dial hot earlier.")
+        Hint("Changes only the colours. In Sport, the light behind the needle turns amber at 2,600 r/min instead of 4,700, and red at 5,000 instead of 6,000. At a stop and in electric driving both look the same.")
         SwitchRow("Keep the screen on", state.keepScreenOn, viewModel::setKeepScreenOn, note = "While the dial shows a car that is on.")
         SwitchRow("Open on the dial", state.lfaCluster, viewModel::setLfaCluster, note = "Off opens the app on the first page with your car's readings.")
     }
@@ -39,7 +39,6 @@ internal fun SettingsScreen(state: ObdUiState, viewModel: ObdViewModel) = Page {
     BackupCard(state, viewModel)
     SectionTitle("Good to know")
     Hint("While an adapter is connected, a notification shows that the trip is recorded, also with the screen off. If the connection drops, the app tries to get it back for 15 minutes.")
-    Hint("Reverse-beep and cooling-fan force are write/customization commands on some Torque lists. This app stays read-only and does not send them.")
 }
 
 @Composable

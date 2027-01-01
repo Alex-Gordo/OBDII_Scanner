@@ -4,9 +4,13 @@ import androidx.test.core.app.ApplicationProvider
 import dev.is300h.obd.LexusObdApp
 import dev.is300h.obd.connection.MockObdTransport
 import dev.is300h.obd.alerts.AlertKind
+import dev.is300h.obd.audio.AudioStage
+import dev.is300h.obd.audio.TargetCurveKind
 import dev.is300h.obd.vehicle.VehicleProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,4 +44,32 @@ class SettingsEffectTest {
         assertEquals(7.35, store.fuelSettings().pricePerLiterIls, 0.0)
         assertFalse(store.fuelSettings().priceIsPlaceholder)
     }
+
+    /** The advice on screen has to follow the choice, not only the next measurement. */
+    @Test
+    fun anotherTargetSoundChangesTheAdviceOnScreen() {
+        val runtime = runtime()
+        runtime.setAudio(TargetCurveKind.ROCK_METAL)
+        runtime.cabinAdvice.runAudioDemo()
+        val rock = runtime.state.value.audioCurrent!!
+        runtime.setAudio(TargetCurveKind.FLAT)
+        val flat = runtime.state.value.audioCurrent!!
+        assertEquals(TargetCurveKind.FLAT, flat.target)
+        assertEquals(rock.bands, flat.bands)
+        assertNotEquals(rock.tone, flat.tone)
+        assertTrue(flat.tone.summary() in runtime.state.value.audioStatus)
+    }
+
+    @Test
+    fun anotherTargetSoundChangesTheDspFilters() {
+        val runtime = runtime()
+        runtime.cabin.setAudioStage(AudioStage.STAGE3_DSP)
+        runtime.cabin.setAudioDspMode(true)
+        runtime.cabinAdvice.runAudioDemo()
+        val rock = runtime.state.value.audioDspText
+        runtime.setAudio(TargetCurveKind.FLAT)
+        assertNotEquals(rock, runtime.state.value.audioDspText)
+    }
+
+    private fun ObdRuntime.setAudio(target: TargetCurveKind) = cabin.setAudioTarget(target)
 }

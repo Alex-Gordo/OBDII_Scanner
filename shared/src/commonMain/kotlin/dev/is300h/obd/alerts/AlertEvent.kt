@@ -5,7 +5,6 @@ data class AlertSettings(
     val hvTempC: Double = 45.0,
     val twelveVoltLow: Double = 12.0,
     val blockDeltaV: Double = 0.30,
-    val notifyNewDtcs: Boolean = true,
 )
 
 enum class AlertKind { NEW_DTC, HV_TEMP, TWELVE_VOLT, BLOCK_DELTA, COOLANT, INVERTER, TWELVE_VOLT_REST }

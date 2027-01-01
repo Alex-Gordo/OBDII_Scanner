@@ -18,12 +18,6 @@ data class FuelSettings(
     }
 }
 
-data class FuelPeriodCost(
-    val liters: Double,
-    val costIls: Double,
-    val tripCount: Int,
-)
-
 object FuelCost {
     private const val SLOWEST_KMH = 5
     private const val MOST_PER_100_KM = 99.9
@@ -39,12 +33,6 @@ object FuelCost {
     }
 
     fun tripCost(liters: Double, pricePerLiterIls: Double): Double = liters * pricePerLiterIls
-
-    fun monthCost(trips: List<TripSummary>, yearMonthPrefix: String, pricePerLiterIls: Double): FuelPeriodCost {
-        // yearMonthPrefix is unused when only epoch millis are stored; caller filters.
-        val liters = trips.sumOf { it.fuelLiters }
-        return FuelPeriodCost(liters, liters * pricePerLiterIls, trips.size)
-    }
 
     /** What the trip's fuel cost, or null when the car did not report fuel. */
     fun cost(trip: TripSummary, pricePerLiterIls: Double): Double? =

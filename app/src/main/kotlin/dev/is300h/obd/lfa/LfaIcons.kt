@@ -23,7 +23,6 @@ enum class LfaIcon(line: String = "", solid: String = "") {
     ),
     FUEL(line = "M5 20 V4.5 H13.5 V20 M3.5 20 H15 M7 7 H11.5 V10.5 H7 Z M13.5 12 H16 V17 Q17.7 19 19.3 17 V8.5 L16.5 5.5"),
     ENGINE(line = "M7 9 H9.5 V7 H15 V9 H17 L19 11.5 V18 H9.5 L7 15.5 Z M9.5 4.5 H15 M12.2 4.5 V7 M4 9.5 V15.5 M4 12.5 H7 M21.5 11.5 V17.5 M19 14.5 H21.5"),
-    BOLT(solid = "M13.5 2.5 L5.5 13.5 H11 L9.5 21.5 L18.5 9.8 H12.6 Z"),
     ALERT(solid = "M12 3 L22 20.5 H2 Z M11.1 9 L11.4 15 H12.6 L12.9 9 Z M11 16.6 H13 V18.5 H11 Z"),
     MUSIC(
         line = "M9.5 17.5 V5.5 L19 3.8 V15.5 M9.5 9 L19 7.3",
@@ -39,7 +38,6 @@ enum class LfaIcon(line: String = "", solid: String = "") {
         line = "M12 5.2 A6.8 6.8 0 1 1 11.99 5.2 Z M12 9.4 A2.6 2.6 0 1 1 11.99 9.4 Z M12 2.5 V5 M12 19 V21.5 M2.5 12 H5 M19 12 H21.5 M5.3 5.3 L7.1 7.1 M16.9 16.9 L18.7 18.7 M5.3 18.7 L7.1 16.9 M16.9 7.1 L18.7 5.3",
     ),
     LINK(line = "M8 7.5 L16 16.5 L12 20.5 V3.5 L16 7.5 L8 16.5"),
-    MENU(line = "M4 7 H20 M4 12 H20 M4 17 H20"),
     BACK(line = "M14.5 5 L8 12 L14.5 19"),
     TOOLS(line = "M4.5 4.5 H10 V10 H4.5 Z M14 4.5 H19.5 V10 H14 Z M4.5 14 H10 V19.5 H4.5 Z M14 14 H19.5 V19.5 H14 Z"),
     CHECKLIST(line = "M6 5.2 H18 V21 H6 Z M9 3.4 H15 V7 H9 Z M9 14 L11.2 16.2 L15.2 11.5"),

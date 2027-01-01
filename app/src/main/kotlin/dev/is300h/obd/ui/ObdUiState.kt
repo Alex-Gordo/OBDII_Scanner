@@ -57,7 +57,6 @@ data class ObdUiState(
     val usedCar: UsedCarReport? = null,
     val usedCarFile: File? = null,
     val trips: List<TripSummary> = emptyList(),
-    val lastTrip: TripSummary? = null,
     val tripLive: TripSummary? = null,
     /** What the last backup or restore did. */
     val backupNote: String? = null,
@@ -83,7 +82,6 @@ data class ObdUiState(
     val dialInfo: InfoPage = InfoPage.TRIP,
     val engineSound: Boolean = false,
     val engineVolume: Float = 0.55f,
-    val engineParkedOnly: Boolean = false,
     val engineAllowDriving: Boolean = true,
     val engineGears: Boolean = true,
     val engineDemoRpm: Float? = null,

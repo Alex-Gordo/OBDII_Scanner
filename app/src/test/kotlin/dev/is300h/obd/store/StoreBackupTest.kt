@@ -39,7 +39,7 @@ class StoreBackupTest {
         store.saveHealth(report)
         store.saveResting(RestingVoltage(7, "is300h_2019", 12.5))
         store.saveAudio(AudioSessionCodec.decode("Seat; left,9,is300h_2019,CAR_HOUSE,100.0:-3.00;1000.0:0.00,0,0,0,,,0,0,")!!)
-        store.saveAlertSettings(AlertSettings(50.0, 11.5, 0.4, false))
+        store.saveAlertSettings(AlertSettings(50.0, 11.5, 0.4))
         store.saveFuelPrice(7.35)
         store.keepScreenOn = false
         store.audioCalibration = "20 -1.5\n40 0"

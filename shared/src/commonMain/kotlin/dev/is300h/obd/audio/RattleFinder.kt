@@ -5,7 +5,6 @@ import kotlin.math.ln
 
 data class RattleMarker(
     val hz: Double,
-    val buzzRatio: Double,
     val userHeard: Boolean,
 )
 
@@ -38,7 +37,7 @@ object RattleFinder {
     ): RattleMarker? {
         val ratio = ToneAnalysis.nonHarmonicRatio(samples, sampleRate, hz)
         if (!userHeard && ratio < SPIKE_RATIO) return null
-        return RattleMarker(hz, ratio, userHeard)
+        return RattleMarker(hz, userHeard)
     }
 
     fun report(markers: List<RattleMarker>): RattleReport {

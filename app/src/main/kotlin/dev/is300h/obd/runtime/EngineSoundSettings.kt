@@ -11,28 +11,10 @@ internal class EngineSoundSettings(core: RuntimeCore, private val sound: EngineS
     private val store = core.store
     private val _state = core.state
 
-    init {
-        repair()
-    }
-
     /** The saved settings were replaced, and the screen shows the new ones already. */
     fun reload() {
-        repair()
         sound.output.run { sound.output.player.setEngine(_state.value.engineIndex) }
         sound.sync()
-    }
-
-    /** Exactly one of the two is on. */
-    private fun repair() {
-        if (store.engineParkedOnly == store.engineAllowDriving) {
-            store.engineParkedOnly = !store.engineAllowDriving
-            _state.update {
-                it.copy(
-                    engineParkedOnly = store.engineParkedOnly,
-                    engineAllowDriving = store.engineAllowDriving,
-                )
-            }
-        }
     }
 
     /** Switching it on again takes the sound back from an app that paused it. */
@@ -50,17 +32,9 @@ internal class EngineSoundSettings(core: RuntimeCore, private val sound: EngineS
         sound.sync()
     }
 
-    fun setEngineParkedOnly(enabled: Boolean) {
-        store.engineParkedOnly = enabled
-        store.engineAllowDriving = !enabled
-        _state.update { it.copy(engineParkedOnly = enabled, engineAllowDriving = !enabled) }
-        sound.sync()
-    }
-
     fun setEngineAllowDriving(enabled: Boolean) {
         store.engineAllowDriving = enabled
-        store.engineParkedOnly = !enabled
-        _state.update { it.copy(engineAllowDriving = enabled, engineParkedOnly = !enabled) }
+        _state.update { it.copy(engineAllowDriving = enabled) }
         sound.sync()
     }
 

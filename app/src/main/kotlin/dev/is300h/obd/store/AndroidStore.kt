@@ -29,7 +29,6 @@ class AndroidStore(context: Context) {
 
     var engineSound by prefs.boolean("engine_sound", false)
     var engineVolume by prefs.float("engine_volume", 0.55f)
-    var engineParkedOnly by prefs.boolean("engine_parked_only", false)
     var engineAllowDriving by prefs.boolean("engine_allow_driving", true)
     var engineGears by prefs.boolean("engine_gears", true)
     var engineSyncAuto by prefs.boolean("engine_sync_auto", true)
@@ -82,7 +81,6 @@ class AndroidStore(context: Context) {
         hvTempC = prefs.getDecimal("alert_hv", 45f),
         twelveVoltLow = prefs.getDecimal("alert_12v", 12.0f),
         blockDeltaV = prefs.getDecimal("alert_delta", 0.30f),
-        notifyNewDtcs = prefs.getBoolean("alert_dtc", true),
     )
 
     fun saveAlertSettings(s: AlertSettings) {
@@ -90,7 +88,6 @@ class AndroidStore(context: Context) {
             .putFloat("alert_hv", s.hvTempC.toFloat())
             .putFloat("alert_12v", s.twelveVoltLow.toFloat())
             .putFloat("alert_delta", s.blockDeltaV.toFloat())
-            .putBoolean("alert_dtc", s.notifyNewDtcs)
             .apply()
     }
 
