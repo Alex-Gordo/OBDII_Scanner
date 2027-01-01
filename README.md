@@ -190,7 +190,7 @@ The IS 300h presets follow the owner's stages: Stage 1 is head-unit power only (
 
 **Check my speakers** does the whole check with one tap: connect the phone to the car over Bluetooth audio, hold it where your head is, and choose 1, 3, or 5 phone positions. At each one the app plays a rising tone on the left, the right, both, and the left again, about 10 seconds in all. A recording that is silent, too loud, too noisy, or that changed halfway is repeated, up to three times and at another loudness. If it still can't be used, the page says why and gives no advice. Music and the engine sound pause meanwhile.
 
-The result is the average of the positions: a 1/3-octave curve against the selected target, the Bass/Mid/Treble and Balance steps to set by hand, and these findings:
+The result is the average of the positions: a 1/3-octave curve against the selected target, the Bass/Mid/Treble and Balance steps to set by hand, and the findings below. Another target sound judges the same recording anew.
 
 - which side is quieter or silent, and the pitch where the sides differ most
 - which side arrives later, as milliseconds for a DSP. The factory radio can't correct this
@@ -242,4 +242,4 @@ Still to do, with the Veepeak OBDCheck BLE+ in a car:
 - Confirm a single live alert lights only its matching warning lamp.
 - Pair the head unit, play engine sound on Bluetooth audio, and confirm the Veepeak BLE link stays up.
 - With **Simulated gears** and **Play while driving** on, have a passenger confirm that the car answers `0149`, that the sound follows speed without obvious steps, and that the other readings still update.
-- With Parked only on, confirm the sound mutes once the car moves, and that Demo rev does not play while a connected car is moving.
+- With **Play while driving** off, confirm the sound mutes once the car moves, and that Demo rev does not play while a connected car is moving.

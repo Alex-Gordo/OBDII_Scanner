@@ -15,13 +15,9 @@ data class AudioSystemPreset(
     val stage: AudioStage,
     val title: String,
     val summary: String,
-    val hasSub: Boolean,
     val hasDsp: Boolean,
-    val huHasCrossover: Boolean,
     val defaultTarget: TargetCurveKind,
 ) {
-    val stage1ControlsOnly: Boolean get() = stage == AudioStage.STAGE1_HU
-
     fun tuningNotes(): List<String> = when (stage) {
         AudioStage.STAGE1_HU -> listOf(
             "Stage 1: head-unit power only. Helix doors and JBL dash speakers. No amp, sub, or DSP.",
@@ -50,27 +46,21 @@ object AudioSystemPresets {
         stage = AudioStage.STAGE1_HU,
         title = "Stage 1 · HU only",
         summary = "Helix Ci3 doors + JBL Club 34F dash, deadened doors, head-unit power.",
-        hasSub = false,
         hasDsp = false,
-        huHasCrossover = false,
         defaultTarget = TargetCurveKind.ROCK_METAL,
     )
     val STAGE2 = AudioSystemPreset(
         stage = AudioStage.STAGE2_SUB,
         title = "Stage 2 · sub + mono amp",
         summary = "Deferred until after Stage 1 break-in. Needs an amplifier and hybrid 12 V care.",
-        hasSub = true,
         hasDsp = false,
-        huHasCrossover = false,
         defaultTarget = TargetCurveKind.ROCK_METAL,
     )
     val STAGE3 = AudioSystemPreset(
         stage = AudioStage.STAGE3_DSP,
         title = "Stage 3 · DSP",
         summary = "Optional DSP after Stage 2. Parametric EQ and time alignment.",
-        hasSub = true,
         hasDsp = true,
-        huHasCrossover = true,
         defaultTarget = TargetCurveKind.ROCK_METAL,
     )
 

@@ -37,7 +37,6 @@ data class TripSummary(
     val evTimePct: Double,
     val evDistancePct: Double,
     val regenWh: Double?,
-    val regenNote: String,
     val fuelLiters: Double,
     val fuelSource: String,
     val fuelCostIls: Double?,

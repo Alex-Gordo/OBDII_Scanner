@@ -32,10 +32,8 @@ internal fun EngineSyncControls(state: ObdUiState, viewModel: ObdViewModel) {
 
 @Composable
 internal fun EnginePlayRules(state: ObdUiState, viewModel: ObdViewModel) {
-    SwitchRow("Parked only", state.engineParkedOnly, viewModel::setEngineParkedOnly)
-    Hint("Parked only mutes the sound whenever speed is above zero. Turning this off also turns on Play while driving.")
     SwitchRow("Play while driving", state.engineAllowDriving, viewModel::setEngineAllowDriving)
-    Hint("Play while driving keeps the sound audible while moving and turns Parked only off. This is the default. Turn it off if the sound distracts you from the road.")
+    Hint("Turn this off to hear the sound only while the car stands still, for example if it distracts you from the road.")
     SwitchRow("Simulated gears", state.engineGears, viewModel::setEngineGears)
     Hint("Six virtual gears follow road speed and the pedal, so the sound shifts up and down and also plays in EV. While you hear them, the needle and the gear number on the dial show the simulated engine, not the real one. Turn this off to follow real engine RPM and stay silent in EV.")
     if (state.engineSoundMutedMoving) {

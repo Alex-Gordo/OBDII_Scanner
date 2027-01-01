@@ -44,11 +44,6 @@ Java_dev_is300h_obd_audio_NativeEngineSound_nativeEngineName(JNIEnv* env, jobjec
     return env->NewStringUTF(fo_engine_name(index));
 }
 
-extern "C" JNIEXPORT jint JNICALL
-Java_dev_is300h_obd_audio_NativeEngineSound_nativeSampleRate(JNIEnv*, jobject) {
-    return fo_output_rate();
-}
-
 extern "C" JNIEXPORT void JNICALL
 Java_dev_is300h_obd_audio_NativeEngineSound_nativeGearIn(JNIEnv*, jobject) {
     oboe_gear_in();

@@ -58,7 +58,7 @@ class GearsOnDialTest {
 
     @Test
     fun aMutedOrUnknownSpeedShowsTheRealEngine() {
-        runtime.engineSettings.setEngineParkedOnly(true)
+        runtime.engineSettings.setEngineAllowDriving(false)
         assertFalse(shown)
         runtime.engineSettings.setEngineAllowDriving(true)
         assertTrue(shown)

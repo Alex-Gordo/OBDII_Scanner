@@ -29,7 +29,6 @@ internal fun liveReading(state: ObdUiState, clock: String): ClusterReading {
         evShare = state.tripLive?.takeUnless { it.tooShortForShare }?.evDistancePct?.toFloat(),
         mg1Rpm = hybrid.mg1Rpm?.toFloat(),
         mg2Rpm = hybrid.mg2Rpm?.toFloat(),
-        mg2Torque = hybrid.mg2TorqueNm?.toFloat(),
         hvTempC = hybrid.temperaturesC.maxOfOrNull { it.celsius }?.toFloat(),
         blockMin = hybrid.minBlockV?.toFloat(),
         blockMax = hybrid.maxBlockV?.toFloat(),

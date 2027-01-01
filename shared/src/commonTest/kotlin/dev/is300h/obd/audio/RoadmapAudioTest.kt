@@ -13,7 +13,6 @@ class RoadmapAudioTest {
         assertTrue(TargetCurve.targetDb(TargetCurveKind.ROCK_METAL, 25.0) < TargetCurve.targetDb(TargetCurveKind.FLAT, 25.0))
         assertTrue(TargetCurve.targetDb(TargetCurveKind.ROCK_METAL, 3150.0) > 0.0)
         assertEquals(TargetCurveKind.ROCK_METAL, AudioSystemPresets.STAGE1.defaultTarget)
-        assertTrue(AudioSystemPresets.STAGE1.stage1ControlsOnly)
         assertTrue(AudioSystemPresets.STAGE1.tuningNotes().any { it.contains("no crossover") })
     }
 

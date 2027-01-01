@@ -4,8 +4,6 @@ import dev.is300h.obd.elm.Fmt
 import kotlin.math.pow
 
 data class Stage2BandReport(
-    val sub50Db: Double,
-    val punchDb: Double,
     val punchMinusSubDb: Double,
     val summary: String,
 )
@@ -24,7 +22,7 @@ object Stage2Decision {
             "Punch is ${Fmt.fixed(gap, 1)} dB above the sub-50 Hz band. " +
             "On this Stage 1 layout, limited output below ~50 Hz is expected. " +
             "Use this with the by-ear check after 10–20 hours, especially on electronic tracks. Ears decide Stage 2."
-        return Stage2BandReport(sub, punch, gap, summary)
+        return Stage2BandReport(gap, summary)
     }
 
     private fun averagePowerDb(bands: List<RtaBand>): Double {

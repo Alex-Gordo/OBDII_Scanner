@@ -69,7 +69,6 @@ internal class EngineSoundControl(core: RuntimeCore) {
         val play = EngineSoundPolicy.shouldPlay(
             enabled = state.engineSound,
             speedKmh = car.speedKmh,
-            parkedOnly = state.engineParkedOnly,
             allowDriving = state.engineAllowDriving,
             demoRev = demo,
         )

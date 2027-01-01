@@ -45,7 +45,6 @@ object SampleTrips {
             evTimePct = offPct,
             evDistancePct = offPct,
             regenWh = km * 45,
-            regenNote = "",
             fuelLiters = liters,
             fuelSource = "sample",
             fuelCostIls = null,

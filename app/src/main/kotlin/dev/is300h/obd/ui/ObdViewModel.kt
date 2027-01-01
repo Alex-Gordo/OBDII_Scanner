@@ -50,7 +50,6 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
     fun setEngineSound(enabled: Boolean) = runtime.engineSettings.setEngineSound(enabled)
     fun setEngineForeground(foreground: Boolean) = runtime.setEngineForeground(foreground)
     fun setEngineVolume(volume: Float) = runtime.engineSettings.setEngineVolume(volume)
-    fun setEngineParkedOnly(enabled: Boolean) = runtime.engineSettings.setEngineParkedOnly(enabled)
     fun setEngineAllowDriving(enabled: Boolean) = runtime.engineSettings.setEngineAllowDriving(enabled)
     fun setEngineGears(enabled: Boolean) = runtime.engineSettings.setEngineGears(enabled)
     fun setEngineSyncAuto(enabled: Boolean) = runtime.engineSettings.setEngineSyncAuto(enabled)

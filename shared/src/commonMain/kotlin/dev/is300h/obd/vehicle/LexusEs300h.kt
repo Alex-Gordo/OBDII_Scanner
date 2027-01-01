@@ -22,7 +22,6 @@ internal fun lexusEs300h() = VehicleProfile(
     hybridSupported = true,
     communitySourced = true,
     hasCentralGateway = true,
-    expectedBlockCount = 17,
     blockStyle = BlockDecodeStyle(5.0, 40.0, minCount = 11),
     hybridQueries = listOf(
         HybridQuery("2181", "7E2", "7EA", "2181", HybridDecoderKind.MODE21_2181_BLOCKS),
