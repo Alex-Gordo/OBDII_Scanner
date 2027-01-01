@@ -4,6 +4,7 @@ import android.content.Context
 import dev.is300h.obd.alerts.AlertSettings
 import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.audio.AudioSessionCodec
+import dev.is300h.obd.audio.SpeakerDelay
 import dev.is300h.obd.battery.RestingVoltage
 import dev.is300h.obd.battery.RestingVoltageCodec
 import dev.is300h.obd.fuel.FuelSettings
@@ -34,6 +35,17 @@ class AndroidStore(context: Context) {
     var engineSyncAuto by prefs.boolean("engine_sync_auto", true)
     var engineSyncMs by prefs.float("engine_sync_ms", 200f)
     var engineIndex by prefs.int("engine_choice", -1) // New key: an engine saved before the LFA-style V10 must not hide it.
+
+    private var speakerDelayOutput by prefs.optionalString("speaker_delay_output")
+    private var speakerDelayMs by prefs.float("speaker_delay_ms", 0f)
+
+    /** From the speaker check, for the one Bluetooth output it was measured on. */
+    var speakerDelay: SpeakerDelay?
+        get() = speakerDelayOutput?.let { SpeakerDelay(it, speakerDelayMs) }
+        set(value) {
+            speakerDelayOutput = value?.output
+            speakerDelayMs = value?.ms ?: 0f
+        }
 
     var lastAdapterId by prefs.optionalString("adapter_id")
     var lastAdapterKind by prefs.optionalString("adapter_kind")

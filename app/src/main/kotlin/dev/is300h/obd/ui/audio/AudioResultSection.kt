@@ -14,6 +14,7 @@ import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
 import dev.is300h.obd.ui.kit.Choices
 import dev.is300h.obd.ui.kit.DialButton
+import dev.is300h.obd.ui.kit.SectionTitle
 import dev.is300h.obd.ui.share
 
 /** The advice, chart, saving and export for the current measurement. */
@@ -30,6 +31,8 @@ internal fun AudioResultSection(
     if (state.audioPrevious != null) {
         Hint("Grey bars are the previous measurement.")
     }
+    SoundNotesSection(state.soundCheck.notes)
+    SectionTitle("Keep this measurement")
     OutlinedTextField(label, onLabel, label = { Text("Session label") }, modifier = Modifier.fillMaxWidth())
     Choices(AudioSystemPresets.SESSION_LABELS.map { it to it }, label, onLabel)
     DialButton("Save session for ${state.profile.displayName}", { viewModel.saveAudioSession(label) }, Modifier.fillMaxWidth())

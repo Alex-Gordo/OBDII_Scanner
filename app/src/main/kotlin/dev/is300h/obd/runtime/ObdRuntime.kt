@@ -37,7 +37,7 @@ class ObdRuntime(
     internal val engineDemo = EngineDemoRev(core, engine)
     internal val cabin = CabinAudioControl(core)
     internal val cabinExports = CabinExports(core)
-    internal val cabinMeasure = CabinMeasureControl(core)
+    internal val soundCheck = SoundCheckControl(core)
     internal val cabinAdvice = CabinAdviceControl(core)
     internal val speakerCheck = SpeakerCheckControl(core)
     internal val cleanVolume = CleanVolumeControl(core)

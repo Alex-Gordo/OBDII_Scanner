@@ -10,6 +10,7 @@ import dev.is300h.obd.vehicle.VehicleProfiles
 /**
  * The settings that go into a backup file. Each rule reads a saved text back, and gives null for a value that this app
  * cannot use. The adapter and auto-start stay out: they belong to one phone, and a new install first needs its permissions.
+ * So does the delay of the car speakers, which the speaker check measures anew.
  */
 internal class SettingsBackup(private val prefs: SharedPreferences) {
     private val flag: (String) -> Any? = String::toBooleanStrictOrNull

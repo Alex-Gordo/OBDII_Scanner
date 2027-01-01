@@ -77,7 +77,7 @@ Start and stop run on the `engine-sound-ctl` thread, not the main thread. The so
 
 ## Latency sync
 
-Bluetooth A2DP usually adds delay. With simulated gears, the gearbox runs ahead by the output latency. With gears off, auto sync, the default, leads the synth RPM by the measured output latency times the recent RPM slope, capped at ±900 r/min. The manual slider runs from 0 to 400 ms and turns auto off.
+Bluetooth A2DP usually adds delay. With simulated gears, the gearbox runs ahead by the output latency. With gears off, auto sync, the default, leads the synth RPM by the measured output latency times the recent RPM slope, capped at ±900 r/min. The manual slider runs from 0 to 400 ms and turns auto off. After the speaker check on a Bluetooth output, auto sync adds the delay that the microphone heard on top of what the phone reports, instead of guessing 200 ms. It applies to that output only.
 
 A steady RPM schedules one follow-up sync after 420 ms so the lead drops back to the live tach. The settle job is cancelled when the lead is already gone, when audio stops, and when the runtime closes.
 

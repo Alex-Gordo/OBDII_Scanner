@@ -17,6 +17,7 @@ internal fun latencyMs(state: ObdUiState): Float = EngineSoundSync.effectiveLate
     measuredMs = state.engineLatencyMs,
     bluetooth = state.engineOutputBluetooth,
     manualMs = state.engineSyncMs,
+    heardLaterMs = state.speakerDelay?.takeIf { state.engineOutputBluetooth && it.output == state.engineOutputLabel }?.ms,
 )
 
 /** False during a call or at zero volume. The dial then shows the real engine, not gears nobody hears. */

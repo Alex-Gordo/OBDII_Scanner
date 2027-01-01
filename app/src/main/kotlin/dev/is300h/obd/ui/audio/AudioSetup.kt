@@ -30,7 +30,7 @@ internal fun AudioSetupSection(state: ObdUiState, viewModel: ObdViewModel) {
     ) { preset.tuningNotes().forEach { Hint(it) } }
     Hint(
         "This screen measures and recommends steps. It does not change the car. " +
-            "Phone mics are uncalibrated. Put the phone at the driver head, connect Bluetooth audio, and use a comfortable volume.",
+            "Phone mics are uncalibrated, so the numbers are relative.",
     )
     Text(state.audioStatus)
     SwitchRow("DSP mode", state.audioDspMode, viewModel::setAudioDspMode, enabled = state.audioStage == AudioStage.STAGE3_DSP)

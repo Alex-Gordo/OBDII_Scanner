@@ -10,7 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.is300h.obd.audio.AudioMeasurement
 import dev.is300h.obd.lfa.Hint
+import dev.is300h.obd.report.reportTime
+import dev.is300h.obd.ui.KeepScreenOn
 import dev.is300h.obd.ui.ObdUiState
 import dev.is300h.obd.ui.ObdViewModel
 import dev.is300h.obd.ui.kit.DialButton
@@ -22,11 +25,15 @@ internal fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
     var label by rememberSaveable { mutableStateOf("after Helix + deadening") }
     val withMic = rememberMicAction { viewModel.noteAudioStatus("Microphone permission is required for a live measure. Demo still works.") }
     Page {
-        AudioSetupSection(state, viewModel)
+        if (state.audioBusy) KeepScreenOn()
+        SoundCheckSection(state, viewModel)
+        state.audioCurrent?.let {
+            if (!state.soundCheck.fresh) EarlierResult(it)
+            AudioResultSection(it, label, { text -> label = text }, state, viewModel)
+        }
         SectionTitle("Target sound")
         AudioTargetChips(state, viewModel)
-        MeasureButtons(state, viewModel, withMic)
-        state.audioCurrent?.let { AudioResultSection(it, label, { text -> label = text }, state, viewModel) }
+        AudioSetupSection(state, viewModel)
         SavedSessionsSection(state, viewModel)
         PolaritySection(state, viewModel, withMic)
         CleanVolumeSection(state, viewModel, withMic)
@@ -36,11 +43,11 @@ internal fun AudioScreen(state: ObdUiState, viewModel: ObdViewModel) {
     }
 }
 
+/** Numbers under a check that failed or still runs are not its result. */
 @Composable
-private fun MeasureButtons(state: ObdUiState, viewModel: ObdViewModel, withMic: (() -> Unit) -> Unit) {
-    DialButton(if (state.audioBusy) "Measuring…" else "Measure tone", { withMic { viewModel.measureAudio(false) } }, Modifier.fillMaxWidth(), main = true, enabled = !state.audioBusy)
-    DialButton("Measure tone and left/right balance", { withMic { viewModel.measureAudio(true) } }, Modifier.fillMaxWidth(), enabled = !state.audioBusy)
-    DialButton("Demo measurement", viewModel::runAudioDemo, Modifier.fillMaxWidth(), enabled = !state.audioBusy)
+private fun EarlierResult(earlier: AudioMeasurement) {
+    SectionTitle(if (earlier.demo) "Earlier demo" else "Earlier result")
+    Hint(if (earlier.demo) "Made-up numbers, not your car." else "Measured ${reportTime(earlier.timestampMs)}, not by this check.")
 }
 
 @Composable
