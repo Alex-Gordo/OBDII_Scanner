@@ -20,16 +20,6 @@ dependencies {
     implementation(compose.foundation)
 }
 
-tasks.register<JavaExec>("renderDesignShots") {
-    group = "design"
-    description = "Render the four design directions to PNG files."
-    classpath = sourceSets["main"].runtimeClasspath
-    mainClass.set("dev.is300h.obd.design.RenderRound2Kt")
-    val outDir = layout.buildDirectory.dir("design-shots")
-    outputs.dir(outDir)
-    args(outDir.get().asFile.absolutePath)
-}
-
 tasks.register<JavaExec>("renderEngineDemo") {
     group = "design"
     description = "Render the procedural V10 demo WAV and matching cluster frames."
